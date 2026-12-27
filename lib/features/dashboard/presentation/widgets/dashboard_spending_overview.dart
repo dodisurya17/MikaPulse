@@ -55,40 +55,56 @@ class DashboardSpendingOverview extends StatelessWidget {
           const SizedBox(height: 20),
           SizedBox(
             height: 125,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: List.generate(7, (index) {
-                final date = DateTime.now().subtract(Duration(days: 6 - index));
-                final amount = dailyExpenses[index];
-                final barHeight = maxExpense == 0
-                    ? 4.0
-                    : (95.0 * amount / maxExpense).clamp(4.0, 95.0).toDouble();
-                final isHighest = amount > 0 && amount == maxExpense;
-                const dayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-
-                return Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Container(
-                        width: 16,
-                        height: barHeight,
-                        decoration: BoxDecoration(
-                          color: isHighest
-                              ? tokens.primary
-                              : tokens.primarySurface,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                      const SizedBox(height: 9),
-                      Text(
-                        dayLabels[date.weekday - 1],
-                        style: TextStyle(fontSize: 11, color: tokens.muted),
-                      ),
-                    ],
-                  ),
+            child: Builder(
+              builder: (context) {
+                final anchor = summary.referenceDate ?? DateTime.now();
+                final anchorDay = DateTime(
+                  anchor.year,
+                  anchor.month,
+                  anchor.day,
                 );
-              }),
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: List.generate(7, (index) {
+                    final date = DateTime(
+                      anchorDay.year,
+                      anchorDay.month,
+                      anchorDay.day - (6 - index),
+                    );
+                    final amount = dailyExpenses[index];
+                    final barHeight = maxExpense == 0
+                        ? 4.0
+                        : (95.0 * amount / maxExpense)
+                              .clamp(4.0, 95.0)
+                              .toDouble();
+                    final isHighest = amount > 0 && amount == maxExpense;
+                    const dayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+                    return Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Container(
+                            width: 16,
+                            height: barHeight,
+                            decoration: BoxDecoration(
+                              color: isHighest
+                                  ? tokens.primary
+                                  : tokens.primarySurface,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          const SizedBox(height: 9),
+                          Text(
+                            dayLabels[date.weekday - 1],
+                            style: TextStyle(fontSize: 11, color: tokens.muted),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                );
+              },
             ),
           ),
         ],

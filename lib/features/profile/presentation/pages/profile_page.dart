@@ -605,15 +605,20 @@ class _TotalBalanceBackgroundCard extends StatelessWidget {
                           pulseDefaultBalanceBackgroundAsset,
                           fit: BoxFit.cover,
                           alignment: Alignment.centerLeft,
+                          cacheWidth: 228,
+                          filterQuality: FilterQuality.medium,
                         )
                       : Image.file(
                           File(imagePath!),
                           fit: BoxFit.cover,
                           cacheWidth: 228,
+                          filterQuality: FilterQuality.medium,
                           errorBuilder: (context, error, stackTrace) =>
                               Image.asset(
                                 pulseDefaultBalanceBackgroundAsset,
                                 fit: BoxFit.cover,
+                                cacheWidth: 228,
+                                filterQuality: FilterQuality.medium,
                               ),
                         ),
                 ),

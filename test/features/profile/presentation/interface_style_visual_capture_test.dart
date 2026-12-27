@@ -39,6 +39,17 @@ class _VisualCloudService extends PulseBackupService {
 
   @override
   Future<DateTime?> getLastBackupAt() async => DateTime(2026, 12, 27, 21, 30);
+
+  @override
+  Future<PulseCloudBackupState> getBackupState() async => PulseCloudBackupState(
+    accountEmail: 'dodi@example.com',
+    lastBackupAt: DateTime(2026, 12, 27, 21, 30),
+    lastAttemptAt: DateTime(2026, 12, 27, 21, 30),
+    reconnectionRequired: false,
+    lastErrorCode: null,
+    lastErrorMessage: null,
+    isInProgress: false,
+  );
 }
 
 class _VisualScheduler implements PulseBackupScheduler {
@@ -71,10 +82,20 @@ class _VisualScheduler implements PulseBackupScheduler {
   Future<void> saveLastError(Object error) async {}
 
   @override
-  Future<void> scheduleNextRun() async {}
+  Future<void> scheduleNextRun({bool replaceExisting = false}) async {}
 
   @override
   Future<void> syncScheduleFromSavedSettings() async {}
+
+  @override
+  Future<bool> executeBackgroundBackup({
+    required PulseBackupService backupService,
+  }) async => true;
+
+  @override
+  Future<bool> recoverMissedBackupIfNeeded({
+    required PulseBackupService backupService,
+  }) async => false;
 }
 
 class _VisualLocalService extends PulseLocalBackupService {

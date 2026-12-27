@@ -8,8 +8,8 @@ import '../../application/pulse_backup_service.dart';
 
 /// Compact Cloud Backup & Automatic Daily Backup card.
 ///
-/// Preserves all existing Google Drive linking, overwrite, format, and Android
-/// WorkManager scheduling behavior with a simplified UI.
+/// Reflects the real Google Drive authorization health (rather than assuming
+/// health from a cached email address) and displays concise, user-safe errors.
 class PulseBackupCard extends ConsumerStatefulWidget {
   const PulseBackupCard({super.key, this.scheduler});
 
@@ -19,14 +19,17 @@ class PulseBackupCard extends ConsumerStatefulWidget {
   ConsumerState<PulseBackupCard> createState() => _PulseBackupCardState();
 }
 
-class _PulseBackupCardState extends ConsumerState<PulseBackupCard> {
+class _PulseBackupCardState extends ConsumerState<PulseBackupCard>
+    with WidgetsBindingObserver {
   bool _isLoading = true;
   bool _isBackingUp = false;
   bool _isChangingAccount = false;
   bool _autoBackupEnabled = false;
   String? _lastAccountEmail;
   String? _lastAutoBackupError;
+  PulseCloudBackupStatus _cloudStatus = PulseCloudBackupStatus.disconnected;
   DateTime? _lastBackupAt;
+  DateTime? _lastAttemptAt;
   TimeOfDay _backupTime = const TimeOfDay(hour: 2, minute: 0);
 
   PulseBackupScheduler get _scheduler =>
@@ -35,27 +38,64 @@ class _PulseBackupCardState extends ConsumerState<PulseBackupCard> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadBackupStatus();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !_isBackingUp) {
+      _loadBackupStatus();
+    }
   }
 
   Future<void> _loadBackupStatus() async {
     try {
       final service = ref.read(pulseBackupServiceProvider);
       final results = await Future.wait<Object?>([
-        service.getLastAccountEmail(),
-        service.getLastBackupAt(),
+        service.getBackupState(),
         _scheduler.getSettings(),
         _scheduler.getLastError(),
       ]);
       if (!mounted) return;
 
-      final schedule = results[2] as PulseBackupScheduleSettings;
+      final state = results[0] as PulseCloudBackupState;
+      final schedule = results[1] as PulseBackupScheduleSettings;
+      final schedulerError = results[2] as String?;
+
+      final effectiveError = state.lastErrorMessage ?? schedulerError;
+      var status = state.status;
+      if (status == PulseCloudBackupStatus.connected &&
+          effectiveError != null &&
+          effectiveError.isNotEmpty) {
+        final classified = PulseBackupException.sanitizeStoredError(
+          storedCode: null,
+          storedMessage: effectiveError,
+        );
+        if (classified.code == PulseBackupErrorCode.reconnectionRequired ||
+            classified.code == PulseBackupErrorCode.drivePermissionDenied) {
+          status = PulseCloudBackupStatus.reconnectionRequired;
+        } else if (classified.code == PulseBackupErrorCode.networkUnavailable) {
+          status = PulseCloudBackupStatus.waitingForNetwork;
+        } else {
+          status = PulseCloudBackupStatus.failed;
+        }
+      }
+
       setState(() {
-        _lastAccountEmail = results[0] as String?;
-        _lastBackupAt = results[1] as DateTime?;
+        _lastAccountEmail = state.accountEmail;
+        _lastBackupAt = state.lastBackupAt;
+        _lastAttemptAt = state.lastAttemptAt;
         _autoBackupEnabled = schedule.enabled;
         _backupTime = schedule.time;
-        _lastAutoBackupError = results[3] as String?;
+        _lastAutoBackupError = effectiveError;
+        _cloudStatus = status;
         _isLoading = false;
       });
     } catch (error, stackTrace) {
@@ -78,7 +118,9 @@ class _PulseBackupCardState extends ConsumerState<PulseBackupCard> {
       setState(() {
         _lastAccountEmail = result.accountEmail;
         _lastBackupAt = result.createdAt;
+        _lastAttemptAt = result.createdAt;
         _lastAutoBackupError = null;
+        _cloudStatus = PulseCloudBackupStatus.connected;
       });
 
       PulseToast.show(
@@ -87,16 +129,17 @@ class _PulseBackupCardState extends ConsumerState<PulseBackupCard> {
         '(${result.recordCount} records).',
         title: 'Backup complete',
       );
-    } catch (error, stackTrace) {
-      debugPrint('PULSE Google Drive backup failed: $error');
-      debugPrintStack(stackTrace: stackTrace);
+    } catch (error) {
+      final classified = PulseBackupException.classify(error);
+      debugPrint('PULSE Google Drive backup failed: ${classified.code}');
       if (!mounted) return;
 
-      final message = error
-          .toString()
-          .replaceFirst('Exception: ', '')
-          .replaceFirst('Bad state: ', '');
-      PulseToast.show(context, message, isError: true, title: 'Backup failed');
+      PulseToast.show(
+        context,
+        classified.userMessage,
+        isError: true,
+        title: 'Backup failed',
+      );
       await _loadBackupStatus();
     } finally {
       if (mounted) setState(() => _isBackingUp = false);
@@ -145,18 +188,14 @@ class _PulseBackupCardState extends ConsumerState<PulseBackupCard> {
         'Connected to $newEmail.',
         title: 'Google account changed',
       );
-    } catch (error, stackTrace) {
-      debugPrint('Changing PULSE backup account failed: $error');
-      debugPrintStack(stackTrace: stackTrace);
+    } catch (error) {
+      final classified = PulseBackupException.classify(error);
+      debugPrint('Changing PULSE backup account failed: ${classified.code}');
       if (!mounted) return;
 
-      final message = error
-          .toString()
-          .replaceFirst('Exception: ', '')
-          .replaceFirst('Bad state: ', '');
       PulseToast.show(
         context,
-        message,
+        classified.userMessage,
         isError: true,
         title: 'Account change failed',
       );
@@ -207,13 +246,16 @@ class _PulseBackupCardState extends ConsumerState<PulseBackupCard> {
             : 'Daily backup turned off.',
         title: 'Schedule updated',
       );
-    } catch (error, stackTrace) {
-      debugPrint('Updating PULSE automatic backup failed: $error');
-      debugPrintStack(stackTrace: stackTrace);
+    } catch (error) {
+      debugPrint(
+        'Updating PULSE automatic backup failed: ${error.runtimeType}',
+      );
       if (!mounted) return;
       PulseToast.show(
         context,
-        error.toString().replaceFirst('UnsupportedError: ', ''),
+        error is UnsupportedError
+            ? (error.message ?? 'Automatic backup is not supported.')
+            : 'Could not update schedule. Try again.',
         isError: true,
         title: 'Schedule update failed',
       );
@@ -240,13 +282,12 @@ class _PulseBackupCardState extends ConsumerState<PulseBackupCard> {
         'Daily backup time set to ${_formatTime(selectedTime)}.',
         title: 'Schedule updated',
       );
-    } catch (error, stackTrace) {
-      debugPrint('Updating PULSE backup time failed: $error');
-      debugPrintStack(stackTrace: stackTrace);
+    } catch (error) {
+      debugPrint('Updating PULSE backup time failed: ${error.runtimeType}');
       if (!mounted) return;
       PulseToast.show(
         context,
-        error.toString().replaceFirst('UnsupportedError: ', ''),
+        'Could not update backup time. Try again.',
         isError: true,
         title: 'Schedule update failed',
       );
@@ -268,17 +309,67 @@ class _PulseBackupCardState extends ConsumerState<PulseBackupCard> {
   Widget build(BuildContext context) {
     final tokens = context.pulseTheme;
     final supportsAutomaticBackup = _scheduler.supportsAutomaticBackup;
-    final isConnected = _lastAccountEmail != null;
+    final hasAccount = _lastAccountEmail != null;
     final isBusy = _isLoading || _isBackingUp || _isChangingAccount;
-    final canSchedule = !isBusy && isConnected && supportsAutomaticBackup;
+    final effectiveStatus = _isBackingUp
+        ? PulseCloudBackupStatus.backingUp
+        : _cloudStatus;
+    final needsReconnect =
+        effectiveStatus == PulseCloudBackupStatus.reconnectionRequired;
+    final isHealthy = effectiveStatus == PulseCloudBackupStatus.connected;
+    final canSchedule = !isBusy && hasAccount && supportsAutomaticBackup;
+
+    final Color iconAccent = switch (effectiveStatus) {
+      PulseCloudBackupStatus.connected => tokens.income,
+      PulseCloudBackupStatus.reconnectionRequired ||
+      PulseCloudBackupStatus.waitingForNetwork => tokens.warning,
+      PulseCloudBackupStatus.failed => tokens.error,
+      PulseCloudBackupStatus.backingUp ||
+      PulseCloudBackupStatus.disconnected => tokens.primary,
+    };
+    final Color iconSurface = switch (effectiveStatus) {
+      PulseCloudBackupStatus.connected => tokens.incomeSurface,
+      PulseCloudBackupStatus.reconnectionRequired ||
+      PulseCloudBackupStatus.waitingForNetwork => tokens.warningSurface,
+      PulseCloudBackupStatus.failed => tokens.expenseSurface,
+      PulseCloudBackupStatus.backingUp ||
+      PulseCloudBackupStatus.disconnected => tokens.primarySurface,
+    };
+    final IconData statusIcon = switch (effectiveStatus) {
+      PulseCloudBackupStatus.connected => Icons.cloud_done_outlined,
+      PulseCloudBackupStatus.reconnectionRequired => Icons.sync_problem_rounded,
+      PulseCloudBackupStatus.waitingForNetwork => Icons.cloud_queue_rounded,
+      PulseCloudBackupStatus.failed => Icons.cloud_off_rounded,
+      PulseCloudBackupStatus.backingUp => Icons.cloud_sync_outlined,
+      PulseCloudBackupStatus.disconnected => Icons.cloud_off_outlined,
+    };
+
+    final String primaryActionLabel = _isBackingUp
+        ? 'Backing up...'
+        : !hasAccount
+        ? 'Connect Google Drive'
+        : needsReconnect
+        ? 'Reconnect Google Drive'
+        : 'Back up now';
+
+    final IconData primaryActionIcon = !hasAccount
+        ? Icons.add_to_drive_rounded
+        : needsReconnect
+        ? Icons.refresh_rounded
+        : Icons.cloud_upload_outlined;
+
+    final bool showSeparateAttempt =
+        _lastAttemptAt != null &&
+        _lastAutoBackupError != null &&
+        (_lastBackupAt == null || _lastAttemptAt!.isAfter(_lastBackupAt!));
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: tokens.raisedDecoration(
         radius: AppTheme.radiusCard,
-        emphasize: tokens.style.usesBentoFraming && isConnected,
+        emphasize: tokens.style.usesBentoFraming && isHealthy,
         accentEdgeColor: tokens.styleId == PulseInterfaceStyleId.flatDesign
-            ? (isConnected ? tokens.income : tokens.primary)
+            ? iconAccent
             : null,
       ),
       child: Material(
@@ -292,19 +383,13 @@ class _PulseBackupCardState extends ConsumerState<PulseBackupCard> {
                   width: 40,
                   height: 40,
                   decoration: tokens.iconWellDecoration(
-                    fill: isConnected
-                        ? tokens.incomeSurface
-                        : tokens.primarySurface,
-                    accentColor: isConnected ? tokens.income : tokens.primary,
+                    fill: iconSurface,
+                    accentColor: iconAccent,
                     radius: tokens.dynamicControlRadius,
                   ),
                   child: Icon(
-                    isConnected
-                        ? Icons.cloud_done_outlined
-                        : Icons.cloud_off_outlined,
-                    color: tokens.iconWellForeground(
-                      isConnected ? tokens.income : tokens.primaryText,
-                    ),
+                    statusIcon,
+                    color: tokens.iconWellForeground(iconAccent),
                     size: 20,
                   ),
                 ),
@@ -328,14 +413,14 @@ class _PulseBackupCardState extends ConsumerState<PulseBackupCard> {
                             ),
                           ),
                           const SizedBox(width: 8),
-                          _ConnectionBadge(
-                            connected: isConnected,
+                          _CloudStatusBadge(
+                            status: effectiveStatus,
                             tokens: tokens,
                           ),
                         ],
                       ),
                       const SizedBox(height: 3),
-                      if (isConnected)
+                      if (hasAccount)
                         Row(
                           children: [
                             Expanded(
@@ -388,7 +473,7 @@ class _PulseBackupCardState extends ConsumerState<PulseBackupCard> {
             if (_isLoading) ...[
               const SizedBox(height: 12),
               const LinearProgressIndicator(minHeight: 2),
-            ] else if (isConnected) ...[
+            ] else if (hasAccount) ...[
               const SizedBox(height: 10),
               Text(
                 _lastBackupAt == null
@@ -396,6 +481,13 @@ class _PulseBackupCardState extends ConsumerState<PulseBackupCard> {
                     : 'Last backup · ${_formatDateTime(_lastBackupAt!)}',
                 style: TextStyle(fontSize: 11, color: tokens.muted),
               ),
+              if (showSeparateAttempt) ...[
+                const SizedBox(height: 2),
+                Text(
+                  'Last attempt · ${_formatDateTime(_lastAttemptAt!)}',
+                  style: TextStyle(fontSize: 10.5, color: tokens.muted),
+                ),
+              ],
             ],
             const SizedBox(height: 12),
             SizedBox(
@@ -409,19 +501,8 @@ class _PulseBackupCardState extends ConsumerState<PulseBackupCard> {
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : Icon(
-                        isConnected
-                            ? Icons.cloud_upload_outlined
-                            : Icons.add_to_drive_rounded,
-                        size: 18,
-                      ),
-                label: Text(
-                  _isBackingUp
-                      ? 'Backing up...'
-                      : isConnected
-                      ? 'Back up now'
-                      : 'Connect Google Drive',
-                ),
+                    : Icon(primaryActionIcon, size: 18),
+                label: Text(primaryActionLabel),
               ),
             ),
             const SizedBox(height: 14),
@@ -479,12 +560,32 @@ class _PulseBackupCardState extends ConsumerState<PulseBackupCard> {
               ],
             ),
             if (_lastAutoBackupError != null) ...[
-              const SizedBox(height: 6),
-              Text(
-                _lastAutoBackupError!,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11, color: tokens.error),
+              const SizedBox(height: 8),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    needsReconnect
+                        ? Icons.warning_amber_rounded
+                        : Icons.error_outline_rounded,
+                    size: 15,
+                    color: needsReconnect ? tokens.warning : tokens.error,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      _lastAutoBackupError!,
+                      key: const ValueKey('cloud-backup-error-text'),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: needsReconnect ? tokens.warning : tokens.error,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ],
@@ -494,25 +595,56 @@ class _PulseBackupCardState extends ConsumerState<PulseBackupCard> {
   }
 }
 
-class _ConnectionBadge extends StatelessWidget {
-  const _ConnectionBadge({required this.connected, required this.tokens});
+class _CloudStatusBadge extends StatelessWidget {
+  const _CloudStatusBadge({required this.status, required this.tokens});
 
-  final bool connected;
+  final PulseCloudBackupStatus status;
   final PulseThemeTokens tokens;
 
   @override
   Widget build(BuildContext context) {
-    final bg = connected ? tokens.incomeSurface : tokens.neutralSurface;
-    final fg = connected ? tokens.income : tokens.neutral;
+    final (String label, Color bg, Color fg) = switch (status) {
+      PulseCloudBackupStatus.connected => (
+        'Connected',
+        tokens.incomeSurface,
+        tokens.income,
+      ),
+      PulseCloudBackupStatus.backingUp => (
+        'Backing up',
+        tokens.primarySurface,
+        tokens.primaryText,
+      ),
+      PulseCloudBackupStatus.reconnectionRequired => (
+        'Reconnect needed',
+        tokens.warningSurface,
+        tokens.warning,
+      ),
+      PulseCloudBackupStatus.waitingForNetwork => (
+        'Waiting for network',
+        tokens.warningSurface,
+        tokens.warning,
+      ),
+      PulseCloudBackupStatus.failed => (
+        'Backup failed',
+        tokens.expenseSurface,
+        tokens.error,
+      ),
+      PulseCloudBackupStatus.disconnected => (
+        'Offline',
+        tokens.neutralSurface,
+        tokens.neutral,
+      ),
+    };
 
     return Container(
+      key: const ValueKey('cloud-backup-status-badge'),
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(99),
       ),
       child: Text(
-        connected ? 'Connected' : 'Offline',
+        label,
         style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: fg),
       ),
     );

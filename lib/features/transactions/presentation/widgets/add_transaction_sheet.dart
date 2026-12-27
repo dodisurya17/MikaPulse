@@ -144,7 +144,9 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
               selected.day != originalDate.day);
 
       setState(() {
-        _date = selected;
+        _date = (originalDate != null && !differsFromOriginal)
+            ? originalDate
+            : selected;
         _dateWasChanged = differsFromOriginal;
       });
     }

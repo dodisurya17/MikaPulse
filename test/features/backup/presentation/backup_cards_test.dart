@@ -14,10 +14,22 @@ import 'package:myfinance/features/backup/presentation/widgets/pulse_backup_card
 import 'package:myfinance/features/backup/presentation/widgets/pulse_local_backup_card.dart';
 
 class _FakeCloudBackupService extends PulseBackupService {
-  _FakeCloudBackupService(super.database, {this.email, this.lastBackup});
+  _FakeCloudBackupService(
+    super.database, {
+    this.email,
+    this.lastBackup,
+    this.lastAttempt,
+    this.reconnectionRequired = false,
+    this.lastErrorCode,
+    this.lastErrorMessage,
+  });
 
   String? email;
   DateTime? lastBackup;
+  DateTime? lastAttempt;
+  bool reconnectionRequired;
+  PulseBackupErrorCode? lastErrorCode;
+  String? lastErrorMessage;
   int createBackupCalls = 0;
 
   @override
@@ -27,17 +39,33 @@ class _FakeCloudBackupService extends PulseBackupService {
   Future<DateTime?> getLastBackupAt() async => lastBackup;
 
   @override
+  Future<PulseCloudBackupState> getBackupState() async => PulseCloudBackupState(
+    accountEmail: email,
+    lastBackupAt: lastBackup,
+    lastAttemptAt: lastAttempt,
+    reconnectionRequired: reconnectionRequired,
+    lastErrorCode: lastErrorCode,
+    lastErrorMessage: lastErrorMessage,
+    isInProgress: false,
+  );
+
+  @override
   Future<PulseBackupResult> createBackup({
     bool allowInteractiveAuthentication = true,
   }) async {
     createBackupCalls++;
     email ??= 'dodi@example.com';
     lastBackup = DateTime(2026, 12, 27, 22, 30);
+    lastAttempt = lastBackup;
+    reconnectionRequired = false;
+    lastErrorCode = null;
+    lastErrorMessage = null;
     return PulseBackupResult(
       fileName: 'PULSE_Backup.json',
       folderId: 'folder-1',
       fileId: 'file-1',
       recordCount: 12,
+      sizeBytes: 2048,
       createdAt: lastBackup!,
       accountEmail: email!,
       updatedExistingFile: createBackupCalls > 1,
@@ -86,11 +114,21 @@ class _FakeBackupScheduler implements PulseBackupScheduler {
 
   @override
   Future<void> saveLastError(Object error) async {
-    lastError = error.toString();
+    lastError = PulseBackupException.classify(error).userMessage;
   }
 
   @override
-  Future<void> scheduleNextRun() async {}
+  Future<void> scheduleNextRun({bool replaceExisting = false}) async {}
+
+  @override
+  Future<bool> executeBackgroundBackup({
+    required PulseBackupService backupService,
+  }) async => true;
+
+  @override
+  Future<bool> recoverMissedBackupIfNeeded({
+    required PulseBackupService backupService,
+  }) async => false;
 }
 
 class _FakeLocalBackupService extends PulseLocalBackupService {
@@ -210,6 +248,7 @@ void main() {
 
         expect(fakeService.createBackupCalls, 1);
         expect(find.text('dodi@example.com'), findsOneWidget);
+        expect(find.text('Connected'), findsOneWidget);
         expect(find.text('Back up now'), findsOneWidget);
         expect(find.textContaining('Last backup'), findsOneWidget);
         expect(tester.takeException(), isNull);
@@ -263,6 +302,64 @@ void main() {
         );
         expect(find.text('02:00'), findsOneWidget);
         expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'shows Reconnect needed badge, actionable message without raw exceptions, and preserves last successful backup timestamp',
+      (tester) async {
+        final fakeService = _FakeCloudBackupService(
+          db,
+          email: 'dodi@example.com',
+          lastBackup: DateTime(2026, 12, 26, 2, 0),
+          lastAttempt: DateTime(2026, 12, 27, 2, 0),
+          reconnectionRequired: true,
+          lastErrorCode: PulseBackupErrorCode.reconnectionRequired,
+          lastErrorMessage:
+              PulseBackupErrorCode.reconnectionRequired.defaultUserMessage,
+        );
+        final fakeScheduler = _FakeBackupScheduler(enabled: true);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              pulseBackupServiceProvider.overrideWithValue(fakeService),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.themeDataFor(PulseThemeId.oceanMist),
+              home: Scaffold(
+                body: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: PulseBackupCard(scheduler: fakeScheduler),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.pumpAndSettle();
+
+        expect(find.text('Reconnect needed'), findsOneWidget);
+        expect(find.text('Connected'), findsNothing);
+        expect(find.text('Reconnect Google Drive'), findsOneWidget);
+        expect(find.text('Google account needs reconnection.'), findsOneWidget);
+        expect(find.textContaining('Bad state'), findsNothing);
+        expect(find.textContaining('26/12/2026 02:00'), findsOneWidget);
+        expect(find.textContaining('Last attempt'), findsOneWidget);
+
+        // Tapping Reconnect Google Drive restores healthy Connected state.
+        await tester.tap(
+          find.byKey(const ValueKey('cloud-backup-primary-action')),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(find.text('Connected'), findsOneWidget);
+        expect(find.text('Back up now'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('cloud-backup-error-text')),
+          findsNothing,
+        );
       },
     );
   });

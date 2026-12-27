@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_theme.dart';
+import '../../../../core/utils/currency_formatter.dart';
 import '../../../../shared/widgets/pulse_toast.dart';
 import '../../../../core/database/app_database.dart';
 import '../../data/budget_provider.dart';
@@ -16,11 +17,7 @@ class BudgetPage extends ConsumerStatefulWidget {
 }
 
 class _BudgetPageState extends ConsumerState<BudgetPage> {
-  static final NumberFormat _rupiahFormatter = NumberFormat.currency(
-    locale: 'id_ID',
-    symbol: 'Rp ',
-    decimalDigits: 0,
-  );
+  String _formatRupiah(int amount) => PulseFormatter.rupiah(amount);
 
   DateTime _selectedMonth = DateTime(DateTime.now().year, DateTime.now().month);
 
@@ -383,8 +380,8 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
               ),
               Expanded(
                 child: _OverviewValue(
-                  label: 'Remaining',
-                  value: _formatRupiah(remaining),
+                  label: overBudget ? 'Over budget' : 'Remaining',
+                  value: _formatRupiah(remaining.abs()),
                 ),
               ),
             ],
@@ -673,11 +670,6 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
       default:
         return Icons.category_rounded;
     }
-  }
-
-  // CURRENCY FORMATTER
-  String _formatRupiah(int amount) {
-    return _rupiahFormatter.format(amount);
   }
 }
 

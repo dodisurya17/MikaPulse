@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../loans/data/loan_provider.dart';
 import '../../transactions/data/transaction_provider.dart';
 import '../../wallets/data/wallet_provider.dart';
 import '../../budget/data/budget_provider.dart';
@@ -27,18 +28,32 @@ final insightsProvider = Provider<AsyncValue<InsightsSummary>>((ref) {
   final transactionsAsync = ref.watch(transactionsProvider);
   final walletsAsync = ref.watch(walletsProvider);
   final transfersAsync = ref.watch(transfersProvider);
+  final loansAsync = ref.watch(loansStreamProvider);
+  final repaymentsAsync = ref.watch(loanRepaymentsStreamProvider);
   final monthCount = ref.watch(insightsPeriodProvider);
 
   return transactionsAsync.when(
     data: (transactions) => walletsAsync.when(
       data: (wallets) => transfersAsync.when(
-        data: (transfers) => AsyncData<InsightsSummary>(
-          InsightsCalculator.calculate(
-            transactions,
-            wallets: wallets,
-            transfers: transfers,
-            monthCount: monthCount,
+        data: (transfers) => loansAsync.when(
+          data: (loans) => repaymentsAsync.when(
+            data: (repayments) => AsyncData<InsightsSummary>(
+              InsightsCalculator.calculate(
+                transactions,
+                wallets: wallets,
+                transfers: transfers,
+                loans: loans,
+                loanRepayments: repayments,
+                monthCount: monthCount,
+              ),
+            ),
+            loading: () => const AsyncLoading<InsightsSummary>(),
+            error: (error, stackTrace) =>
+                AsyncError<InsightsSummary>(error, stackTrace),
           ),
+          loading: () => const AsyncLoading<InsightsSummary>(),
+          error: (error, stackTrace) =>
+              AsyncError<InsightsSummary>(error, stackTrace),
         ),
         loading: () => const AsyncLoading<InsightsSummary>(),
         error: (error, stackTrace) =>

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/database_provider.dart';
+import '../../../core/finance/pulse_financial_math.dart';
 import '../../transactions/data/transaction_provider.dart';
 import 'budget_repository.dart';
 
@@ -20,35 +21,18 @@ final monthlyBudgetsProvider =
       return repository.watchBudgetsForMonth(DateTime(month.year, month.month));
     });
 
-// Calculate actual expenses for each category in a month.
+// Calculate actual expenses for each category in a month using the exact same
+// period boundaries and normalization as Dashboard and Financial Health.
 final monthlyExpenseTotalsProvider =
     Provider.family<AsyncValue<Map<String, int>>, DateTime>((ref, month) {
       final transactionsAsync = ref.watch(transactionsProvider);
 
       return transactionsAsync.whenData((transactions) {
-        final startDate = DateTime(month.year, month.month);
-        final endDate = DateTime(month.year, month.month + 1);
-
-        final totals = <String, int>{};
-
-        for (final transaction in transactions) {
-          if (transaction.type != 'expense') continue;
-
-          final transactionDate = transaction.transactionDate;
-
-          final isWithinMonth =
-              !transactionDate.isBefore(startDate) &&
-              transactionDate.isBefore(endDate);
-
-          if (!isWithinMonth) continue;
-
-          totals.update(
-            transaction.category,
-            (currentTotal) => currentTotal + transaction.amount,
-            ifAbsent: () => transaction.amount,
-          );
-        }
-
-        return totals;
+        final period = PulsePeriodRange.forMonth(month);
+        return PulseFinancialMath.aggregateCategoryExpenses(
+          transactions,
+          startInclusive: period.currentStart,
+          endExclusive: period.currentEnd,
+        );
       });
     });

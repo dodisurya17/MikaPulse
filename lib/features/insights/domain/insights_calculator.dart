@@ -1,4 +1,5 @@
 import '../../../core/database/app_database.dart';
+import '../../../core/finance/pulse_financial_math.dart';
 
 class MonthlyCashFlow {
   final DateTime month;
@@ -27,6 +28,7 @@ class CategorySpending {
 class InsightsSummary {
   final int totalIncome;
   final int totalExpense;
+  final int previousMonthIncome;
   final int previousMonthExpense;
   final int transactionCount;
   final int openingBalance;
@@ -47,6 +49,7 @@ class InsightsSummary {
     required this.totalExpense,
     required this.previousMonthExpense,
     required this.transactionCount,
+    this.previousMonthIncome = 0,
     this.openingBalance = 0,
     this.closingBalance = 0,
     required this.currentPeriodStart,
@@ -63,15 +66,18 @@ class InsightsSummary {
   // Backward-compatible alias used by existing consumers.
   int get balance => netCashFlow;
 
-  // Percentage change compared with the same period last month.
-  // Null means last month's expense was zero but this month's is not.
-  double? get expenseChangePercentage {
-    if (previousMonthExpense == 0) {
-      return totalExpense == 0 ? 0.0 : null;
-    }
+  // Percentage change in income compared with the same period last month.
+  double? get incomeChangePercentage => PulseFinancialMath.percentageChange(
+    current: totalIncome,
+    previous: previousMonthIncome,
+  );
 
-    return ((totalExpense - previousMonthExpense) / previousMonthExpense) * 100;
-  }
+  // Percentage change in expenses compared with the same period last month.
+  // Null means last month's expense was zero but this month's is not.
+  double? get expenseChangePercentage => PulseFinancialMath.percentageChange(
+    current: totalExpense,
+    previous: previousMonthExpense,
+  );
 
   int get expenseDifference => totalExpense - previousMonthExpense;
 }
@@ -81,6 +87,8 @@ class InsightsCalculator {
     List<TransactionEntry> transactions, {
     List<WalletEntry> wallets = const [],
     List<TransferEntry> transfers = const [],
+    List<LoanEntry> loans = const [],
+    List<LoanRepaymentEntry> loanRepayments = const [],
     DateTime? referenceDate,
     int monthCount = 6,
   }) {
@@ -88,73 +96,65 @@ class InsightsCalculator {
       throw ArgumentError('Month count must be greater than zero');
     }
 
-    final now = referenceDate ?? DateTime.now();
-
-    final currentMonthStart = DateTime(now.year, now.month);
-    final currentPeriodEnd = DateTime(now.year, now.month, now.day + 1);
+    final now = PulseFinancialMath.toLocalTimestamp(
+      referenceDate ?? DateTime.now(),
+    );
+    final period = PulsePeriodRange.forMonth(now, referenceDate: now);
 
     // Opening and closing balances are snapshots of all wallets at two
-    // points in time. Transfers move money between wallets, so they must be
-    // applied to each wallet but cancel out in the combined total.
+    // points in time. Transfers cancel out across wallets; outgoing loans
+    // reduce wallet cash and repayments restore it without affecting income/expense.
     final openingBalance = _calculateBalanceAt(
       wallets: wallets,
       transactions: transactions,
       transfers: transfers,
-      cutoff: currentMonthStart,
+      loans: loans,
+      loanRepayments: loanRepayments,
+      cutoff: period.currentStart,
     );
     final closingBalance = _calculateBalanceAt(
       wallets: wallets,
       transactions: transactions,
       transfers: transfers,
-      cutoff: currentPeriodEnd,
+      loans: loans,
+      loanRepayments: loanRepayments,
+      cutoff: period.currentEnd,
     );
-
-    // Current month, up to today's date.
-    final currentMonthTransactions = transactions.where((transaction) {
-      final date = transaction.transactionDate;
-
-      return !date.isBefore(currentMonthStart) &&
-          date.isBefore(currentPeriodEnd);
-    }).toList();
 
     var totalIncome = 0;
     var totalExpense = 0;
-
-    for (final transaction in currentMonthTransactions) {
-      if (transaction.type.toLowerCase() == 'income') {
-        totalIncome += transaction.amount;
-      } else if (transaction.type.toLowerCase() == 'expense') {
-        totalExpense += transaction.amount;
-      }
-    }
-
-    // Previous month, up to the same day number.
-    final previousMonthStart = DateTime(now.year, now.month - 1);
-
-    final previousMonthLastDay = DateTime(now.year, now.month, 0).day;
-
-    final comparisonDay = now.day < previousMonthLastDay
-        ? now.day
-        : previousMonthLastDay;
-
-    final previousPeriodEnd = DateTime(
-      previousMonthStart.year,
-      previousMonthStart.month,
-      comparisonDay + 1,
-    );
-
+    var previousMonthIncome = 0;
     var previousMonthExpense = 0;
+    var transactionCount = 0;
+    final currentMonthTransactions = <TransactionEntry>[];
 
     for (final transaction in transactions) {
-      final date = transaction.transactionDate;
+      final isIncome = PulseFinancialMath.isIncomeType(transaction.type);
+      final isExpense = PulseFinancialMath.isExpenseType(transaction.type);
+      if (!isIncome && !isExpense) continue;
 
-      final isPreviousPeriod =
-          transaction.type.toLowerCase() == 'expense' &&
-          !date.isBefore(previousMonthStart) &&
-          date.isBefore(previousPeriodEnd);
-
-      if (isPreviousPeriod) {
-        previousMonthExpense += transaction.amount;
+      if (PulseFinancialMath.isWithinRange(
+        transaction.transactionDate,
+        period.currentStart,
+        period.currentEnd,
+      )) {
+        transactionCount++;
+        currentMonthTransactions.add(transaction);
+        if (isIncome) {
+          totalIncome += transaction.amount;
+        } else {
+          totalExpense += transaction.amount;
+        }
+      } else if (PulseFinancialMath.isWithinRange(
+        transaction.transactionDate,
+        period.previousStart,
+        period.previousEnd,
+      )) {
+        if (isIncome) {
+          previousMonthIncome += transaction.amount;
+        } else {
+          previousMonthExpense += transaction.amount;
+        }
       }
     }
 
@@ -172,14 +172,15 @@ class InsightsCalculator {
     return InsightsSummary(
       totalIncome: totalIncome,
       totalExpense: totalExpense,
+      previousMonthIncome: previousMonthIncome,
       previousMonthExpense: previousMonthExpense,
-      transactionCount: currentMonthTransactions.length,
+      transactionCount: transactionCount,
       openingBalance: openingBalance,
       closingBalance: closingBalance,
-      currentPeriodStart: currentMonthStart,
-      currentPeriodEnd: currentPeriodEnd,
-      previousPeriodStart: previousMonthStart,
-      previousPeriodEnd: previousPeriodEnd,
+      currentPeriodStart: period.currentStart,
+      currentPeriodEnd: period.currentEnd,
+      previousPeriodStart: period.previousStart,
+      previousPeriodEnd: period.previousEnd,
       monthlyCashFlow: monthlyCashFlow,
       categorySpending: categorySpending,
     );
@@ -188,18 +189,22 @@ class InsightsCalculator {
   /// Calculates the combined wallet balance immediately before [cutoff].
   ///
   /// Wallets created after [cutoff] are excluded. For eligible wallets, all
-  /// dated transactions and transfers before the cutoff are applied, matching
-  /// the existing wallet balance provider (including backdated records).
-  /// Transfers are not income/expense and therefore do not change the sum of
-  /// all wallets when both sides exist.
+  /// dated transactions and transfers before the cutoff are applied in local
+  /// time, matching the existing wallet balance provider.
   static int _calculateBalanceAt({
     required List<WalletEntry> wallets,
     required List<TransactionEntry> transactions,
     required List<TransferEntry> transfers,
+    required List<LoanEntry> loans,
+    required List<LoanRepaymentEntry> loanRepayments,
     required DateTime cutoff,
   }) {
     final eligibleWallets = wallets
-        .where((wallet) => wallet.createdAt.isBefore(cutoff))
+        .where(
+          (wallet) => PulseFinancialMath.toLocalTimestamp(
+            wallet.createdAt,
+          ).isBefore(cutoff),
+        )
         .toList();
 
     final balances = <int, int>{
@@ -210,18 +215,23 @@ class InsightsCalculator {
       final walletId = transaction.walletId;
       if (walletId == null || !balances.containsKey(walletId)) continue;
 
-      if (!transaction.transactionDate.isBefore(cutoff)) continue;
+      final localDate = PulseFinancialMath.toLocalTimestamp(
+        transaction.transactionDate,
+      );
+      if (!localDate.isBefore(cutoff)) continue;
 
-      final type = transaction.type.toLowerCase();
-      if (type == 'income') {
+      if (PulseFinancialMath.isIncomeType(transaction.type)) {
         balances[walletId] = balances[walletId]! + transaction.amount;
-      } else if (type == 'expense') {
+      } else if (PulseFinancialMath.isExpenseType(transaction.type)) {
         balances[walletId] = balances[walletId]! - transaction.amount;
       }
     }
 
     for (final transfer in transfers) {
-      if (!transfer.transferDate.isBefore(cutoff)) continue;
+      final localTransferDate = PulseFinancialMath.toLocalTimestamp(
+        transfer.transferDate,
+      );
+      if (!localTransferDate.isBefore(cutoff)) continue;
 
       if (balances.containsKey(transfer.sourceWalletId)) {
         balances[transfer.sourceWalletId] =
@@ -234,6 +244,28 @@ class InsightsCalculator {
       }
     }
 
+    for (final loan in loans) {
+      if (loan.isVoided) continue;
+      final localLoanDate = PulseFinancialMath.toLocalTimestamp(loan.loanDate);
+      if (!localLoanDate.isBefore(cutoff)) continue;
+      if (balances.containsKey(loan.sourceWalletId)) {
+        balances[loan.sourceWalletId] =
+            balances[loan.sourceWalletId]! - loan.amount;
+      }
+    }
+
+    for (final repayment in loanRepayments) {
+      if (repayment.isVoided) continue;
+      final localRepaymentDate = PulseFinancialMath.toLocalTimestamp(
+        repayment.repaymentDate,
+      );
+      if (!localRepaymentDate.isBefore(cutoff)) continue;
+      if (balances.containsKey(repayment.destinationWalletId)) {
+        balances[repayment.destinationWalletId] =
+            balances[repayment.destinationWalletId]! + repayment.amount;
+      }
+    }
+
     return balances.values.fold<int>(0, (total, balance) => total + balance);
   }
 
@@ -243,18 +275,13 @@ class InsightsCalculator {
     int monthCount,
   ) {
     final result = <MonthlyCashFlow>[];
-
-    // End of the current reporting period: tomorrow at 00:00.
-    // This keeps the current month's chart consistent with the summary.
     final currentPeriodEnd = DateTime(now.year, now.month, now.day + 1);
 
     for (var i = monthCount - 1; i >= 0; i--) {
-      final monthStart = DateTime(now.year, now.month - i);
+      final monthStart = DateTime(now.year, now.month - i, 1);
+      final nextMonthStart = DateTime(monthStart.year, monthStart.month + 1, 1);
 
-      final nextMonthStart = DateTime(monthStart.year, monthStart.month + 1);
-
-      // Historical months use the full month.
-      // Current month only includes transactions through today.
+      // Historical months use the full month; current month runs through today.
       final periodEnd =
           monthStart.year == now.year && monthStart.month == now.month
           ? currentPeriodEnd
@@ -264,16 +291,17 @@ class InsightsCalculator {
       var expense = 0;
 
       for (final transaction in transactions) {
-        final date = transaction.transactionDate;
+        if (!PulseFinancialMath.isWithinRange(
+          transaction.transactionDate,
+          monthStart,
+          periodEnd,
+        )) {
+          continue;
+        }
 
-        final isWithinPeriod =
-            !date.isBefore(monthStart) && date.isBefore(periodEnd);
-
-        if (!isWithinPeriod) continue;
-
-        if (transaction.type.toLowerCase() == 'income') {
+        if (PulseFinancialMath.isIncomeType(transaction.type)) {
           income += transaction.amount;
-        } else if (transaction.type.toLowerCase() == 'expense') {
+        } else if (PulseFinancialMath.isExpenseType(transaction.type)) {
           expense += transaction.amount;
         }
       }
@@ -293,12 +321,15 @@ class InsightsCalculator {
     final categoryTotals = <String, int>{};
 
     for (final transaction in transactions) {
-      if (transaction.type.toLowerCase() != 'expense') {
+      if (!PulseFinancialMath.isExpenseType(transaction.type)) {
         continue;
       }
 
-      categoryTotals.update(
+      final category = PulseFinancialMath.normalizeCategory(
         transaction.category,
+      );
+      categoryTotals.update(
+        category,
         (value) => value + transaction.amount,
         ifAbsent: () => transaction.amount,
       );
@@ -306,7 +337,7 @@ class InsightsCalculator {
 
     final result = categoryTotals.entries.map((entry) {
       final percentage = totalExpense > 0
-          ? (entry.value / totalExpense) * 100
+          ? (entry.value / totalExpense) * 100.0
           : 0.0;
 
       return CategorySpending(

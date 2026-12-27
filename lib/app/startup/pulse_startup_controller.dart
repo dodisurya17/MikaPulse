@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/database/database_provider.dart';
 import '../../core/notifications/mika_reminder_notification_service.dart';
 import '../../features/backup/application/pulse_backup_scheduler.dart';
+import '../../features/backup/application/pulse_backup_service.dart';
+import '../../features/loans/data/loan_provider.dart';
 
 enum PulseStartupStatus { initializing, ready, error }
 
@@ -76,13 +78,32 @@ Future<void> runMikaPulseStartup(Ref ref) async {
     }
   }
 
+  Future<void> initLoanReminders() async {
+    try {
+      await ref.read(loanRepositoryProvider).resyncAllReminders();
+    } catch (error, stackTrace) {
+      debugPrint('Loan reminder resync failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+  }
+
   // Database availability is essential; notifications and backup scheduling
   // are non-fatal local services that initialize in parallel.
   await Future.wait<void>([
     database.select(database.appProfiles).get().then((_) {}),
     initBackupScheduler(),
     initNotifications(),
+    initLoanReminders(),
   ]);
+
+  // Recover a missed daily cloud backup asynchronously AFTER local startup
+  // completes so the Home screen never waits on network I/O.
+  final backupService = ref.read(pulseBackupServiceProvider);
+  unawaited(
+    PulseBackupScheduler.instance
+        .recoverMissedBackupIfNeeded(backupService: backupService)
+        .catchError((_) => false),
+  );
 }
 
 class PulseStartupController extends Notifier<PulseStartupState> {

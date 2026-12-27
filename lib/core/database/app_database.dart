@@ -12,6 +12,8 @@ import 'mika_conversations.dart';
 import 'mika_conversation_messages.dart';
 import 'app_notifications.dart';
 import 'app_profiles.dart';
+import 'loans.dart';
+import 'loan_repayments.dart';
 
 part 'app_database.g.dart';
 
@@ -26,6 +28,8 @@ part 'app_database.g.dart';
     MikaConversationMessages,
     AppNotifications,
     AppProfiles,
+    Loans,
+    LoanRepayments,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -34,7 +38,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -125,6 +129,35 @@ class AppDatabase extends _$AppDatabase {
         await customStatement(
           'CREATE INDEX IF NOT EXISTS idx_notifications_dedup '
           'ON app_notifications (deduplication_key)',
+        );
+      }
+
+      if (from < 9) {
+        // Additive, non-destructive migration for outgoing personal loans and
+        // partial/full repayment history.
+        await m.createTable(loans);
+        await m.createTable(loanRepayments);
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_loans_date ON loans (loan_date)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_loans_wallet '
+          'ON loans (source_wallet_id)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_loans_due_date ON loans (due_date)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_loan_repayments_loan '
+          'ON loan_repayments (loan_id)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_loan_repayments_wallet '
+          'ON loan_repayments (destination_wallet_id)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_loan_repayments_date '
+          'ON loan_repayments (repayment_date)',
         );
       }
     },

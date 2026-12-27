@@ -1,4 +1,5 @@
 import '../../../core/database/app_database.dart';
+import '../../../core/finance/pulse_financial_math.dart';
 
 class FinancialHealthSummary {
   final int totalIncome;
@@ -79,46 +80,48 @@ class FinancialHealthCalculator {
   }
 
   // Calculate Financial Health directly from monthly transactions
-  // and monthly budgets.
+  // and monthly budgets using shared PulsePeriodRange boundaries.
   static FinancialHealthSummary calculateForMonth({
     required List<TransactionEntry> transactions,
     required List<BudgetEntry> budgets,
     DateTime? referenceDate,
   }) {
-    final now = referenceDate ?? DateTime.now();
-
-    final periodStart = DateTime(now.year, now.month);
-
-    // Include transactions through today, but exclude future dates.
-    final periodEnd = DateTime(now.year, now.month, now.day + 1);
+    final now = PulseFinancialMath.toLocalTimestamp(
+      referenceDate ?? DateTime.now(),
+    );
+    final period = PulsePeriodRange.forMonth(now, referenceDate: now);
 
     final totalBudget = budgets.fold<int>(
       0,
       (total, budget) => total + budget.amount,
     );
 
-    final budgetedCategories = budgets.map((budget) => budget.category).toSet();
+    final budgetedCategories = budgets
+        .map((budget) => PulseFinancialMath.normalizeCategory(budget.category))
+        .toSet();
 
     var totalIncome = 0;
     var totalExpense = 0;
     var budgetedExpense = 0;
 
     for (final transaction in transactions) {
-      final date = transaction.transactionDate;
+      if (!PulseFinancialMath.isWithinRange(
+        transaction.transactionDate,
+        period.currentStart,
+        period.currentEnd,
+      )) {
+        continue;
+      }
 
-      final isWithinPeriod =
-          !date.isBefore(periodStart) && date.isBefore(periodEnd);
-
-      if (!isWithinPeriod) continue;
-
-      final type = transaction.type.toLowerCase();
-
-      if (type == 'income') {
+      if (PulseFinancialMath.isIncomeType(transaction.type)) {
         totalIncome += transaction.amount;
-      } else if (type == 'expense') {
+      } else if (PulseFinancialMath.isExpenseType(transaction.type)) {
         totalExpense += transaction.amount;
 
-        if (budgetedCategories.contains(transaction.category)) {
+        final category = PulseFinancialMath.normalizeCategory(
+          transaction.category,
+        );
+        if (budgetedCategories.contains(category)) {
           budgetedExpense += transaction.amount;
         }
       }

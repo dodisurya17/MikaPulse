@@ -3657,6 +3657,1305 @@ class AppProfilesCompanion extends UpdateCompanion<AppProfileEntry> {
   }
 }
 
+class $LoansTable extends Loans with TableInfo<$LoansTable, LoanEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LoansTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _borrowerNameMeta = const VerificationMeta(
+    'borrowerName',
+  );
+  @override
+  late final GeneratedColumn<String> borrowerName = GeneratedColumn<String>(
+    'borrower_name',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 100,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceWalletIdMeta = const VerificationMeta(
+    'sourceWalletId',
+  );
+  @override
+  late final GeneratedColumn<int> sourceWalletId = GeneratedColumn<int>(
+    'source_wallet_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES wallets (id)',
+    ),
+  );
+  static const VerificationMeta _loanDateMeta = const VerificationMeta(
+    'loanDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> loanDate = GeneratedColumn<DateTime>(
+    'loan_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dueDateMeta = const VerificationMeta(
+    'dueDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dueDate = GeneratedColumn<DateTime>(
+    'due_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isVoidedMeta = const VerificationMeta(
+    'isVoided',
+  );
+  @override
+  late final GeneratedColumn<bool> isVoided = GeneratedColumn<bool>(
+    'is_voided',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_voided" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _reminderEnabledMeta = const VerificationMeta(
+    'reminderEnabled',
+  );
+  @override
+  late final GeneratedColumn<bool> reminderEnabled = GeneratedColumn<bool>(
+    'reminder_enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("reminder_enabled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _reminderDateTimeMeta = const VerificationMeta(
+    'reminderDateTime',
+  );
+  @override
+  late final GeneratedColumn<DateTime> reminderDateTime =
+      GeneratedColumn<DateTime>(
+        'reminder_date_time',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _reminderRecurrenceMeta =
+      const VerificationMeta('reminderRecurrence');
+  @override
+  late final GeneratedColumn<String> reminderRecurrence =
+      GeneratedColumn<String>(
+        'reminder_recurrence',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('once'),
+      );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    borrowerName,
+    amount,
+    sourceWalletId,
+    loanDate,
+    dueDate,
+    note,
+    isVoided,
+    reminderEnabled,
+    reminderDateTime,
+    reminderRecurrence,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'loans';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LoanEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('borrower_name')) {
+      context.handle(
+        _borrowerNameMeta,
+        borrowerName.isAcceptableOrUnknown(
+          data['borrower_name']!,
+          _borrowerNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_borrowerNameMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('source_wallet_id')) {
+      context.handle(
+        _sourceWalletIdMeta,
+        sourceWalletId.isAcceptableOrUnknown(
+          data['source_wallet_id']!,
+          _sourceWalletIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceWalletIdMeta);
+    }
+    if (data.containsKey('loan_date')) {
+      context.handle(
+        _loanDateMeta,
+        loanDate.isAcceptableOrUnknown(data['loan_date']!, _loanDateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_loanDateMeta);
+    }
+    if (data.containsKey('due_date')) {
+      context.handle(
+        _dueDateMeta,
+        dueDate.isAcceptableOrUnknown(data['due_date']!, _dueDateMeta),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('is_voided')) {
+      context.handle(
+        _isVoidedMeta,
+        isVoided.isAcceptableOrUnknown(data['is_voided']!, _isVoidedMeta),
+      );
+    }
+    if (data.containsKey('reminder_enabled')) {
+      context.handle(
+        _reminderEnabledMeta,
+        reminderEnabled.isAcceptableOrUnknown(
+          data['reminder_enabled']!,
+          _reminderEnabledMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reminder_date_time')) {
+      context.handle(
+        _reminderDateTimeMeta,
+        reminderDateTime.isAcceptableOrUnknown(
+          data['reminder_date_time']!,
+          _reminderDateTimeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reminder_recurrence')) {
+      context.handle(
+        _reminderRecurrenceMeta,
+        reminderRecurrence.isAcceptableOrUnknown(
+          data['reminder_recurrence']!,
+          _reminderRecurrenceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LoanEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LoanEntry(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      borrowerName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}borrower_name'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount'],
+      )!,
+      sourceWalletId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}source_wallet_id'],
+      )!,
+      loanDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}loan_date'],
+      )!,
+      dueDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}due_date'],
+      ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      isVoided: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_voided'],
+      )!,
+      reminderEnabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}reminder_enabled'],
+      )!,
+      reminderDateTime: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}reminder_date_time'],
+      ),
+      reminderRecurrence: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reminder_recurrence'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $LoansTable createAlias(String alias) {
+    return $LoansTable(attachedDatabase, alias);
+  }
+}
+
+class LoanEntry extends DataClass implements Insertable<LoanEntry> {
+  final int id;
+  final String borrowerName;
+
+  /// Original principal amount lent in Rupiah (> 0).
+  final int amount;
+  final int sourceWalletId;
+  final DateTime loanDate;
+  final DateTime? dueDate;
+  final String? note;
+
+  /// Soft-void flag so cancelled/reversed loans retain audit history without
+  /// contributing to wallet balances or outstanding receivables.
+  final bool isVoided;
+  final bool reminderEnabled;
+  final DateTime? reminderDateTime;
+
+  /// One of: 'once', 'daily', 'weekly', 'monthly'.
+  final String reminderRecurrence;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const LoanEntry({
+    required this.id,
+    required this.borrowerName,
+    required this.amount,
+    required this.sourceWalletId,
+    required this.loanDate,
+    this.dueDate,
+    this.note,
+    required this.isVoided,
+    required this.reminderEnabled,
+    this.reminderDateTime,
+    required this.reminderRecurrence,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['borrower_name'] = Variable<String>(borrowerName);
+    map['amount'] = Variable<int>(amount);
+    map['source_wallet_id'] = Variable<int>(sourceWalletId);
+    map['loan_date'] = Variable<DateTime>(loanDate);
+    if (!nullToAbsent || dueDate != null) {
+      map['due_date'] = Variable<DateTime>(dueDate);
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['is_voided'] = Variable<bool>(isVoided);
+    map['reminder_enabled'] = Variable<bool>(reminderEnabled);
+    if (!nullToAbsent || reminderDateTime != null) {
+      map['reminder_date_time'] = Variable<DateTime>(reminderDateTime);
+    }
+    map['reminder_recurrence'] = Variable<String>(reminderRecurrence);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  LoansCompanion toCompanion(bool nullToAbsent) {
+    return LoansCompanion(
+      id: Value(id),
+      borrowerName: Value(borrowerName),
+      amount: Value(amount),
+      sourceWalletId: Value(sourceWalletId),
+      loanDate: Value(loanDate),
+      dueDate: dueDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dueDate),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      isVoided: Value(isVoided),
+      reminderEnabled: Value(reminderEnabled),
+      reminderDateTime: reminderDateTime == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reminderDateTime),
+      reminderRecurrence: Value(reminderRecurrence),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory LoanEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LoanEntry(
+      id: serializer.fromJson<int>(json['id']),
+      borrowerName: serializer.fromJson<String>(json['borrowerName']),
+      amount: serializer.fromJson<int>(json['amount']),
+      sourceWalletId: serializer.fromJson<int>(json['sourceWalletId']),
+      loanDate: serializer.fromJson<DateTime>(json['loanDate']),
+      dueDate: serializer.fromJson<DateTime?>(json['dueDate']),
+      note: serializer.fromJson<String?>(json['note']),
+      isVoided: serializer.fromJson<bool>(json['isVoided']),
+      reminderEnabled: serializer.fromJson<bool>(json['reminderEnabled']),
+      reminderDateTime: serializer.fromJson<DateTime?>(
+        json['reminderDateTime'],
+      ),
+      reminderRecurrence: serializer.fromJson<String>(
+        json['reminderRecurrence'],
+      ),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'borrowerName': serializer.toJson<String>(borrowerName),
+      'amount': serializer.toJson<int>(amount),
+      'sourceWalletId': serializer.toJson<int>(sourceWalletId),
+      'loanDate': serializer.toJson<DateTime>(loanDate),
+      'dueDate': serializer.toJson<DateTime?>(dueDate),
+      'note': serializer.toJson<String?>(note),
+      'isVoided': serializer.toJson<bool>(isVoided),
+      'reminderEnabled': serializer.toJson<bool>(reminderEnabled),
+      'reminderDateTime': serializer.toJson<DateTime?>(reminderDateTime),
+      'reminderRecurrence': serializer.toJson<String>(reminderRecurrence),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  LoanEntry copyWith({
+    int? id,
+    String? borrowerName,
+    int? amount,
+    int? sourceWalletId,
+    DateTime? loanDate,
+    Value<DateTime?> dueDate = const Value.absent(),
+    Value<String?> note = const Value.absent(),
+    bool? isVoided,
+    bool? reminderEnabled,
+    Value<DateTime?> reminderDateTime = const Value.absent(),
+    String? reminderRecurrence,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => LoanEntry(
+    id: id ?? this.id,
+    borrowerName: borrowerName ?? this.borrowerName,
+    amount: amount ?? this.amount,
+    sourceWalletId: sourceWalletId ?? this.sourceWalletId,
+    loanDate: loanDate ?? this.loanDate,
+    dueDate: dueDate.present ? dueDate.value : this.dueDate,
+    note: note.present ? note.value : this.note,
+    isVoided: isVoided ?? this.isVoided,
+    reminderEnabled: reminderEnabled ?? this.reminderEnabled,
+    reminderDateTime: reminderDateTime.present
+        ? reminderDateTime.value
+        : this.reminderDateTime,
+    reminderRecurrence: reminderRecurrence ?? this.reminderRecurrence,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  LoanEntry copyWithCompanion(LoansCompanion data) {
+    return LoanEntry(
+      id: data.id.present ? data.id.value : this.id,
+      borrowerName: data.borrowerName.present
+          ? data.borrowerName.value
+          : this.borrowerName,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      sourceWalletId: data.sourceWalletId.present
+          ? data.sourceWalletId.value
+          : this.sourceWalletId,
+      loanDate: data.loanDate.present ? data.loanDate.value : this.loanDate,
+      dueDate: data.dueDate.present ? data.dueDate.value : this.dueDate,
+      note: data.note.present ? data.note.value : this.note,
+      isVoided: data.isVoided.present ? data.isVoided.value : this.isVoided,
+      reminderEnabled: data.reminderEnabled.present
+          ? data.reminderEnabled.value
+          : this.reminderEnabled,
+      reminderDateTime: data.reminderDateTime.present
+          ? data.reminderDateTime.value
+          : this.reminderDateTime,
+      reminderRecurrence: data.reminderRecurrence.present
+          ? data.reminderRecurrence.value
+          : this.reminderRecurrence,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LoanEntry(')
+          ..write('id: $id, ')
+          ..write('borrowerName: $borrowerName, ')
+          ..write('amount: $amount, ')
+          ..write('sourceWalletId: $sourceWalletId, ')
+          ..write('loanDate: $loanDate, ')
+          ..write('dueDate: $dueDate, ')
+          ..write('note: $note, ')
+          ..write('isVoided: $isVoided, ')
+          ..write('reminderEnabled: $reminderEnabled, ')
+          ..write('reminderDateTime: $reminderDateTime, ')
+          ..write('reminderRecurrence: $reminderRecurrence, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    borrowerName,
+    amount,
+    sourceWalletId,
+    loanDate,
+    dueDate,
+    note,
+    isVoided,
+    reminderEnabled,
+    reminderDateTime,
+    reminderRecurrence,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LoanEntry &&
+          other.id == this.id &&
+          other.borrowerName == this.borrowerName &&
+          other.amount == this.amount &&
+          other.sourceWalletId == this.sourceWalletId &&
+          other.loanDate == this.loanDate &&
+          other.dueDate == this.dueDate &&
+          other.note == this.note &&
+          other.isVoided == this.isVoided &&
+          other.reminderEnabled == this.reminderEnabled &&
+          other.reminderDateTime == this.reminderDateTime &&
+          other.reminderRecurrence == this.reminderRecurrence &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class LoansCompanion extends UpdateCompanion<LoanEntry> {
+  final Value<int> id;
+  final Value<String> borrowerName;
+  final Value<int> amount;
+  final Value<int> sourceWalletId;
+  final Value<DateTime> loanDate;
+  final Value<DateTime?> dueDate;
+  final Value<String?> note;
+  final Value<bool> isVoided;
+  final Value<bool> reminderEnabled;
+  final Value<DateTime?> reminderDateTime;
+  final Value<String> reminderRecurrence;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  const LoansCompanion({
+    this.id = const Value.absent(),
+    this.borrowerName = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.sourceWalletId = const Value.absent(),
+    this.loanDate = const Value.absent(),
+    this.dueDate = const Value.absent(),
+    this.note = const Value.absent(),
+    this.isVoided = const Value.absent(),
+    this.reminderEnabled = const Value.absent(),
+    this.reminderDateTime = const Value.absent(),
+    this.reminderRecurrence = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  LoansCompanion.insert({
+    this.id = const Value.absent(),
+    required String borrowerName,
+    required int amount,
+    required int sourceWalletId,
+    required DateTime loanDate,
+    this.dueDate = const Value.absent(),
+    this.note = const Value.absent(),
+    this.isVoided = const Value.absent(),
+    this.reminderEnabled = const Value.absent(),
+    this.reminderDateTime = const Value.absent(),
+    this.reminderRecurrence = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  }) : borrowerName = Value(borrowerName),
+       amount = Value(amount),
+       sourceWalletId = Value(sourceWalletId),
+       loanDate = Value(loanDate);
+  static Insertable<LoanEntry> custom({
+    Expression<int>? id,
+    Expression<String>? borrowerName,
+    Expression<int>? amount,
+    Expression<int>? sourceWalletId,
+    Expression<DateTime>? loanDate,
+    Expression<DateTime>? dueDate,
+    Expression<String>? note,
+    Expression<bool>? isVoided,
+    Expression<bool>? reminderEnabled,
+    Expression<DateTime>? reminderDateTime,
+    Expression<String>? reminderRecurrence,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (borrowerName != null) 'borrower_name': borrowerName,
+      if (amount != null) 'amount': amount,
+      if (sourceWalletId != null) 'source_wallet_id': sourceWalletId,
+      if (loanDate != null) 'loan_date': loanDate,
+      if (dueDate != null) 'due_date': dueDate,
+      if (note != null) 'note': note,
+      if (isVoided != null) 'is_voided': isVoided,
+      if (reminderEnabled != null) 'reminder_enabled': reminderEnabled,
+      if (reminderDateTime != null) 'reminder_date_time': reminderDateTime,
+      if (reminderRecurrence != null) 'reminder_recurrence': reminderRecurrence,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  LoansCompanion copyWith({
+    Value<int>? id,
+    Value<String>? borrowerName,
+    Value<int>? amount,
+    Value<int>? sourceWalletId,
+    Value<DateTime>? loanDate,
+    Value<DateTime?>? dueDate,
+    Value<String?>? note,
+    Value<bool>? isVoided,
+    Value<bool>? reminderEnabled,
+    Value<DateTime?>? reminderDateTime,
+    Value<String>? reminderRecurrence,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+  }) {
+    return LoansCompanion(
+      id: id ?? this.id,
+      borrowerName: borrowerName ?? this.borrowerName,
+      amount: amount ?? this.amount,
+      sourceWalletId: sourceWalletId ?? this.sourceWalletId,
+      loanDate: loanDate ?? this.loanDate,
+      dueDate: dueDate ?? this.dueDate,
+      note: note ?? this.note,
+      isVoided: isVoided ?? this.isVoided,
+      reminderEnabled: reminderEnabled ?? this.reminderEnabled,
+      reminderDateTime: reminderDateTime ?? this.reminderDateTime,
+      reminderRecurrence: reminderRecurrence ?? this.reminderRecurrence,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (borrowerName.present) {
+      map['borrower_name'] = Variable<String>(borrowerName.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    if (sourceWalletId.present) {
+      map['source_wallet_id'] = Variable<int>(sourceWalletId.value);
+    }
+    if (loanDate.present) {
+      map['loan_date'] = Variable<DateTime>(loanDate.value);
+    }
+    if (dueDate.present) {
+      map['due_date'] = Variable<DateTime>(dueDate.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (isVoided.present) {
+      map['is_voided'] = Variable<bool>(isVoided.value);
+    }
+    if (reminderEnabled.present) {
+      map['reminder_enabled'] = Variable<bool>(reminderEnabled.value);
+    }
+    if (reminderDateTime.present) {
+      map['reminder_date_time'] = Variable<DateTime>(reminderDateTime.value);
+    }
+    if (reminderRecurrence.present) {
+      map['reminder_recurrence'] = Variable<String>(reminderRecurrence.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LoansCompanion(')
+          ..write('id: $id, ')
+          ..write('borrowerName: $borrowerName, ')
+          ..write('amount: $amount, ')
+          ..write('sourceWalletId: $sourceWalletId, ')
+          ..write('loanDate: $loanDate, ')
+          ..write('dueDate: $dueDate, ')
+          ..write('note: $note, ')
+          ..write('isVoided: $isVoided, ')
+          ..write('reminderEnabled: $reminderEnabled, ')
+          ..write('reminderDateTime: $reminderDateTime, ')
+          ..write('reminderRecurrence: $reminderRecurrence, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $LoanRepaymentsTable extends LoanRepayments
+    with TableInfo<$LoanRepaymentsTable, LoanRepaymentEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LoanRepaymentsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _loanIdMeta = const VerificationMeta('loanId');
+  @override
+  late final GeneratedColumn<int> loanId = GeneratedColumn<int>(
+    'loan_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES loans (id)',
+    ),
+  );
+  static const VerificationMeta _destinationWalletIdMeta =
+      const VerificationMeta('destinationWalletId');
+  @override
+  late final GeneratedColumn<int> destinationWalletId = GeneratedColumn<int>(
+    'destination_wallet_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES wallets (id)',
+    ),
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _repaymentDateMeta = const VerificationMeta(
+    'repaymentDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> repaymentDate =
+      GeneratedColumn<DateTime>(
+        'repayment_date',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isVoidedMeta = const VerificationMeta(
+    'isVoided',
+  );
+  @override
+  late final GeneratedColumn<bool> isVoided = GeneratedColumn<bool>(
+    'is_voided',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_voided" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    loanId,
+    destinationWalletId,
+    amount,
+    repaymentDate,
+    note,
+    isVoided,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'loan_repayments';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LoanRepaymentEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('loan_id')) {
+      context.handle(
+        _loanIdMeta,
+        loanId.isAcceptableOrUnknown(data['loan_id']!, _loanIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_loanIdMeta);
+    }
+    if (data.containsKey('destination_wallet_id')) {
+      context.handle(
+        _destinationWalletIdMeta,
+        destinationWalletId.isAcceptableOrUnknown(
+          data['destination_wallet_id']!,
+          _destinationWalletIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_destinationWalletIdMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('repayment_date')) {
+      context.handle(
+        _repaymentDateMeta,
+        repaymentDate.isAcceptableOrUnknown(
+          data['repayment_date']!,
+          _repaymentDateMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_repaymentDateMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('is_voided')) {
+      context.handle(
+        _isVoidedMeta,
+        isVoided.isAcceptableOrUnknown(data['is_voided']!, _isVoidedMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LoanRepaymentEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LoanRepaymentEntry(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      loanId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}loan_id'],
+      )!,
+      destinationWalletId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}destination_wallet_id'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount'],
+      )!,
+      repaymentDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}repayment_date'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      isVoided: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_voided'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $LoanRepaymentsTable createAlias(String alias) {
+    return $LoanRepaymentsTable(attachedDatabase, alias);
+  }
+}
+
+class LoanRepaymentEntry extends DataClass
+    implements Insertable<LoanRepaymentEntry> {
+  final int id;
+  final int loanId;
+  final int destinationWalletId;
+
+  /// Repayment amount received in Rupiah (> 0).
+  final int amount;
+  final DateTime repaymentDate;
+  final String? note;
+
+  /// Soft-void flag so reversed repayments retain audit history without
+  /// affecting wallet balances or loan outstanding amounts.
+  final bool isVoided;
+  final DateTime createdAt;
+  const LoanRepaymentEntry({
+    required this.id,
+    required this.loanId,
+    required this.destinationWalletId,
+    required this.amount,
+    required this.repaymentDate,
+    this.note,
+    required this.isVoided,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['loan_id'] = Variable<int>(loanId);
+    map['destination_wallet_id'] = Variable<int>(destinationWalletId);
+    map['amount'] = Variable<int>(amount);
+    map['repayment_date'] = Variable<DateTime>(repaymentDate);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['is_voided'] = Variable<bool>(isVoided);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  LoanRepaymentsCompanion toCompanion(bool nullToAbsent) {
+    return LoanRepaymentsCompanion(
+      id: Value(id),
+      loanId: Value(loanId),
+      destinationWalletId: Value(destinationWalletId),
+      amount: Value(amount),
+      repaymentDate: Value(repaymentDate),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      isVoided: Value(isVoided),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory LoanRepaymentEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LoanRepaymentEntry(
+      id: serializer.fromJson<int>(json['id']),
+      loanId: serializer.fromJson<int>(json['loanId']),
+      destinationWalletId: serializer.fromJson<int>(
+        json['destinationWalletId'],
+      ),
+      amount: serializer.fromJson<int>(json['amount']),
+      repaymentDate: serializer.fromJson<DateTime>(json['repaymentDate']),
+      note: serializer.fromJson<String?>(json['note']),
+      isVoided: serializer.fromJson<bool>(json['isVoided']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'loanId': serializer.toJson<int>(loanId),
+      'destinationWalletId': serializer.toJson<int>(destinationWalletId),
+      'amount': serializer.toJson<int>(amount),
+      'repaymentDate': serializer.toJson<DateTime>(repaymentDate),
+      'note': serializer.toJson<String?>(note),
+      'isVoided': serializer.toJson<bool>(isVoided),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  LoanRepaymentEntry copyWith({
+    int? id,
+    int? loanId,
+    int? destinationWalletId,
+    int? amount,
+    DateTime? repaymentDate,
+    Value<String?> note = const Value.absent(),
+    bool? isVoided,
+    DateTime? createdAt,
+  }) => LoanRepaymentEntry(
+    id: id ?? this.id,
+    loanId: loanId ?? this.loanId,
+    destinationWalletId: destinationWalletId ?? this.destinationWalletId,
+    amount: amount ?? this.amount,
+    repaymentDate: repaymentDate ?? this.repaymentDate,
+    note: note.present ? note.value : this.note,
+    isVoided: isVoided ?? this.isVoided,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  LoanRepaymentEntry copyWithCompanion(LoanRepaymentsCompanion data) {
+    return LoanRepaymentEntry(
+      id: data.id.present ? data.id.value : this.id,
+      loanId: data.loanId.present ? data.loanId.value : this.loanId,
+      destinationWalletId: data.destinationWalletId.present
+          ? data.destinationWalletId.value
+          : this.destinationWalletId,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      repaymentDate: data.repaymentDate.present
+          ? data.repaymentDate.value
+          : this.repaymentDate,
+      note: data.note.present ? data.note.value : this.note,
+      isVoided: data.isVoided.present ? data.isVoided.value : this.isVoided,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LoanRepaymentEntry(')
+          ..write('id: $id, ')
+          ..write('loanId: $loanId, ')
+          ..write('destinationWalletId: $destinationWalletId, ')
+          ..write('amount: $amount, ')
+          ..write('repaymentDate: $repaymentDate, ')
+          ..write('note: $note, ')
+          ..write('isVoided: $isVoided, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    loanId,
+    destinationWalletId,
+    amount,
+    repaymentDate,
+    note,
+    isVoided,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LoanRepaymentEntry &&
+          other.id == this.id &&
+          other.loanId == this.loanId &&
+          other.destinationWalletId == this.destinationWalletId &&
+          other.amount == this.amount &&
+          other.repaymentDate == this.repaymentDate &&
+          other.note == this.note &&
+          other.isVoided == this.isVoided &&
+          other.createdAt == this.createdAt);
+}
+
+class LoanRepaymentsCompanion extends UpdateCompanion<LoanRepaymentEntry> {
+  final Value<int> id;
+  final Value<int> loanId;
+  final Value<int> destinationWalletId;
+  final Value<int> amount;
+  final Value<DateTime> repaymentDate;
+  final Value<String?> note;
+  final Value<bool> isVoided;
+  final Value<DateTime> createdAt;
+  const LoanRepaymentsCompanion({
+    this.id = const Value.absent(),
+    this.loanId = const Value.absent(),
+    this.destinationWalletId = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.repaymentDate = const Value.absent(),
+    this.note = const Value.absent(),
+    this.isVoided = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  LoanRepaymentsCompanion.insert({
+    this.id = const Value.absent(),
+    required int loanId,
+    required int destinationWalletId,
+    required int amount,
+    required DateTime repaymentDate,
+    this.note = const Value.absent(),
+    this.isVoided = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  }) : loanId = Value(loanId),
+       destinationWalletId = Value(destinationWalletId),
+       amount = Value(amount),
+       repaymentDate = Value(repaymentDate);
+  static Insertable<LoanRepaymentEntry> custom({
+    Expression<int>? id,
+    Expression<int>? loanId,
+    Expression<int>? destinationWalletId,
+    Expression<int>? amount,
+    Expression<DateTime>? repaymentDate,
+    Expression<String>? note,
+    Expression<bool>? isVoided,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (loanId != null) 'loan_id': loanId,
+      if (destinationWalletId != null)
+        'destination_wallet_id': destinationWalletId,
+      if (amount != null) 'amount': amount,
+      if (repaymentDate != null) 'repayment_date': repaymentDate,
+      if (note != null) 'note': note,
+      if (isVoided != null) 'is_voided': isVoided,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  LoanRepaymentsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? loanId,
+    Value<int>? destinationWalletId,
+    Value<int>? amount,
+    Value<DateTime>? repaymentDate,
+    Value<String?>? note,
+    Value<bool>? isVoided,
+    Value<DateTime>? createdAt,
+  }) {
+    return LoanRepaymentsCompanion(
+      id: id ?? this.id,
+      loanId: loanId ?? this.loanId,
+      destinationWalletId: destinationWalletId ?? this.destinationWalletId,
+      amount: amount ?? this.amount,
+      repaymentDate: repaymentDate ?? this.repaymentDate,
+      note: note ?? this.note,
+      isVoided: isVoided ?? this.isVoided,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (loanId.present) {
+      map['loan_id'] = Variable<int>(loanId.value);
+    }
+    if (destinationWalletId.present) {
+      map['destination_wallet_id'] = Variable<int>(destinationWalletId.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    if (repaymentDate.present) {
+      map['repayment_date'] = Variable<DateTime>(repaymentDate.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (isVoided.present) {
+      map['is_voided'] = Variable<bool>(isVoided.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LoanRepaymentsCompanion(')
+          ..write('id: $id, ')
+          ..write('loanId: $loanId, ')
+          ..write('destinationWalletId: $destinationWalletId, ')
+          ..write('amount: $amount, ')
+          ..write('repaymentDate: $repaymentDate, ')
+          ..write('note: $note, ')
+          ..write('isVoided: $isVoided, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3673,6 +4972,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this,
   );
   late final $AppProfilesTable appProfiles = $AppProfilesTable(this);
+  late final $LoansTable loans = $LoansTable(this);
+  late final $LoanRepaymentsTable loanRepayments = $LoanRepaymentsTable(this);
   late final Index idxTransactionsDate = Index(
     'idx_transactions_date',
     'CREATE INDEX idx_transactions_date ON transactions (transaction_date)',
@@ -3709,6 +5010,30 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_notifications_dedup',
     'CREATE INDEX idx_notifications_dedup ON app_notifications (deduplication_key)',
   );
+  late final Index idxLoansDate = Index(
+    'idx_loans_date',
+    'CREATE INDEX idx_loans_date ON loans (loan_date)',
+  );
+  late final Index idxLoansWallet = Index(
+    'idx_loans_wallet',
+    'CREATE INDEX idx_loans_wallet ON loans (source_wallet_id)',
+  );
+  late final Index idxLoansDueDate = Index(
+    'idx_loans_due_date',
+    'CREATE INDEX idx_loans_due_date ON loans (due_date)',
+  );
+  late final Index idxLoanRepaymentsLoan = Index(
+    'idx_loan_repayments_loan',
+    'CREATE INDEX idx_loan_repayments_loan ON loan_repayments (loan_id)',
+  );
+  late final Index idxLoanRepaymentsWallet = Index(
+    'idx_loan_repayments_wallet',
+    'CREATE INDEX idx_loan_repayments_wallet ON loan_repayments (destination_wallet_id)',
+  );
+  late final Index idxLoanRepaymentsDate = Index(
+    'idx_loan_repayments_date',
+    'CREATE INDEX idx_loan_repayments_date ON loan_repayments (repayment_date)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3723,6 +5048,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     mikaConversationMessages,
     appNotifications,
     appProfiles,
+    loans,
+    loanRepayments,
     idxTransactionsDate,
     idxTransactionsWallet,
     idxTransactionsTypeCategoryDate,
@@ -3732,6 +5059,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxTransfersDestination,
     idxNotificationsCreated,
     idxNotificationsDedup,
+    idxLoansDate,
+    idxLoansWallet,
+    idxLoansDueDate,
+    idxLoanRepaymentsLoan,
+    idxLoanRepaymentsWallet,
+    idxLoanRepaymentsDate,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -3818,6 +5151,46 @@ final class $$WalletsTableReferences
     );
 
     final cache = $_typedResult.readTableOrNull(_incomingTransfersTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$LoansTable, List<LoanEntry>> _outgoingLoansTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.loans,
+    aliasName: 'wallets__id__loans__source_wallet_id',
+  );
+
+  $$LoansTableProcessedTableManager get outgoingLoans {
+    final manager = $$LoansTableTableManager(
+      $_db,
+      $_db.loans,
+    ).filter((f) => f.sourceWalletId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_outgoingLoansTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$LoanRepaymentsTable, List<LoanRepaymentEntry>>
+  _incomingLoanRepaymentsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.loanRepayments,
+        aliasName: 'wallets__id__loan_repayments__destination_wallet_id',
+      );
+
+  $$LoanRepaymentsTableProcessedTableManager get incomingLoanRepayments {
+    final manager = $$LoanRepaymentsTableTableManager($_db, $_db.loanRepayments)
+        .filter(
+          (f) => f.destinationWalletId.id.sqlEquals($_itemColumn<int>('id')!),
+        );
+
+    final cache = $_typedResult.readTableOrNull(
+      _incomingLoanRepaymentsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -3929,6 +5302,56 @@ class $$WalletsTableFilterComposer
           }) => $$TransfersTableFilterComposer(
             $db: $db,
             $table: $db.transfers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> outgoingLoans(
+    Expression<bool> Function($$LoansTableFilterComposer f) f,
+  ) {
+    final $$LoansTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.loans,
+      getReferencedColumn: (t) => t.sourceWalletId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LoansTableFilterComposer(
+            $db: $db,
+            $table: $db.loans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> incomingLoanRepayments(
+    Expression<bool> Function($$LoanRepaymentsTableFilterComposer f) f,
+  ) {
+    final $$LoanRepaymentsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.loanRepayments,
+      getReferencedColumn: (t) => t.destinationWalletId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LoanRepaymentsTableFilterComposer(
+            $db: $db,
+            $table: $db.loanRepayments,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -4084,6 +5507,56 @@ class $$WalletsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> outgoingLoans<T extends Object>(
+    Expression<T> Function($$LoansTableAnnotationComposer a) f,
+  ) {
+    final $$LoansTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.loans,
+      getReferencedColumn: (t) => t.sourceWalletId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LoansTableAnnotationComposer(
+            $db: $db,
+            $table: $db.loans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> incomingLoanRepayments<T extends Object>(
+    Expression<T> Function($$LoanRepaymentsTableAnnotationComposer a) f,
+  ) {
+    final $$LoanRepaymentsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.loanRepayments,
+      getReferencedColumn: (t) => t.destinationWalletId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LoanRepaymentsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.loanRepayments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$WalletsTableTableManager
@@ -4103,6 +5576,8 @@ class $$WalletsTableTableManager
             bool transactionsRefs,
             bool outgoingTransfers,
             bool incomingTransfers,
+            bool outgoingLoans,
+            bool incomingLoanRepayments,
           })
         > {
   $$WalletsTableTableManager(_$AppDatabase db, $WalletsTable table)
@@ -4161,6 +5636,8 @@ class $$WalletsTableTableManager
                 transactionsRefs = false,
                 outgoingTransfers = false,
                 incomingTransfers = false,
+                outgoingLoans = false,
+                incomingLoanRepayments = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -4168,6 +5645,8 @@ class $$WalletsTableTableManager
                     if (transactionsRefs) db.transactions,
                     if (outgoingTransfers) db.transfers,
                     if (incomingTransfers) db.transfers,
+                    if (outgoingLoans) db.loans,
+                    if (incomingLoanRepayments) db.loanRepayments,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -4232,6 +5711,46 @@ class $$WalletsTableTableManager
                           referencedColumn: 'destination_wallet_id',
                           typedResults: items,
                         ),
+                      if (outgoingLoans)
+                        await $_getPrefetchedDataByColumns<
+                          WalletEntry,
+                          $WalletsTable,
+                          LoanEntry,
+                          $LoansTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$WalletsTableReferences
+                              ._outgoingLoansTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$WalletsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).outgoingLoans,
+                          currentColumn: 'id',
+                          referencedColumn: 'source_wallet_id',
+                          typedResults: items,
+                        ),
+                      if (incomingLoanRepayments)
+                        await $_getPrefetchedDataByColumns<
+                          WalletEntry,
+                          $WalletsTable,
+                          LoanRepaymentEntry,
+                          $LoanRepaymentsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$WalletsTableReferences
+                              ._incomingLoanRepaymentsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$WalletsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).incomingLoanRepayments,
+                          currentColumn: 'id',
+                          referencedColumn: 'destination_wallet_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -4256,6 +5775,8 @@ typedef $$WalletsTableProcessedTableManager =
         bool transactionsRefs,
         bool outgoingTransfers,
         bool incomingTransfers,
+        bool outgoingLoans,
+        bool incomingLoanRepayments,
       })
     >;
 typedef $$TransactionsTableCreateCompanionBuilder =
@@ -6603,6 +8124,1040 @@ typedef $$AppProfilesTableProcessedTableManager =
       AppProfileEntry,
       PrefetchHooks Function()
     >;
+typedef $$LoansTableCreateCompanionBuilder =
+    LoansCompanion Function({
+      Value<int> id,
+      required String borrowerName,
+      required int amount,
+      required int sourceWalletId,
+      required DateTime loanDate,
+      Value<DateTime?> dueDate,
+      Value<String?> note,
+      Value<bool> isVoided,
+      Value<bool> reminderEnabled,
+      Value<DateTime?> reminderDateTime,
+      Value<String> reminderRecurrence,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+    });
+typedef $$LoansTableUpdateCompanionBuilder =
+    LoansCompanion Function({
+      Value<int> id,
+      Value<String> borrowerName,
+      Value<int> amount,
+      Value<int> sourceWalletId,
+      Value<DateTime> loanDate,
+      Value<DateTime?> dueDate,
+      Value<String?> note,
+      Value<bool> isVoided,
+      Value<bool> reminderEnabled,
+      Value<DateTime?> reminderDateTime,
+      Value<String> reminderRecurrence,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+    });
+
+final class $$LoansTableReferences
+    extends BaseReferences<_$AppDatabase, $LoansTable, LoanEntry> {
+  $$LoansTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $WalletsTable _sourceWalletIdTable(_$AppDatabase db) =>
+      db.wallets.createAlias('loans__source_wallet_id__wallets__id');
+
+  $$WalletsTableProcessedTableManager get sourceWalletId {
+    final $_column = $_itemColumn<int>('source_wallet_id')!;
+
+    final manager = $$WalletsTableTableManager(
+      $_db,
+      $_db.wallets,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_sourceWalletIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$LoanRepaymentsTable, List<LoanRepaymentEntry>>
+  _loanRepaymentsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.loanRepayments,
+    aliasName: 'loans__id__loan_repayments__loan_id',
+  );
+
+  $$LoanRepaymentsTableProcessedTableManager get loanRepaymentsRefs {
+    final manager = $$LoanRepaymentsTableTableManager(
+      $_db,
+      $_db.loanRepayments,
+    ).filter((f) => f.loanId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_loanRepaymentsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$LoansTableFilterComposer extends Composer<_$AppDatabase, $LoansTable> {
+  $$LoansTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get borrowerName => $composableBuilder(
+    column: $table.borrowerName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get loanDate => $composableBuilder(
+    column: $table.loanDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dueDate => $composableBuilder(
+    column: $table.dueDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isVoided => $composableBuilder(
+    column: $table.isVoided,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get reminderEnabled => $composableBuilder(
+    column: $table.reminderEnabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get reminderDateTime => $composableBuilder(
+    column: $table.reminderDateTime,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reminderRecurrence => $composableBuilder(
+    column: $table.reminderRecurrence,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$WalletsTableFilterComposer get sourceWalletId {
+    final $$WalletsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sourceWalletId,
+      referencedTable: $db.wallets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WalletsTableFilterComposer(
+            $db: $db,
+            $table: $db.wallets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> loanRepaymentsRefs(
+    Expression<bool> Function($$LoanRepaymentsTableFilterComposer f) f,
+  ) {
+    final $$LoanRepaymentsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.loanRepayments,
+      getReferencedColumn: (t) => t.loanId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LoanRepaymentsTableFilterComposer(
+            $db: $db,
+            $table: $db.loanRepayments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$LoansTableOrderingComposer
+    extends Composer<_$AppDatabase, $LoansTable> {
+  $$LoansTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get borrowerName => $composableBuilder(
+    column: $table.borrowerName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get loanDate => $composableBuilder(
+    column: $table.loanDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dueDate => $composableBuilder(
+    column: $table.dueDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isVoided => $composableBuilder(
+    column: $table.isVoided,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get reminderEnabled => $composableBuilder(
+    column: $table.reminderEnabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get reminderDateTime => $composableBuilder(
+    column: $table.reminderDateTime,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reminderRecurrence => $composableBuilder(
+    column: $table.reminderRecurrence,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$WalletsTableOrderingComposer get sourceWalletId {
+    final $$WalletsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sourceWalletId,
+      referencedTable: $db.wallets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WalletsTableOrderingComposer(
+            $db: $db,
+            $table: $db.wallets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LoansTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LoansTable> {
+  $$LoansTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get borrowerName => $composableBuilder(
+    column: $table.borrowerName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get loanDate =>
+      $composableBuilder(column: $table.loanDate, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get dueDate =>
+      $composableBuilder(column: $table.dueDate, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<bool> get isVoided =>
+      $composableBuilder(column: $table.isVoided, builder: (column) => column);
+
+  GeneratedColumn<bool> get reminderEnabled => $composableBuilder(
+    column: $table.reminderEnabled,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get reminderDateTime => $composableBuilder(
+    column: $table.reminderDateTime,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get reminderRecurrence => $composableBuilder(
+    column: $table.reminderRecurrence,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$WalletsTableAnnotationComposer get sourceWalletId {
+    final $$WalletsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sourceWalletId,
+      referencedTable: $db.wallets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WalletsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.wallets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> loanRepaymentsRefs<T extends Object>(
+    Expression<T> Function($$LoanRepaymentsTableAnnotationComposer a) f,
+  ) {
+    final $$LoanRepaymentsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.loanRepayments,
+      getReferencedColumn: (t) => t.loanId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LoanRepaymentsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.loanRepayments,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$LoansTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LoansTable,
+          LoanEntry,
+          $$LoansTableFilterComposer,
+          $$LoansTableOrderingComposer,
+          $$LoansTableAnnotationComposer,
+          $$LoansTableCreateCompanionBuilder,
+          $$LoansTableUpdateCompanionBuilder,
+          (LoanEntry, $$LoansTableReferences),
+          LoanEntry,
+          PrefetchHooks Function({bool sourceWalletId, bool loanRepaymentsRefs})
+        > {
+  $$LoansTableTableManager(_$AppDatabase db, $LoansTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LoansTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LoansTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LoansTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> borrowerName = const Value.absent(),
+                Value<int> amount = const Value.absent(),
+                Value<int> sourceWalletId = const Value.absent(),
+                Value<DateTime> loanDate = const Value.absent(),
+                Value<DateTime?> dueDate = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<bool> isVoided = const Value.absent(),
+                Value<bool> reminderEnabled = const Value.absent(),
+                Value<DateTime?> reminderDateTime = const Value.absent(),
+                Value<String> reminderRecurrence = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => LoansCompanion(
+                id: id,
+                borrowerName: borrowerName,
+                amount: amount,
+                sourceWalletId: sourceWalletId,
+                loanDate: loanDate,
+                dueDate: dueDate,
+                note: note,
+                isVoided: isVoided,
+                reminderEnabled: reminderEnabled,
+                reminderDateTime: reminderDateTime,
+                reminderRecurrence: reminderRecurrence,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String borrowerName,
+                required int amount,
+                required int sourceWalletId,
+                required DateTime loanDate,
+                Value<DateTime?> dueDate = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<bool> isVoided = const Value.absent(),
+                Value<bool> reminderEnabled = const Value.absent(),
+                Value<DateTime?> reminderDateTime = const Value.absent(),
+                Value<String> reminderRecurrence = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => LoansCompanion.insert(
+                id: id,
+                borrowerName: borrowerName,
+                amount: amount,
+                sourceWalletId: sourceWalletId,
+                loanDate: loanDate,
+                dueDate: dueDate,
+                note: note,
+                isVoided: isVoided,
+                reminderEnabled: reminderEnabled,
+                reminderDateTime: reminderDateTime,
+                reminderRecurrence: reminderRecurrence,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LoansTable, LoanEntry>(table),
+                  $$LoansTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({sourceWalletId = false, loanRepaymentsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (loanRepaymentsRefs) db.loanRepayments,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (sourceWalletId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.sourceWalletId,
+                                    referencedTable: $$LoansTableReferences
+                                        ._sourceWalletIdTable(db),
+                                    referencedColumn: $$LoansTableReferences
+                                        ._sourceWalletIdTable(db)
+                                        .id,
+                                  )
+                                  as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (loanRepaymentsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          LoanEntry,
+                          $LoansTable,
+                          LoanRepaymentEntry,
+                          $LoanRepaymentsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$LoansTableReferences
+                              ._loanRepaymentsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$LoansTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).loanRepaymentsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'loan_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$LoansTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LoansTable,
+      LoanEntry,
+      $$LoansTableFilterComposer,
+      $$LoansTableOrderingComposer,
+      $$LoansTableAnnotationComposer,
+      $$LoansTableCreateCompanionBuilder,
+      $$LoansTableUpdateCompanionBuilder,
+      (LoanEntry, $$LoansTableReferences),
+      LoanEntry,
+      PrefetchHooks Function({bool sourceWalletId, bool loanRepaymentsRefs})
+    >;
+typedef $$LoanRepaymentsTableCreateCompanionBuilder =
+    LoanRepaymentsCompanion Function({
+      Value<int> id,
+      required int loanId,
+      required int destinationWalletId,
+      required int amount,
+      required DateTime repaymentDate,
+      Value<String?> note,
+      Value<bool> isVoided,
+      Value<DateTime> createdAt,
+    });
+typedef $$LoanRepaymentsTableUpdateCompanionBuilder =
+    LoanRepaymentsCompanion Function({
+      Value<int> id,
+      Value<int> loanId,
+      Value<int> destinationWalletId,
+      Value<int> amount,
+      Value<DateTime> repaymentDate,
+      Value<String?> note,
+      Value<bool> isVoided,
+      Value<DateTime> createdAt,
+    });
+
+final class $$LoanRepaymentsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $LoanRepaymentsTable,
+          LoanRepaymentEntry
+        > {
+  $$LoanRepaymentsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $LoansTable _loanIdTable(_$AppDatabase db) =>
+      db.loans.createAlias('loan_repayments__loan_id__loans__id');
+
+  $$LoansTableProcessedTableManager get loanId {
+    final $_column = $_itemColumn<int>('loan_id')!;
+
+    final manager = $$LoansTableTableManager(
+      $_db,
+      $_db.loans,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_loanIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $WalletsTable _destinationWalletIdTable(_$AppDatabase db) => db.wallets
+      .createAlias('loan_repayments__destination_wallet_id__wallets__id');
+
+  $$WalletsTableProcessedTableManager get destinationWalletId {
+    final $_column = $_itemColumn<int>('destination_wallet_id')!;
+
+    final manager = $$WalletsTableTableManager(
+      $_db,
+      $_db.wallets,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_destinationWalletIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$LoanRepaymentsTableFilterComposer
+    extends Composer<_$AppDatabase, $LoanRepaymentsTable> {
+  $$LoanRepaymentsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get repaymentDate => $composableBuilder(
+    column: $table.repaymentDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isVoided => $composableBuilder(
+    column: $table.isVoided,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$LoansTableFilterComposer get loanId {
+    final $$LoansTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.loanId,
+      referencedTable: $db.loans,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LoansTableFilterComposer(
+            $db: $db,
+            $table: $db.loans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$WalletsTableFilterComposer get destinationWalletId {
+    final $$WalletsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.destinationWalletId,
+      referencedTable: $db.wallets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WalletsTableFilterComposer(
+            $db: $db,
+            $table: $db.wallets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LoanRepaymentsTableOrderingComposer
+    extends Composer<_$AppDatabase, $LoanRepaymentsTable> {
+  $$LoanRepaymentsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get repaymentDate => $composableBuilder(
+    column: $table.repaymentDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isVoided => $composableBuilder(
+    column: $table.isVoided,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$LoansTableOrderingComposer get loanId {
+    final $$LoansTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.loanId,
+      referencedTable: $db.loans,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LoansTableOrderingComposer(
+            $db: $db,
+            $table: $db.loans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$WalletsTableOrderingComposer get destinationWalletId {
+    final $$WalletsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.destinationWalletId,
+      referencedTable: $db.wallets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WalletsTableOrderingComposer(
+            $db: $db,
+            $table: $db.wallets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LoanRepaymentsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LoanRepaymentsTable> {
+  $$LoanRepaymentsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get repaymentDate => $composableBuilder(
+    column: $table.repaymentDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<bool> get isVoided =>
+      $composableBuilder(column: $table.isVoided, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$LoansTableAnnotationComposer get loanId {
+    final $$LoansTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.loanId,
+      referencedTable: $db.loans,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LoansTableAnnotationComposer(
+            $db: $db,
+            $table: $db.loans,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$WalletsTableAnnotationComposer get destinationWalletId {
+    final $$WalletsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.destinationWalletId,
+      referencedTable: $db.wallets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WalletsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.wallets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$LoanRepaymentsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LoanRepaymentsTable,
+          LoanRepaymentEntry,
+          $$LoanRepaymentsTableFilterComposer,
+          $$LoanRepaymentsTableOrderingComposer,
+          $$LoanRepaymentsTableAnnotationComposer,
+          $$LoanRepaymentsTableCreateCompanionBuilder,
+          $$LoanRepaymentsTableUpdateCompanionBuilder,
+          (LoanRepaymentEntry, $$LoanRepaymentsTableReferences),
+          LoanRepaymentEntry,
+          PrefetchHooks Function({bool loanId, bool destinationWalletId})
+        > {
+  $$LoanRepaymentsTableTableManager(
+    _$AppDatabase db,
+    $LoanRepaymentsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LoanRepaymentsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LoanRepaymentsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LoanRepaymentsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> loanId = const Value.absent(),
+                Value<int> destinationWalletId = const Value.absent(),
+                Value<int> amount = const Value.absent(),
+                Value<DateTime> repaymentDate = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<bool> isVoided = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => LoanRepaymentsCompanion(
+                id: id,
+                loanId: loanId,
+                destinationWalletId: destinationWalletId,
+                amount: amount,
+                repaymentDate: repaymentDate,
+                note: note,
+                isVoided: isVoided,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int loanId,
+                required int destinationWalletId,
+                required int amount,
+                required DateTime repaymentDate,
+                Value<String?> note = const Value.absent(),
+                Value<bool> isVoided = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => LoanRepaymentsCompanion.insert(
+                id: id,
+                loanId: loanId,
+                destinationWalletId: destinationWalletId,
+                amount: amount,
+                repaymentDate: repaymentDate,
+                note: note,
+                isVoided: isVoided,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LoanRepaymentsTable, LoanRepaymentEntry>(table),
+                  $$LoanRepaymentsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({loanId = false, destinationWalletId = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (loanId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.loanId,
+                                    referencedTable:
+                                        $$LoanRepaymentsTableReferences
+                                            ._loanIdTable(db),
+                                    referencedColumn:
+                                        $$LoanRepaymentsTableReferences
+                                            ._loanIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+                        if (destinationWalletId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.destinationWalletId,
+                                    referencedTable:
+                                        $$LoanRepaymentsTableReferences
+                                            ._destinationWalletIdTable(db),
+                                    referencedColumn:
+                                        $$LoanRepaymentsTableReferences
+                                            ._destinationWalletIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$LoanRepaymentsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LoanRepaymentsTable,
+      LoanRepaymentEntry,
+      $$LoanRepaymentsTableFilterComposer,
+      $$LoanRepaymentsTableOrderingComposer,
+      $$LoanRepaymentsTableAnnotationComposer,
+      $$LoanRepaymentsTableCreateCompanionBuilder,
+      $$LoanRepaymentsTableUpdateCompanionBuilder,
+      (LoanRepaymentEntry, $$LoanRepaymentsTableReferences),
+      LoanRepaymentEntry,
+      PrefetchHooks Function({bool loanId, bool destinationWalletId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -6628,4 +9183,8 @@ class $AppDatabaseManager {
       $$AppNotificationsTableTableManager(_db, _db.appNotifications);
   $$AppProfilesTableTableManager get appProfiles =>
       $$AppProfilesTableTableManager(_db, _db.appProfiles);
+  $$LoansTableTableManager get loans =>
+      $$LoansTableTableManager(_db, _db.loans);
+  $$LoanRepaymentsTableTableManager get loanRepayments =>
+      $$LoanRepaymentsTableTableManager(_db, _db.loanRepayments);
 }

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_theme.dart';
+import '../../../../core/utils/currency_formatter.dart';
 import '../../../../shared/widgets/pulse_glass_surface.dart';
 
 class DashboardSummaryCard extends StatelessWidget {
@@ -162,25 +163,29 @@ class DashboardSummaryCard extends StatelessWidget {
   Widget _buildComparison(PulseThemeTokens tokens) {
     final percentage = changePercentage;
 
-    if (percentage == null) {
+    if (percentage == null || !percentage.isFinite) {
       return Row(
         children: [
-          Icon(Icons.info_outline_rounded, size: 12, color: tokens.muted),
+          Icon(Icons.fiber_new_rounded, size: 13, color: tokens.info),
           const SizedBox(width: 4),
           Flexible(
             child: Text(
-              'No previous data',
+              'New vs prev period',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 9, color: tokens.muted),
+              style: TextStyle(
+                fontSize: 9.5,
+                fontWeight: FontWeight.w500,
+                color: tokens.muted,
+              ),
             ),
           ),
         ],
       );
     }
 
-    final isIncrease = percentage > 0;
-    final isUnchanged = percentage == 0;
+    final isUnchanged = percentage.abs() < 0.05;
+    final isIncrease = !isUnchanged && percentage > 0;
     final isFavorable = isUnchanged || (isExpense ? !isIncrease : isIncrease);
 
     final comparisonColor = isUnchanged
@@ -195,8 +200,7 @@ class DashboardSummaryCard extends StatelessWidget {
         ? Icons.trending_up_rounded
         : Icons.trending_down_rounded;
 
-    final formattedPercentage =
-        '${percentage > 0 ? '+' : ''}${percentage.toStringAsFixed(1)}%';
+    final formattedPercentage = PulseFormatter.percentageChange(percentage);
 
     if (tokens.styleId == PulseInterfaceStyleId.flatDesign ||
         tokens.styleId == PulseInterfaceStyleId.neoBrutalism ||
@@ -245,11 +249,11 @@ class DashboardSummaryCard extends StatelessWidget {
         const SizedBox(width: 4),
         Flexible(
           child: Text(
-            '$formattedPercentage vs previous period',
+            '$formattedPercentage vs prev',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 9,
+              fontSize: 9.5,
               fontWeight: FontWeight.w500,
               color: comparisonColor,
             ),

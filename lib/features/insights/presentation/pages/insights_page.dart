@@ -7,18 +7,13 @@ import '../../data/insights_provider.dart';
 import '../../domain/insights_calculator.dart';
 import '../../domain/financial_health_calculator.dart';
 import '../../../../app/theme/app_theme.dart';
+import '../../../../core/utils/currency_formatter.dart';
 import '../../../../shared/widgets/pulse_rule.dart';
 import '../../../../shared/widgets/pulse_segmented_control.dart';
 import '../../../../shared/widgets/pulse_style_backdrop.dart';
 
 class InsightsPage extends ConsumerWidget {
   const InsightsPage({super.key});
-
-  static final NumberFormat _rupiahFormatter = NumberFormat.currency(
-    locale: 'id_ID',
-    symbol: 'Rp ',
-    decimalDigits: 0,
-  );
 
   Widget _buildCashFlowHeader(
     PulseThemeTokens tokens,
@@ -57,9 +52,7 @@ class InsightsPage extends ConsumerWidget {
     );
   }
 
-  String _formatRupiah(int amount) {
-    return _rupiahFormatter.format(amount);
-  }
+  String _formatRupiah(int amount) => PulseFormatter.rupiah(amount);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -314,11 +307,8 @@ class InsightsPage extends ConsumerWidget {
     );
   }
 
-  String _formatPercentage(double? value) {
-    if (value == null) return 'N/A';
-
-    return '${value.toStringAsFixed(1)}%';
-  }
+  String _formatPercentage(double? value) =>
+      PulseFormatter.ratioPercentage(value);
 
   String _formatComparisonRange(DateTime start, DateTime exclusiveEnd) {
     final inclusiveEnd = exclusiveEnd.subtract(const Duration(days: 1));
@@ -339,8 +329,11 @@ class InsightsPage extends ConsumerWidget {
     InsightsSummary summary,
   ) {
     final change = summary.expenseChangePercentage;
-    final isIncrease = summary.totalExpense > summary.previousMonthExpense;
-    final isDecrease = summary.totalExpense < summary.previousMonthExpense;
+    final isNegligible = change != null && change.abs() < 0.05;
+    final isIncrease =
+        !isNegligible && summary.totalExpense > summary.previousMonthExpense;
+    final isDecrease =
+        !isNegligible && summary.totalExpense < summary.previousMonthExpense;
 
     final Color statusColor = isIncrease
         ? tokens.expense
@@ -357,14 +350,14 @@ class InsightsPage extends ConsumerWidget {
     String statusText;
 
     if (summary.previousMonthExpense == 0 && summary.totalExpense > 0) {
-      statusText = 'No expenses in the comparable period last month';
+      statusText = 'New · No expenses in the comparable period last month';
     } else if (summary.totalExpense == 0 && summary.previousMonthExpense == 0) {
-      statusText = 'No expenses in either comparable period';
-    } else if (change == 0) {
-      statusText = 'Spending unchanged vs the same period last month';
+      statusText = '0% · No expenses in either comparable period';
+    } else if (change == null || isNegligible) {
+      statusText = '0% · Spending unchanged vs the same period last month';
     } else {
       statusText =
-          '${change!.abs().toStringAsFixed(1)}% '
+          '${PulseFormatter.percentageMagnitude(change)} '
           '${isIncrease ? 'higher' : 'lower'} than the same period last month';
     }
 

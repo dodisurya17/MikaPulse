@@ -6,6 +6,7 @@ import '../../../../core/utils/currency_formatter.dart';
 import '../../../../shared/widgets/pulse_style_backdrop.dart';
 import '../../../profile/data/profile_media_provider.dart';
 import '../../data/dashboard_summary_provider.dart';
+import '../../../loans/presentation/widgets/outstanding_loans_card.dart';
 import '../../../mika_corner/presentation/widgets/mika_corner_card.dart';
 import '../widgets/dashboard_budget_section.dart';
 import '../widgets/dashboard_category_summary.dart';
@@ -64,6 +65,8 @@ class DashboardPage extends ConsumerWidget {
                   ] else
                     SizedBox(height: gap),
                   const MikaCornerCard(),
+                  SizedBox(height: gap),
+                  const OutstandingLoansCard(),
                   SizedBox(height: gap),
                   DashboardSpendingOverview(
                     summary: summary,
@@ -278,7 +281,7 @@ class DashboardPage extends ConsumerWidget {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 8),
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerLeft,
@@ -289,6 +292,26 @@ class DashboardPage extends ConsumerWidget {
                                 fontWeight: FontWeight.w700,
                                 color: tokens.expense,
                               ),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            PulseFormatter.percentageChange(
+                              summary.expenseChangePercentage,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color:
+                                  summary.expenseChangePercentage == null ||
+                                      summary.expenseChangePercentage!.abs() <
+                                          0.05
+                                  ? tokens.muted
+                                  : summary.expenseChangePercentage! > 0
+                                  ? tokens.expense
+                                  : tokens.income,
                             ),
                           ),
                         ],

@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_theme.dart';
+import '../../../../core/utils/currency_formatter.dart';
 import '../../../../shared/widgets/mika_avatar.dart';
 import '../../../../core/database/app_database.dart';
 import '../../data/wallet_provider.dart';
@@ -13,15 +13,7 @@ import '../widgets/transfer_section.dart';
 class WalletsPage extends ConsumerWidget {
   const WalletsPage({super.key});
 
-  static final NumberFormat _rupiahFormatter = NumberFormat.currency(
-    locale: 'id_ID',
-    symbol: 'Rp ',
-    decimalDigits: 0,
-  );
-
-  String _formatRupiah(int amount) {
-    return _rupiahFormatter.format(amount);
-  }
+  String _formatRupiah(int amount) => PulseFormatter.rupiah(amount);
 
   Future<void> _openWalletForm(
     BuildContext context,

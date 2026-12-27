@@ -110,8 +110,27 @@ class WalletRepository {
         }
       }
 
+      final outgoingLoans =
+          await (_database.select(_database.loans)..where(
+                (l) => l.sourceWalletId.equals(id) & l.isVoided.equals(false),
+              ))
+              .get();
+      final loansOut = outgoingLoans.fold<int>(0, (sum, l) => sum + l.amount);
+
+      final incomingRepayments =
+          await (_database.select(_database.loanRepayments)..where(
+                (r) =>
+                    r.destinationWalletId.equals(id) & r.isVoided.equals(false),
+              ))
+              .get();
+      final repaymentsIn = incomingRepayments.fold<int>(
+        0,
+        (sum, r) => sum + r.amount,
+      );
+
       // Current Balance =
-      // Initial Balance + Income - Expense + Transfer In - Transfer Out.
+      // Initial Balance + Income - Expense + Transfer In - Transfer Out
+      // - Loan Out + Loan Repayment In.
       //
       // Solve the equation for Initial Balance.
       final adjustedInitialBalance =
@@ -119,7 +138,9 @@ class WalletRepository {
           totalIncome +
           totalExpense -
           transferIn +
-          transferOut;
+          transferOut +
+          loansOut -
+          repaymentsIn;
 
       return (_database.update(
         _database.wallets,

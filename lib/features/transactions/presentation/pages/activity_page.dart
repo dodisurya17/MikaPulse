@@ -4,12 +4,15 @@ import 'package:intl/intl.dart';
 import 'dart:async';
 
 import '../../../../app/theme/app_theme.dart';
+import '../../../../core/finance/pulse_financial_math.dart';
+import '../../../../core/utils/currency_formatter.dart';
 import '../../../../shared/widgets/pulse_style_backdrop.dart';
 import '../../../../shared/widgets/pulse_toast.dart';
 import '../../../../core/database/app_database.dart';
 import '../../data/transaction_provider.dart';
 import '../widgets/add_transaction_sheet.dart';
 import '../widgets/transaction_detail_sheet.dart';
+import '../../../loans/presentation/widgets/outstanding_loans_card.dart';
 import '../../../wallets/data/wallet_provider.dart';
 import '../../../../shared/widgets/pulse_segmented_control.dart';
 
@@ -21,11 +24,6 @@ class ActivityPage extends ConsumerStatefulWidget {
 }
 
 class _ActivityPageState extends ConsumerState<ActivityPage> {
-  static final NumberFormat _rupiahFormatter = NumberFormat.currency(
-    locale: 'id_ID',
-    symbol: 'Rp ',
-    decimalDigits: 0,
-  );
   static final DateFormat _dateGroupFormatter = DateFormat(
     'EEEE, dd MMMM yyyy',
   );
@@ -125,12 +123,19 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
     var filteredCount = 0;
 
     for (final transaction in transactions) {
-      if (_selectedType != 'all' && transaction.type != _selectedType) {
+      final isIncome = PulseFinancialMath.isIncomeType(transaction.type);
+      final isExpense = PulseFinancialMath.isExpenseType(transaction.type);
+
+      if (_selectedType == 'income' && !isIncome) {
+        continue;
+      }
+      if (_selectedType == 'expense' && !isExpense) {
         continue;
       }
 
       if (_selectedCategory != null &&
-          transaction.category != _selectedCategory) {
+          PulseFinancialMath.normalizeCategory(transaction.category) !=
+              PulseFinancialMath.normalizeCategory(_selectedCategory!)) {
         continue;
       }
 
@@ -139,7 +144,9 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
         continue;
       }
 
-      final transactionDate = transaction.transactionDate;
+      final transactionDate = PulseFinancialMath.toLocalTimestamp(
+        transaction.transactionDate,
+      );
       final matchesPeriod = switch (_historyMode) {
         'all' => true,
         'date' =>
@@ -166,9 +173,9 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
       }
 
       filteredCount++;
-      if (transaction.type == 'income') {
+      if (isIncome) {
         totalIncome += transaction.amount;
-      } else if (transaction.type == 'expense') {
+      } else if (isExpense) {
         totalExpense += transaction.amount;
       }
 
@@ -310,6 +317,8 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
     // Keep the filter/summary controls as a short fixed prefix, then build
     // date groups lazily so long histories do not construct every tile at once.
     final headerItems = <Widget>[
+      const OutstandingLoansCard(compact: true),
+      const SizedBox(height: 16),
       _buildSearchField(tokens),
       const SizedBox(height: 16),
       _buildTypeFilters(),
@@ -843,9 +852,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
   }
 
   // RUPIAH FORMATTER
-  String _formatRupiah(int amount) {
-    return _rupiahFormatter.format(amount);
-  }
+  String _formatRupiah(int amount) => PulseFormatter.rupiah(amount);
 }
 
 // SUMMARY VALUE
@@ -900,11 +907,6 @@ class _SummaryValue extends StatelessWidget {
 
 // ACTIVITY TRANSACTION TILE
 class _ActivityTransactionTile extends StatelessWidget {
-  static final NumberFormat _rupiahFormatter = NumberFormat.currency(
-    locale: 'id_ID',
-    symbol: 'Rp ',
-    decimalDigits: 0,
-  );
   static final DateFormat _timeFormatter = DateFormat('HH:mm');
 
   final TransactionEntry transaction;
@@ -1004,9 +1006,7 @@ class _ActivityTransactionTile extends StatelessWidget {
     );
   }
 
-  String _formatRupiah(int amount) {
-    return _rupiahFormatter.format(amount);
-  }
+  String _formatRupiah(int amount) => PulseFormatter.rupiah(amount);
 
   IconData _categoryIcon(String category) {
     switch (category) {

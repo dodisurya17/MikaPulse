@@ -108,8 +108,10 @@ void main() {
                   .length;
 
           // Simulate the actual v5 schema. This test opens the database using
-          // the current v7 Dart schema first, so remove every table introduced
+          // the current Dart schema first, so remove every table introduced
           // after v5 before lowering user_version.
+          await legacyDatabase.customStatement('DROP TABLE loan_repayments');
+          await legacyDatabase.customStatement('DROP TABLE loans');
           await legacyDatabase.customStatement(
             'DROP TABLE mika_conversation_messages',
           );
@@ -247,7 +249,9 @@ void main() {
               ..where((item) => item.id.equals(wallet.id)))
             .write(const WalletsCompanion(initialBalance: Value(765432)));
 
-        // A real v6 database does not contain either v7 table.
+        // A real v6 database does not contain v7 or v9 tables.
+        await database.customStatement('DROP TABLE loan_repayments');
+        await database.customStatement('DROP TABLE loans');
         await database.customStatement('DROP TABLE app_notifications');
         await database.customStatement('DROP TABLE app_profiles');
         await database.customStatement('PRAGMA user_version = 6');
@@ -304,8 +308,10 @@ void main() {
                 ),
               );
 
-          // Drop v8 indexes and revert user_version to 7 to simulate an
-          // existing Mika Pulse v1.0.1 device database.
+          // Drop v9 tables and v8 indexes and revert user_version to 7 to
+          // simulate an existing Mika Pulse v1.0.1 device database.
+          await database.customStatement('DROP TABLE loan_repayments');
+          await database.customStatement('DROP TABLE loans');
           for (final indexName in const [
             'idx_transactions_date',
             'idx_transactions_wallet',
@@ -351,6 +357,88 @@ void main() {
           expect(indexNames, contains('idx_transfers_destination'));
           expect(indexNames, contains('idx_notifications_created'));
           expect(indexNames, contains('idx_notifications_dedup'));
+        } finally {
+          await database?.close();
+          if (await directory.exists()) {
+            await directory.delete(recursive: true);
+          }
+        }
+      },
+    );
+
+    test(
+      'upgrades schema v8 to v9, creates loans tables & indexes, and preserves existing data',
+      () async {
+        final directory = await Directory.systemTemp.createTemp(
+          'pulse_migration_v8_to_v9_test_',
+        );
+        final databaseFile = File(
+          '${directory.path}${Platform.pathSeparator}pulse_database.sqlite',
+        );
+
+        AppDatabase? database;
+
+        try {
+          database = AppDatabase.forTesting(NativeDatabase(databaseFile));
+          final wallet = (await database.select(database.wallets).get()).single;
+
+          await (database.update(database.wallets)
+                ..where((w) => w.id.equals(wallet.id)))
+              .write(const WalletsCompanion(initialBalance: Value(1500000)));
+
+          await database
+              .into(database.transactions)
+              .insert(
+                TransactionsCompanion.insert(
+                  title: 'Gaji',
+                  amount: 5000000,
+                  type: 'income',
+                  category: 'Salary',
+                  transactionDate: DateTime(2026, 12, 1, 9, 0),
+                  walletId: Value(wallet.id),
+                ),
+              );
+
+          // Simulate a v8 device database before loans existed.
+          await database.customStatement('DROP TABLE loan_repayments');
+          await database.customStatement('DROP TABLE loans');
+          await database.customStatement('PRAGMA user_version = 8');
+          await database.close();
+          database = null;
+
+          // Reopen at schema v9; must execute additive onUpgrade(8 -> 9).
+          database = AppDatabase.forTesting(NativeDatabase(databaseFile));
+
+          final walletsAfter = await database.select(database.wallets).get();
+          final txAfter = await database.select(database.transactions).get();
+          final loansAfter = await database.select(database.loans).get();
+          final repaymentsAfter = await database
+              .select(database.loanRepayments)
+              .get();
+
+          expect(walletsAfter, hasLength(1));
+          expect(walletsAfter.single.initialBalance, 1500000);
+          expect(txAfter, hasLength(1));
+          expect(txAfter.single.title, 'Gaji');
+          expect(txAfter.single.amount, 5000000);
+          expect(loansAfter, isEmpty);
+          expect(repaymentsAfter, isEmpty);
+
+          final indexRows = await database
+              .customSelect(
+                "SELECT name FROM sqlite_master WHERE type = 'index'",
+              )
+              .get();
+          final indexNames = indexRows
+              .map((row) => row.read<String>('name'))
+              .toSet();
+
+          expect(indexNames, contains('idx_loans_date'));
+          expect(indexNames, contains('idx_loans_wallet'));
+          expect(indexNames, contains('idx_loans_due_date'));
+          expect(indexNames, contains('idx_loan_repayments_loan'));
+          expect(indexNames, contains('idx_loan_repayments_wallet'));
+          expect(indexNames, contains('idx_loan_repayments_date'));
         } finally {
           await database?.close();
           if (await directory.exists()) {

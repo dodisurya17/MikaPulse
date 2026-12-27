@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
@@ -119,7 +120,7 @@ class PulseLocalBackupService {
     }
 
     final payload = await _buildBackupPayload();
-    final plaintext = jsonEncode(payload);
+    final plaintext = await Isolate.run<String>(() => jsonEncode(payload));
     final encryptedEnvelope = await _crypto.encryptWithPassphrase(
       plaintext,
       passphrase,
@@ -135,11 +136,20 @@ class PulseLocalBackupService {
     final tempFile = File('${targetFile.path}.tmp');
 
     final bytes = utf8.encode(encryptedEnvelope);
-    await tempFile.writeAsBytes(bytes, flush: true);
-    if (await targetFile.exists()) {
-      await targetFile.delete();
+    try {
+      await tempFile.writeAsBytes(bytes, flush: true);
+      if (await targetFile.exists()) {
+        await targetFile.delete();
+      }
+      await tempFile.rename(targetFile.path);
+    } catch (_) {
+      if (await tempFile.exists()) {
+        try {
+          await tempFile.delete();
+        } catch (_) {}
+      }
+      rethrow;
     }
-    await tempFile.rename(targetFile.path);
 
     final preferences = await SharedPreferences.getInstance();
     await preferences.setString(
@@ -218,7 +228,7 @@ class PulseLocalBackupService {
     final rawContent = await file.readAsString();
     final Object? rawDecoded;
     try {
-      rawDecoded = jsonDecode(rawContent);
+      rawDecoded = await Isolate.run<Object?>(() => jsonDecode(rawContent));
     } catch (_) {
       throw const PulseBackupCorruptedException();
     }
@@ -240,7 +250,9 @@ class PulseLocalBackupService {
       );
       final Object? innerDecoded;
       try {
-        innerDecoded = jsonDecode(decryptedJson);
+        innerDecoded = await Isolate.run<Object?>(
+          () => jsonDecode(decryptedJson),
+        );
       } catch (_) {
         throw const PulseBackupCorruptedException();
       }
@@ -267,6 +279,8 @@ class PulseLocalBackupService {
     final messagesRaw = _readRowList(data['mika_conversation_messages']);
     final notificationsRaw = _readRowList(data['app_notifications']);
     final profilesRaw = _readRowList(data['app_profiles']);
+    final loansRaw = _readRowList(data['loans']);
+    final loanRepaymentsRaw = _readRowList(data['loan_repayments']);
 
     final totalRecords =
         walletsRaw.length +
@@ -277,10 +291,14 @@ class PulseLocalBackupService {
         conversationsRaw.length +
         messagesRaw.length +
         notificationsRaw.length +
-        profilesRaw.length;
+        profilesRaw.length +
+        loansRaw.length +
+        loanRepaymentsRaw.length;
 
     await _database.transaction(() async {
       // Delete child tables before parent tables to satisfy FK constraints.
+      await _database.delete(_database.loanRepayments).go();
+      await _database.delete(_database.loans).go();
       await _database.delete(_database.transfers).go();
       await _database.delete(_database.transactions).go();
       await _database.delete(_database.mikaConversationMessages).go();
@@ -438,6 +456,61 @@ class PulseLocalBackupService {
             ),
           );
         }
+
+        if (loansRaw.isNotEmpty) {
+          batch.insertAll(
+            _database.loans,
+            loansRaw.map(
+              (row) => LoansCompanion(
+                id: Value(_requireInt(row, 'id')),
+                borrowerName: Value(_requireString(row, 'borrowerName')),
+                amount: Value(_requireInt(row, 'amount')),
+                sourceWalletId: Value(_requireInt(row, 'sourceWalletId')),
+                loanDate: Value(_parseDateTime(row['loanDate'])),
+                dueDate: Value(
+                  row['dueDate'] == null
+                      ? null
+                      : _parseDateTime(row['dueDate']),
+                ),
+                note: Value(_optionalString(row, 'note')),
+                isVoided: Value(_optionalBool(row, 'isVoided') ?? false),
+                reminderEnabled: Value(
+                  _optionalBool(row, 'reminderEnabled') ?? false,
+                ),
+                reminderDateTime: Value(
+                  row['reminderDateTime'] == null
+                      ? null
+                      : _parseDateTime(row['reminderDateTime']),
+                ),
+                reminderRecurrence: Value(
+                  _optionalString(row, 'reminderRecurrence') ?? 'once',
+                ),
+                createdAt: Value(_parseDateTime(row['createdAt'])),
+                updatedAt: Value(_parseDateTime(row['updatedAt'])),
+              ),
+            ),
+          );
+        }
+
+        if (loanRepaymentsRaw.isNotEmpty) {
+          batch.insertAll(
+            _database.loanRepayments,
+            loanRepaymentsRaw.map(
+              (row) => LoanRepaymentsCompanion(
+                id: Value(_requireInt(row, 'id')),
+                loanId: Value(_requireInt(row, 'loanId')),
+                destinationWalletId: Value(
+                  _requireInt(row, 'destinationWalletId'),
+                ),
+                amount: Value(_requireInt(row, 'amount')),
+                repaymentDate: Value(_parseDateTime(row['repaymentDate'])),
+                note: Value(_optionalString(row, 'note')),
+                isVoided: Value(_optionalBool(row, 'isVoided') ?? false),
+                createdAt: Value(_parseDateTime(row['createdAt'])),
+              ),
+            ),
+          );
+        }
       });
 
       if (walletsRaw.isEmpty) {
@@ -481,6 +554,10 @@ class PulseLocalBackupService {
           .select(_database.appNotifications)
           .get();
       final profileRows = await _database.select(_database.appProfiles).get();
+      final loanRows = await _database.select(_database.loans).get();
+      final loanRepaymentRows = await _database
+          .select(_database.loanRepayments)
+          .get();
 
       final data = <String, Object?>{
         'transactions': transactionRows
@@ -590,6 +667,39 @@ class PulseLocalBackupService {
               },
             )
             .toList(growable: false),
+        'loans': loanRows
+            .map(
+              (row) => <String, Object?>{
+                'id': row.id,
+                'borrowerName': row.borrowerName,
+                'amount': row.amount,
+                'sourceWalletId': row.sourceWalletId,
+                'loanDate': row.loanDate.toIso8601String(),
+                'dueDate': row.dueDate?.toIso8601String(),
+                'note': row.note,
+                'isVoided': row.isVoided,
+                'reminderEnabled': row.reminderEnabled,
+                'reminderDateTime': row.reminderDateTime?.toIso8601String(),
+                'reminderRecurrence': row.reminderRecurrence,
+                'createdAt': row.createdAt.toIso8601String(),
+                'updatedAt': row.updatedAt.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+        'loan_repayments': loanRepaymentRows
+            .map(
+              (row) => <String, Object?>{
+                'id': row.id,
+                'loanId': row.loanId,
+                'destinationWalletId': row.destinationWalletId,
+                'amount': row.amount,
+                'repaymentDate': row.repaymentDate.toIso8601String(),
+                'note': row.note,
+                'isVoided': row.isVoided,
+                'createdAt': row.createdAt.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
       };
 
       final recordCounts = <String, int>{
@@ -673,7 +783,7 @@ class PulseLocalBackupService {
   static DateTime _parseDateTime(Object? raw) {
     if (raw is String) {
       final parsed = DateTime.tryParse(raw);
-      if (parsed != null) return parsed;
+      if (parsed != null) return parsed.toLocal();
     }
     throw const PulseBackupCorruptedException();
   }
