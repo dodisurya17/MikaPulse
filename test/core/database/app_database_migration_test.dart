@@ -1,0 +1,278 @@
+import 'dart:io';
+
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:myfinance/core/database/app_database.dart';
+
+void main() {
+  group('AppDatabase migration', () {
+    test(
+      'upgrades schema v5 to v7 and preserves all existing user data',
+      () async {
+        final directory = await Directory.systemTemp.createTemp(
+          'pulse_migration_test_',
+        );
+        final databaseFile = File(
+          '${directory.path}${Platform.pathSeparator}pulse_database.sqlite',
+        );
+
+        AppDatabase? legacyDatabase;
+        AppDatabase? migratedDatabase;
+
+        try {
+          // Create a physical database using the current schema, then remove
+          // only the two v6 tables below to simulate the v5 table layout.
+          legacyDatabase = AppDatabase.forTesting(NativeDatabase(databaseFile));
+
+          // Trigger onCreate and its default Cash wallet insertion.
+          final defaultWallets = await legacyDatabase
+              .select(legacyDatabase.wallets)
+              .get();
+          final cashWallet = defaultWallets.singleWhere(
+            (wallet) => wallet.name == 'Cash',
+          );
+
+          // Seed data in every table that already existed in schema v5.
+          final legacyWalletId = await legacyDatabase
+              .into(legacyDatabase.wallets)
+              .insert(
+                WalletsCompanion.insert(name: 'Legacy Wallet', type: 'cash'),
+              );
+
+          final transactionDate = DateTime(2026, 11, 12, 9);
+          final transactionId = await legacyDatabase
+              .into(legacyDatabase.transactions)
+              .insert(
+                TransactionsCompanion.insert(
+                  title: 'Makan siang',
+                  amount: 45000,
+                  type: 'expense',
+                  category: 'Food',
+                  transactionDate: transactionDate,
+                  walletId: Value(legacyWalletId),
+                  note: const Value('Data sebelum migrasi'),
+                ),
+              );
+
+          final budgetMonth = DateTime(2026, 11, 1);
+          final budgetId = await legacyDatabase
+              .into(legacyDatabase.budgets)
+              .insert(
+                BudgetsCompanion.insert(
+                  category: 'Food',
+                  amount: 600000,
+                  budgetMonth: budgetMonth,
+                ),
+              );
+
+          final transferDate = DateTime(2026, 11, 13, 10);
+          final transferId = await legacyDatabase
+              .into(legacyDatabase.transfers)
+              .insert(
+                TransfersCompanion.insert(
+                  sourceWalletId: legacyWalletId,
+                  destinationWalletId: cashWallet.id,
+                  amount: 100000,
+                  transferDate: transferDate,
+                  note: const Value('Transfer sebelum migrasi'),
+                ),
+              );
+
+          final memoryId = await legacyDatabase
+              .into(legacyDatabase.mikaMemories)
+              .insert(
+                MikaMemoriesCompanion.insert(
+                  memoryKey: 'preferred_name',
+                  content: 'Odi',
+                  category: 'profile',
+                ),
+              );
+
+          // Capture counts before simulating the old schema version.
+          final walletCountBefore =
+              (await legacyDatabase.select(legacyDatabase.wallets).get())
+                  .length;
+          final transactionCountBefore =
+              (await legacyDatabase.select(legacyDatabase.transactions).get())
+                  .length;
+          final budgetCountBefore =
+              (await legacyDatabase.select(legacyDatabase.budgets).get())
+                  .length;
+          final transferCountBefore =
+              (await legacyDatabase.select(legacyDatabase.transfers).get())
+                  .length;
+          final memoryCountBefore =
+              (await legacyDatabase.select(legacyDatabase.mikaMemories).get())
+                  .length;
+
+          // Simulate the actual v5 schema. This test opens the database using
+          // the current v7 Dart schema first, so remove every table introduced
+          // after v5 before lowering user_version.
+          await legacyDatabase.customStatement(
+            'DROP TABLE mika_conversation_messages',
+          );
+          await legacyDatabase.customStatement('DROP TABLE mika_conversations');
+          await legacyDatabase.customStatement('DROP TABLE app_notifications');
+          await legacyDatabase.customStatement('DROP TABLE app_profiles');
+          await legacyDatabase.customStatement('PRAGMA user_version = 5');
+
+          await legacyDatabase.close();
+          legacyDatabase = null;
+
+          // Reopen the same SQLite file using schema version 7.
+          // Drift must execute onUpgrade(from: 5, to: 7).
+          migratedDatabase = AppDatabase.forTesting(
+            NativeDatabase(databaseFile),
+          );
+
+          final walletsAfter = await migratedDatabase
+              .select(migratedDatabase.wallets)
+              .get();
+          final transactionsAfter = await migratedDatabase
+              .select(migratedDatabase.transactions)
+              .get();
+          final budgetsAfter = await migratedDatabase
+              .select(migratedDatabase.budgets)
+              .get();
+          final transfersAfter = await migratedDatabase
+              .select(migratedDatabase.transfers)
+              .get();
+          final memoriesAfter = await migratedDatabase
+              .select(migratedDatabase.mikaMemories)
+              .get();
+
+          // No existing records should disappear during the upgrade.
+          expect(walletsAfter, hasLength(walletCountBefore));
+          expect(transactionsAfter, hasLength(transactionCountBefore));
+          expect(budgetsAfter, hasLength(budgetCountBefore));
+          expect(transfersAfter, hasLength(transferCountBefore));
+          expect(memoriesAfter, hasLength(memoryCountBefore));
+
+          // Verify the important values, not only the row counts.
+          final migratedWallet = walletsAfter.singleWhere(
+            (wallet) => wallet.id == legacyWalletId,
+          );
+          expect(migratedWallet.name, 'Legacy Wallet');
+          expect(migratedWallet.type, 'cash');
+
+          final migratedTransaction = transactionsAfter.singleWhere(
+            (transaction) => transaction.id == transactionId,
+          );
+          expect(migratedTransaction.title, 'Makan siang');
+          expect(migratedTransaction.amount, 45000);
+          expect(migratedTransaction.type, 'expense');
+          expect(migratedTransaction.category, 'Food');
+          expect(migratedTransaction.transactionDate, transactionDate);
+          expect(migratedTransaction.walletId, legacyWalletId);
+          expect(migratedTransaction.note, 'Data sebelum migrasi');
+
+          final migratedBudget = budgetsAfter.singleWhere(
+            (budget) => budget.id == budgetId,
+          );
+          expect(migratedBudget.category, 'Food');
+          expect(migratedBudget.amount, 600000);
+          expect(migratedBudget.budgetMonth, budgetMonth);
+
+          final migratedTransfer = transfersAfter.singleWhere(
+            (transfer) => transfer.id == transferId,
+          );
+          expect(migratedTransfer.sourceWalletId, legacyWalletId);
+          expect(migratedTransfer.destinationWalletId, cashWallet.id);
+          expect(migratedTransfer.amount, 100000);
+          expect(migratedTransfer.transferDate, transferDate);
+          expect(migratedTransfer.note, 'Transfer sebelum migrasi');
+
+          final migratedMemory = memoriesAfter.singleWhere(
+            (memory) => memory.id == memoryId,
+          );
+          expect(migratedMemory.memoryKey, 'preferred_name');
+          expect(migratedMemory.content, 'Odi');
+          expect(migratedMemory.category, 'profile');
+          expect(migratedMemory.sensitivity, 'nonSensitive');
+
+          // Both v6 conversation tables must exist and initially contain no records.
+          final conversationsAfter = await migratedDatabase
+              .select(migratedDatabase.mikaConversations)
+              .get();
+          final messagesAfter = await migratedDatabase
+              .select(migratedDatabase.mikaConversationMessages)
+              .get();
+          expect(conversationsAfter, isEmpty);
+          expect(messagesAfter, isEmpty);
+
+          // Both v7 tables must also exist after upgrading directly from v5.
+          final notificationsAfter = await migratedDatabase
+              .select(migratedDatabase.appNotifications)
+              .get();
+          final profilesAfter = await migratedDatabase
+              .select(migratedDatabase.appProfiles)
+              .get();
+          expect(notificationsAfter, isEmpty);
+          expect(profilesAfter, hasLength(1));
+          expect(profilesAfter.single.id, 1);
+
+          // beforeOpen must enable SQLite foreign-key enforcement.
+          final foreignKeyResult = await migratedDatabase
+              .customSelect('PRAGMA foreign_keys')
+              .getSingle();
+          expect(foreignKeyResult.read<int>('foreign_keys'), 1);
+        } finally {
+          await legacyDatabase?.close();
+          await migratedDatabase?.close();
+
+          if (await directory.exists()) {
+            await directory.delete(recursive: true);
+          }
+        }
+      },
+    );
+
+    test('upgrades schema v6 to v7 and preserves wallet data', () async {
+      final directory = await Directory.systemTemp.createTemp(
+        'pulse_migration_v6_test_',
+      );
+      final databaseFile = File(
+        '${directory.path}${Platform.pathSeparator}pulse_database.sqlite',
+      );
+
+      AppDatabase? database;
+
+      try {
+        database = AppDatabase.forTesting(NativeDatabase(databaseFile));
+
+        final wallet = (await database.select(database.wallets).get()).single;
+        await (database.update(database.wallets)
+              ..where((item) => item.id.equals(wallet.id)))
+            .write(const WalletsCompanion(initialBalance: Value(765432)));
+
+        // A real v6 database does not contain either v7 table.
+        await database.customStatement('DROP TABLE app_notifications');
+        await database.customStatement('DROP TABLE app_profiles');
+        await database.customStatement('PRAGMA user_version = 6');
+        await database.close();
+        database = null;
+
+        database = AppDatabase.forTesting(NativeDatabase(databaseFile));
+
+        final migratedWallets = await database.select(database.wallets).get();
+        final profiles = await database.select(database.appProfiles).get();
+        final notifications = await database
+            .select(database.appNotifications)
+            .get();
+
+        expect(migratedWallets, hasLength(1));
+        expect(migratedWallets.single.initialBalance, 765432);
+        expect(profiles, hasLength(1));
+        expect(profiles.single.id, 1);
+        expect(notifications, isEmpty);
+      } finally {
+        await database?.close();
+        if (await directory.exists()) {
+          await directory.delete(recursive: true);
+        }
+      }
+    });
+  });
+}

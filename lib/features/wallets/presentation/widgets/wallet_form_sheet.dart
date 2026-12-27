@@ -1,0 +1,366 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../app/theme/app_theme.dart';
+import '../../../../shared/widgets/pulse_toast.dart';
+import '../../../../core/database/app_database.dart';
+import '../../data/wallet_provider.dart';
+
+class WalletFormSheet extends ConsumerStatefulWidget {
+  final WalletEntry? wallet;
+  final int? currentBalance;
+
+  const WalletFormSheet({super.key, this.wallet, this.currentBalance});
+
+  @override
+  ConsumerState<WalletFormSheet> createState() => _WalletFormSheetState();
+}
+
+class _WalletFormSheetState extends ConsumerState<WalletFormSheet> {
+  final _formKey = GlobalKey<FormState>();
+
+  late final TextEditingController _nameController;
+  late final TextEditingController _balanceController;
+
+  late String _selectedType;
+
+  bool _isSaving = false;
+
+  bool get _isEditing => widget.wallet != null;
+
+  @override
+  void initState() {
+    super.initState();
+
+    final wallet = widget.wallet;
+
+    _nameController = TextEditingController(text: wallet?.name ?? '');
+
+    _balanceController = TextEditingController(
+      text: _isEditing
+          ? widget.currentBalance?.toString() ??
+                wallet!.initialBalance.toString()
+          : '0',
+    );
+
+    _selectedType = wallet?.type ?? 'cash';
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _balanceController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _saveWallet() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    final name = _nameController.text.trim();
+    final balance = int.tryParse(_balanceController.text.trim());
+
+    if (balance == null) return;
+
+    setState(() => _isSaving = true);
+
+    try {
+      final repository = ref.read(walletRepositoryProvider);
+
+      if (_isEditing) {
+        await repository.updateWallet(
+          id: widget.wallet!.id,
+          name: name,
+          type: _selectedType,
+          currentBalance: balance,
+        );
+      } else {
+        await repository.addWallet(
+          name: name,
+          type: _selectedType,
+          initialBalance: balance,
+        );
+      }
+
+      if (!mounted) return;
+
+      Navigator.of(context).pop(true);
+    } catch (error) {
+      if (!mounted) return;
+
+      PulseToast.show(
+        context,
+        error.toString().replaceFirst('Exception: ', ''),
+        isError: true,
+        title: 'Wallet could not be saved',
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isSaving = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // The keyboard inset dependency is isolated in
+    // _WalletKeyboardInsetPadding.
+    // The form itself is not rebuilt for every inset animation update.
+    return _WalletKeyboardInsetPadding(
+      child: Container(
+        decoration: const BoxDecoration(
+          color: AppTheme.background,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+        ),
+        child: SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(20, 13, 20, 24),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Center(
+                  child: Container(
+                    width: 42,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: AppTheme.line,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 22),
+
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _isEditing ? 'Edit Wallet' : 'Add Wallet',
+                        style: const TextStyle(
+                          fontSize: 21,
+                          fontWeight: FontWeight.w500,
+                          color: AppTheme.ink,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: _isSaving
+                          ? null
+                          : () => Navigator.of(context).pop(),
+                      icon: const Icon(Icons.close_rounded),
+                      color: AppTheme.muted,
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 5),
+
+                Text(
+                  _isEditing
+                      ? 'Update your wallet information and balance.'
+                      : 'Add a new account to manage your money.',
+                  style: const TextStyle(fontSize: 12, color: AppTheme.muted),
+                ),
+
+                const SizedBox(height: 24),
+
+                _buildLabel('Wallet Name'),
+
+                const SizedBox(height: 8),
+
+                TextFormField(
+                  controller: _nameController,
+                  textCapitalization: TextCapitalization.words,
+                  maxLength: 50,
+                  decoration: _inputDecoration(
+                    hint: 'Example: BCA, GoPay, Daily Cash',
+                    prefixIcon: Icons.account_balance_wallet_outlined,
+                  ).copyWith(counterText: ''),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Wallet name is required.';
+                    }
+
+                    return null;
+                  },
+                ),
+
+                const SizedBox(height: 18),
+
+                _buildLabel('Wallet Type'),
+
+                const SizedBox(height: 8),
+
+                DropdownButtonFormField<String>(
+                  initialValue: _selectedType,
+                  decoration: _inputDecoration(
+                    hint: 'Select wallet type',
+                    prefixIcon: Icons.category_outlined,
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'cash', child: Text('Cash')),
+                    DropdownMenuItem(
+                      value: 'bank',
+                      child: Text('Bank Account'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'e_wallet',
+                      child: Text('E-Wallet'),
+                    ),
+                    DropdownMenuItem(value: 'other', child: Text('Other')),
+                  ],
+                  onChanged: _isSaving
+                      ? null
+                      : (value) {
+                          if (value != null) {
+                            setState(() => _selectedType = value);
+                          }
+                        },
+                ),
+
+                const SizedBox(height: 18),
+
+                _buildLabel(_isEditing ? 'Current Balance' : 'Opening Balance'),
+
+                const SizedBox(height: 8),
+
+                TextFormField(
+                  controller: _balanceController,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: _inputDecoration(
+                    hint: '0',
+                    prefixIcon: Icons.payments_outlined,
+                  ).copyWith(prefixText: 'Rp '),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return _isEditing
+                          ? 'Current balance is required.'
+                          : 'Opening balance is required.';
+                    }
+
+                    final amount = int.tryParse(value.trim());
+
+                    if (amount == null || amount < 0) {
+                      return 'Enter a valid amount.';
+                    }
+
+                    return null;
+                  },
+                ),
+
+                if (_isEditing) ...[
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Changing this value adjusts the wallet balance while preserving existing transaction history.',
+                    style: TextStyle(fontSize: 10, color: AppTheme.muted),
+                  ),
+                ],
+
+                const SizedBox(height: 28),
+
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: ElevatedButton(
+                    onPressed: _isSaving ? null : _saveWallet,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.primarySurface,
+                      foregroundColor: AppTheme.primary,
+                      elevation: 2,
+                      shadowColor: AppTheme.shadowDark.withValues(alpha: 0.42),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                    ),
+                    child: _isSaving
+                        ? const SizedBox(
+                            width: 21,
+                            height: 21,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppTheme.primary,
+                            ),
+                          )
+                        : Text(
+                            _isEditing ? 'Save Changes' : 'Create Wallet',
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLabel(String label) {
+    return Text(
+      label,
+      style: const TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w500,
+        color: AppTheme.ink,
+      ),
+    );
+  }
+
+  InputDecoration _inputDecoration({
+    required String hint,
+    required IconData prefixIcon,
+  }) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: const TextStyle(fontSize: 12, color: AppTheme.muted),
+      prefixIcon: Icon(prefixIcon, size: 20, color: AppTheme.muted),
+      filled: true,
+      fillColor: AppTheme.surfaceInset,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 16),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(15),
+        borderSide: BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(15),
+        borderSide: const BorderSide(color: AppTheme.line),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(15),
+        borderSide: const BorderSide(color: AppTheme.primary, width: 1.3),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(15),
+        borderSide: const BorderSide(color: AppTheme.expense),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(15),
+        borderSide: const BorderSide(color: AppTheme.expense, width: 1.3),
+      ),
+    );
+  }
+}
+
+/// Keeps keyboard inset updates local to this widget.
+class _WalletKeyboardInsetPadding extends StatelessWidget {
+  const _WalletKeyboardInsetPadding({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: keyboardInset),
+      child: child,
+    );
+  }
+}

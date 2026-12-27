@@ -1,0 +1,27 @@
+import 'package:drift/drift.dart';
+
+import 'wallets.dart';
+
+@DataClassName('TransactionEntry')
+class Transactions extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  TextColumn get title => text().withLength(min: 1, max: 100)();
+
+  IntColumn get amount => integer()();
+
+  // income atau expense
+  TextColumn get type => text().withLength(min: 1, max: 10)();
+
+  TextColumn get category => text().withLength(min: 1, max: 50)();
+
+  DateTimeColumn get transactionDate => dateTime()();
+
+  TextColumn get note => text().nullable()();
+
+  // Wallet associated with this transaction.
+  // Nullable to support existing records during migration.
+  IntColumn get walletId => integer().nullable().references(Wallets, #id)();
+
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
