@@ -163,6 +163,8 @@ class _PulseToastOverlayState extends State<_PulseToastOverlay>
                                   'assets/images/mika/notification_success.png',
                                   width: 58,
                                   height: 58,
+                                  cacheWidth: 174,
+                                  filterQuality: FilterQuality.medium,
                                   fit: BoxFit.contain,
                                   errorBuilder: (context, error, stackTrace) =>
                                       const MikaAvatar(

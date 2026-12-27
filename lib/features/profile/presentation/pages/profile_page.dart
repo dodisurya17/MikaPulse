@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../core/notifications/mika_reminder_notification_service.dart';
 import '../../../backup/presentation/widgets/pulse_backup_card.dart';
+import '../../../backup/presentation/widgets/pulse_local_backup_card.dart';
 import '../../../../shared/widgets/pulse_toast.dart';
 import '../../data/profile_provider.dart';
 import '../../data/profile_media_provider.dart';
@@ -414,6 +415,8 @@ class ProfilePage extends ConsumerWidget {
             const _SectionLabel('Data & backup'),
             const SizedBox(height: 12),
             const PulseBackupCard(),
+            const SizedBox(height: 12),
+            const PulseLocalBackupCard(),
             const SizedBox(height: 24),
             const _SectionLabel('Preferences'),
             const SizedBox(height: 12),
@@ -432,7 +435,7 @@ class ProfilePage extends ConsumerWidget {
             const _ProfileInfoItem(
               icon: Icons.account_balance_outlined,
               title: 'PULSE',
-              subtitle: 'Personal finance workspace | Version 1.0.1',
+              subtitle: 'Personal finance workspace | Version 1.0.2',
             ),
           ],
         ),

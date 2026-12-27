@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_theme.dart';
+import '../../../../core/utils/currency_formatter.dart';
 import '../../../../shared/widgets/pulse_toast.dart';
 import '../../../../core/database/app_database.dart';
 import '../../data/transaction_provider.dart';
@@ -19,13 +20,7 @@ class TransactionDetailSheet extends ConsumerWidget {
     return note != null && note.isNotEmpty ? note : transaction.title;
   }
 
-  String _formatRupiah(int amount) {
-    return NumberFormat.currency(
-      locale: 'id_ID',
-      symbol: 'Rp ',
-      decimalDigits: 0,
-    ).format(amount);
-  }
+  String _formatRupiah(int amount) => PulseFormatter.rupiah(amount);
 
   Future<void> _deleteTransaction(BuildContext context, WidgetRef ref) async {
     final confirmed = await showDialog<bool>(
@@ -37,6 +32,8 @@ class TransactionDetailSheet extends ConsumerWidget {
             height: 112,
             child: Image.asset(
               'assets/images/mika/notification_delete.png',
+              cacheWidth: 336,
+              filterQuality: FilterQuality.medium,
               fit: BoxFit.contain,
               errorBuilder: (context, error, stackTrace) => Icon(
                 Icons.delete_outline_rounded,

@@ -23,6 +23,7 @@ class PulseShell extends StatefulWidget {
 class _PulseShellState extends State<PulseShell> with WidgetsBindingObserver {
   int _selectedIndex = 0;
   bool _keyboardVisible = false;
+  final Set<int> _mountedTabs = <int>{0};
 
   @override
   void initState() {
@@ -63,15 +64,27 @@ class _PulseShellState extends State<PulseShell> with WidgetsBindingObserver {
     unawaited(_openAddTransaction());
   }
 
-  late final List<Widget> _pages = [
+  late final List<Widget?> _pages = <Widget?>[
     DashboardPage(
       onSeeAll: () => _selectPage(1),
       onOpenNotifications: _openNotificationsPage,
     ),
-    const ActivityPage(),
-    const InsightsPage(),
-    ProfilePage(onOpenWallets: _openWalletsPage),
+    null,
+    null,
+    null,
   ];
+
+  Widget _pageForIndex(int index) {
+    if (!_mountedTabs.contains(index)) {
+      return const SizedBox.shrink();
+    }
+    return _pages[index] ??= switch (index) {
+      1 => const ActivityPage(),
+      2 => const InsightsPage(),
+      3 => ProfilePage(onOpenWallets: _openWalletsPage),
+      _ => _pages[0]!,
+    };
+  }
 
   void _openWalletsPage() {
     Navigator.of(
@@ -110,7 +123,9 @@ class _PulseShellState extends State<PulseShell> with WidgetsBindingObserver {
   }
 
   void _selectPage(int index) {
+    if (_selectedIndex == index && _mountedTabs.contains(index)) return;
     setState(() {
+      _mountedTabs.add(index);
       _selectedIndex = index;
     });
   }
@@ -128,7 +143,15 @@ class _PulseShellState extends State<PulseShell> with WidgetsBindingObserver {
     return Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: AppTheme.background,
-      body: IndexedStack(index: _selectedIndex, children: _pages),
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: [
+          _pageForIndex(0),
+          _pageForIndex(1),
+          _pageForIndex(2),
+          _pageForIndex(3),
+        ],
+      ),
 
       floatingActionButton: Visibility(
         visible: !_keyboardVisible,

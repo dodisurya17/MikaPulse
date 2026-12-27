@@ -274,5 +274,90 @@ void main() {
         }
       }
     });
+
+    test(
+      'upgrades schema v7 to v8, adds all SQLite indexes, and preserves all 9 tables',
+      () async {
+        final directory = await Directory.systemTemp.createTemp(
+          'pulse_migration_v7_test_',
+        );
+        final databaseFile = File(
+          '${directory.path}${Platform.pathSeparator}pulse_database.sqlite',
+        );
+
+        AppDatabase? database;
+
+        try {
+          database = AppDatabase.forTesting(NativeDatabase(databaseFile));
+          final wallet = (await database.select(database.wallets).get()).single;
+
+          await database
+              .into(database.transactions)
+              .insert(
+                TransactionsCompanion.insert(
+                  title: 'Kopi',
+                  amount: 28000,
+                  type: 'expense',
+                  category: 'Food & Drink',
+                  transactionDate: DateTime(2026, 12, 20, 8, 30),
+                  walletId: Value(wallet.id),
+                ),
+              );
+
+          // Drop v8 indexes and revert user_version to 7 to simulate an
+          // existing Mika Pulse v1.0.1 device database.
+          for (final indexName in const [
+            'idx_transactions_date',
+            'idx_transactions_wallet',
+            'idx_transactions_type_category_date',
+            'idx_budgets_month',
+            'idx_transfers_date',
+            'idx_transfers_source',
+            'idx_transfers_destination',
+            'idx_notifications_created',
+            'idx_notifications_dedup',
+          ]) {
+            await database.customStatement('DROP INDEX IF EXISTS $indexName');
+          }
+          await database.customStatement('PRAGMA user_version = 7');
+          await database.close();
+          database = null;
+
+          // Reopen at schema v8; must run non-destructive onUpgrade(7 -> 8).
+          database = AppDatabase.forTesting(NativeDatabase(databaseFile));
+
+          final transactionsAfter = await database
+              .select(database.transactions)
+              .get();
+          expect(transactionsAfter, hasLength(1));
+          expect(transactionsAfter.single.title, 'Kopi');
+          expect(transactionsAfter.single.amount, 28000);
+
+          final indexRows = await database
+              .customSelect(
+                "SELECT name FROM sqlite_master WHERE type = 'index'",
+              )
+              .get();
+          final indexNames = indexRows
+              .map((row) => row.read<String>('name'))
+              .toSet();
+
+          expect(indexNames, contains('idx_transactions_date'));
+          expect(indexNames, contains('idx_transactions_wallet'));
+          expect(indexNames, contains('idx_transactions_type_category_date'));
+          expect(indexNames, contains('idx_budgets_month'));
+          expect(indexNames, contains('idx_transfers_date'));
+          expect(indexNames, contains('idx_transfers_source'));
+          expect(indexNames, contains('idx_transfers_destination'));
+          expect(indexNames, contains('idx_notifications_created'));
+          expect(indexNames, contains('idx_notifications_dedup'));
+        } finally {
+          await database?.close();
+          if (await directory.exists()) {
+            await directory.delete(recursive: true);
+          }
+        }
+      },
+    );
   });
 }

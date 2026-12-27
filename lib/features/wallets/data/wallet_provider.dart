@@ -49,6 +49,18 @@ final walletsProvider = StreamProvider<List<WalletEntry>>((ref) {
   return repository.watchWallets();
 });
 
+// Memoized lookup map so UI lists do not recreate it on every build.
+final walletNamesByIdProvider = Provider<Map<int, String>>((ref) {
+  return ref
+      .watch(walletsProvider)
+      .maybeWhen(
+        data: (wallets) => Map<int, String>.unmodifiable({
+          for (final wallet in wallets) wallet.id: wallet.name,
+        }),
+        orElse: () => const <int, String>{},
+      );
+});
+
 // Watch active wallets only.
 final activeWalletsProvider = Provider<AsyncValue<List<WalletEntry>>>((ref) {
   return ref

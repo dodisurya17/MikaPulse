@@ -698,99 +698,101 @@ class InsightsPage extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 24),
-          SizedBox(
-            height: 220,
-            child: BarChart(
-              BarChartData(
-                maxY: chartMax,
-                minY: 0,
-                alignment: BarChartAlignment.spaceAround,
-                gridData: FlGridData(
-                  drawVerticalLine: false,
-                  horizontalInterval: chartMax / 4,
-                  getDrawingHorizontalLine: (value) =>
-                      FlLine(color: AppTheme.chartGrid, strokeWidth: 1),
-                ),
-                borderData: FlBorderData(show: false),
-                titlesData: FlTitlesData(
-                  topTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
+          RepaintBoundary(
+            child: SizedBox(
+              height: 220,
+              child: BarChart(
+                BarChartData(
+                  maxY: chartMax,
+                  minY: 0,
+                  alignment: BarChartAlignment.spaceAround,
+                  gridData: FlGridData(
+                    drawVerticalLine: false,
+                    horizontalInterval: chartMax / 4,
+                    getDrawingHorizontalLine: (value) =>
+                        FlLine(color: AppTheme.chartGrid, strokeWidth: 1),
                   ),
-                  rightTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  leftTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 30,
-                      getTitlesWidget: (value, meta) {
-                        final index = value.toInt();
+                  borderData: FlBorderData(show: false),
+                  titlesData: FlTitlesData(
+                    topTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    rightTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    leftTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 30,
+                        getTitlesWidget: (value, meta) {
+                          final index = value.toInt();
 
-                        if (index < 0 ||
-                            index >= summary.monthlyCashFlow.length) {
-                          return const SizedBox.shrink();
-                        }
+                          if (index < 0 ||
+                              index >= summary.monthlyCashFlow.length) {
+                            return const SizedBox.shrink();
+                          }
 
-                        final month = summary.monthlyCashFlow[index].month;
+                          final month = summary.monthlyCashFlow[index].month;
 
-                        return Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Text(
-                            DateFormat('MMM', 'en_US').format(month),
-                            style: const TextStyle(
-                              color: textGrey,
-                              fontSize: 11,
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Text(
+                              DateFormat('MMM', 'en_US').format(month),
+                              style: const TextStyle(
+                                color: textGrey,
+                                fontSize: 11,
+                              ),
                             ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                  barTouchData: BarTouchData(
+                    enabled: true,
+                    touchTooltipData: BarTouchTooltipData(
+                      getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                        final label = rodIndex == 0 ? 'Income' : 'Expenses';
+
+                        return BarTooltipItem(
+                          '$label\n${_formatRupiah(rod.toY.round())}',
+                          const TextStyle(
+                            color: AppTheme.heroText,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
                           ),
                         );
                       },
                     ),
                   ),
-                ),
-                barTouchData: BarTouchData(
-                  enabled: true,
-                  touchTooltipData: BarTouchTooltipData(
-                    getTooltipItem: (group, groupIndex, rod, rodIndex) {
-                      final label = rodIndex == 0 ? 'Income' : 'Expenses';
+                  barGroups: List.generate(summary.monthlyCashFlow.length, (
+                    index,
+                  ) {
+                    final item = summary.monthlyCashFlow[index];
 
-                      return BarTooltipItem(
-                        '$label\n${_formatRupiah(rod.toY.round())}',
-                        const TextStyle(
-                          color: AppTheme.heroText,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
+                    return BarChartGroupData(
+                      x: index,
+                      barsSpace: 5,
+                      barRods: [
+                        BarChartRodData(
+                          toY: item.income.toDouble(),
+                          color: green,
+                          width: 9,
+                          borderRadius: BorderRadius.circular(5),
                         ),
-                      );
-                    },
-                  ),
+                        BarChartRodData(
+                          toY: item.expense.toDouble(),
+                          color: red,
+                          width: 9,
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                      ],
+                    );
+                  }),
                 ),
-                barGroups: List.generate(summary.monthlyCashFlow.length, (
-                  index,
-                ) {
-                  final item = summary.monthlyCashFlow[index];
-
-                  return BarChartGroupData(
-                    x: index,
-                    barsSpace: 5,
-                    barRods: [
-                      BarChartRodData(
-                        toY: item.income.toDouble(),
-                        color: green,
-                        width: 9,
-                        borderRadius: BorderRadius.circular(5),
-                      ),
-                      BarChartRodData(
-                        toY: item.expense.toDouble(),
-                        color: red,
-                        width: 9,
-                        borderRadius: BorderRadius.circular(5),
-                      ),
-                    ],
-                  );
-                }),
               ),
             ),
           ),
@@ -810,24 +812,26 @@ class InsightsPage extends ConsumerWidget {
           ? _emptyState('No expenses recorded this month.')
           : Column(
               children: [
-                SizedBox(
-                  height: 190,
-                  child: PieChart(
-                    PieChartData(
-                      sectionsSpace: 3,
-                      centerSpaceRadius: 48,
-                      sections: List.generate(categories.length, (index) {
-                        final item = categories[index];
-                        final colors = _categoryColors;
-                        final color = colors[index % colors.length];
+                RepaintBoundary(
+                  child: SizedBox(
+                    height: 190,
+                    child: PieChart(
+                      PieChartData(
+                        sectionsSpace: 3,
+                        centerSpaceRadius: 48,
+                        sections: List.generate(categories.length, (index) {
+                          final item = categories[index];
+                          final colors = _categoryColors;
+                          final color = colors[index % colors.length];
 
-                        return PieChartSectionData(
-                          value: item.amount.toDouble(),
-                          color: color,
-                          radius: 25,
-                          showTitle: false,
-                        );
-                      }),
+                          return PieChartSectionData(
+                            value: item.amount.toDouble(),
+                            color: color,
+                            radius: 25,
+                            showTitle: false,
+                          );
+                        }),
+                      ),
                     ),
                   ),
                 ),

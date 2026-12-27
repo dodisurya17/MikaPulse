@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_theme.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/utils/currency_formatter.dart';
 import '../../../../shared/widgets/pulse_toast.dart';
 import '../../data/wallet_provider.dart';
 import 'transfer_form_sheet.dart';
@@ -15,13 +16,7 @@ class TransferSection extends ConsumerWidget {
 
   const TransferSection({super.key, required this.walletBalances});
 
-  String _formatRupiah(int amount) {
-    return NumberFormat.currency(
-      locale: 'id_ID',
-      symbol: 'Rp ',
-      decimalDigits: 0,
-    ).format(amount);
-  }
+  String _formatRupiah(int amount) => PulseFormatter.rupiah(amount);
 
   String _formatDate(DateTime date) {
     return DateFormat('dd MMM yyyy', 'en_US').format(date);
@@ -460,13 +455,7 @@ class TransferDetailSheet extends StatelessWidget {
     required this.canEdit,
   });
 
-  String _formatRupiah(int amount) {
-    return NumberFormat.currency(
-      locale: 'id_ID',
-      symbol: 'Rp ',
-      decimalDigits: 0,
-    ).format(amount);
-  }
+  String _formatRupiah(int amount) => PulseFormatter.rupiah(amount);
 
   String _formatDate(DateTime date) {
     return DateFormat('dd MMMM yyyy', 'en_US').format(date);
@@ -517,7 +506,7 @@ class TransferDetailSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
-        color: AppTheme.ink,
+        color: AppTheme.background,
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
       child: SafeArea(

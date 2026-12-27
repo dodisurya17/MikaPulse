@@ -41,6 +41,12 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+
+    lint {
+        // Avoid AGP Lint JDK 21 List.removeLast() crash on JDK 17 hosts during release builds.
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
 }
 
 kotlin {

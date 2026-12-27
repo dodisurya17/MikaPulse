@@ -100,11 +100,15 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
     });
   }
 
-  // FILTER TRANSACTIONS
-  // Default scope shows today and yesterday (two calendar days), not
-  // an arbitrary rolling 48-hour window. Older records remain available
-  // through All History or a specific date.
-  List<TransactionEntry> _filterTransactions(
+  // Single-pass filter + income/expense sum + date grouping over SQLite's
+  // pre-sorted transactions list (O(N), no redundant sorting).
+  ({
+    Map<DateTime, List<TransactionEntry>> groups,
+    int totalIncome,
+    int totalExpense,
+    int filteredCount,
+  })
+  _computeActivityData(
     List<TransactionEntry> transactions,
     Map<int, String> walletNames,
   ) {
@@ -114,13 +118,25 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
     final recentStart = today.subtract(const Duration(days: 1));
     final tomorrow = today.add(const Duration(days: 1));
 
-    final filtered = transactions.where((transaction) {
-      final matchesType =
-          _selectedType == 'all' || transaction.type == _selectedType;
+    final groups = <DateTime, List<TransactionEntry>>{};
+    var totalIncome = 0;
+    var totalExpense = 0;
+    var filteredCount = 0;
 
-      final matchesCategory =
-          _selectedCategory == null ||
-          transaction.category == _selectedCategory;
+    for (final transaction in transactions) {
+      if (_selectedType != 'all' && transaction.type != _selectedType) {
+        continue;
+      }
+
+      if (_selectedCategory != null &&
+          transaction.category != _selectedCategory) {
+        continue;
+      }
+
+      if (_selectedWalletId != -1 &&
+          transaction.walletId != _selectedWalletId) {
+        continue;
+      }
 
       final transactionDate = transaction.transactionDate;
       final matchesPeriod = switch (_historyMode) {
@@ -134,56 +150,41 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
           !transactionDate.isBefore(recentStart) &&
               transactionDate.isBefore(tomorrow),
       };
+      if (!matchesPeriod) continue;
 
-      final matchesWallet =
-          _selectedWalletId == -1 || transaction.walletId == _selectedWalletId;
+      if (query.isNotEmpty) {
+        final walletName = transaction.walletId == null
+            ? ''
+            : walletNames[transaction.walletId] ?? '';
+        final matchesSearch =
+            transaction.title.toLowerCase().contains(query) ||
+            (transaction.note?.toLowerCase().contains(query) ?? false) ||
+            transaction.category.toLowerCase().contains(query) ||
+            walletName.toLowerCase().contains(query);
+        if (!matchesSearch) continue;
+      }
 
-      final walletName = transaction.walletId == null
-          ? ''
-          : walletNames[transaction.walletId] ?? '';
+      filteredCount++;
+      if (transaction.type == 'income') {
+        totalIncome += transaction.amount;
+      } else if (transaction.type == 'expense') {
+        totalExpense += transaction.amount;
+      }
 
-      // Avoid allocating/joining searchable text on the common empty-query path.
-      final matchesSearch =
-          query.isEmpty ||
-          <String>[
-            transaction.title,
-            transaction.note ?? '',
-            transaction.category,
-            walletName,
-          ].join(' ').toLowerCase().contains(query);
-
-      return matchesType &&
-          matchesCategory &&
-          matchesPeriod &&
-          matchesWallet &&
-          matchesSearch;
-    }).toList();
-
-    // Keep newest records at the top even if the provider's ordering changes.
-    filtered.sort((a, b) {
-      final dateOrder = b.transactionDate.compareTo(a.transactionDate);
-      if (dateOrder != 0) return dateOrder;
-      return b.id.compareTo(a.id);
-    });
-
-    return filtered;
-  }
-
-  // GROUP TRANSACTIONS BY DATE
-  Map<DateTime, List<TransactionEntry>> _groupTransactions(
-    List<TransactionEntry> transactions,
-  ) {
-    final groups = <DateTime, List<TransactionEntry>>{};
-
-    for (final transaction in transactions) {
-      final date = transaction.transactionDate;
-      final dateKey = DateTime(date.year, date.month, date.day);
-
-      groups.putIfAbsent(dateKey, () => []);
-      groups[dateKey]!.add(transaction);
+      final dateKey = DateTime(
+        transactionDate.year,
+        transactionDate.month,
+        transactionDate.day,
+      );
+      groups.putIfAbsent(dateKey, () => <TransactionEntry>[]).add(transaction);
     }
 
-    return groups;
+    return (
+      groups: groups,
+      totalIncome: totalIncome,
+      totalExpense: totalExpense,
+      filteredCount: filteredCount,
+    );
   }
 
   // OPEN TRANSACTION DETAIL
@@ -238,6 +239,8 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
   Widget build(BuildContext context) {
     final transactionsAsync = ref.watch(transactionsProvider);
     final walletsAsync = ref.watch(walletsProvider);
+    final walletNames = ref.watch(walletNamesByIdProvider);
+    final categories = ref.watch(transactionCategoriesProvider);
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
@@ -259,37 +262,10 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
                 return const Center(child: Text('Unable to load wallets.'));
               },
               data: (wallets) {
-                final walletNames = {
-                  for (final wallet in wallets) wallet.id: wallet.name,
-                };
-
-                final filteredTransactions = _filterTransactions(
+                final computed = _computeActivityData(
                   allTransactions,
                   walletNames,
                 );
-
-                final groups = _groupTransactions(filteredTransactions);
-
-                final categories =
-                    allTransactions
-                        .map((transaction) => transaction.category)
-                        .toSet()
-                        .toList()
-                      ..sort();
-
-                final totalIncome = filteredTransactions
-                    .where((transaction) => transaction.type == 'income')
-                    .fold<int>(
-                      0,
-                      (total, transaction) => total + transaction.amount,
-                    );
-
-                final totalExpense = filteredTransactions
-                    .where((transaction) => transaction.type == 'expense')
-                    .fold<int>(
-                      0,
-                      (total, transaction) => total + transaction.amount,
-                    );
 
                 return Column(
                   children: [
@@ -299,10 +275,10 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
                       child: _buildActivityList(
                         categories: categories,
                         wallets: wallets,
-                        totalIncome: totalIncome,
-                        totalExpense: totalExpense,
-                        filteredCount: filteredTransactions.length,
-                        groups: groups,
+                        totalIncome: computed.totalIncome,
+                        totalExpense: computed.totalExpense,
+                        filteredCount: computed.filteredCount,
+                        groups: computed.groups,
                         walletNames: walletNames,
                       ),
                     ),

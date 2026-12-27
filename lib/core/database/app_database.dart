@@ -34,7 +34,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -85,6 +85,47 @@ class AppDatabase extends _$AppDatabase {
         await into(
           appProfiles,
         ).insert(const AppProfilesCompanion(id: Value(1)));
+      }
+
+      if (from < 8) {
+        // Idempotent, non-destructive index creation to accelerate history,
+        // wallet, budget, and notification queries without touching existing rows.
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_transactions_date '
+          'ON transactions (transaction_date)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_transactions_wallet '
+          'ON transactions (wallet_id)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_transactions_type_category_date '
+          'ON transactions (type, category, transaction_date)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_budgets_month '
+          'ON budgets (budget_month)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_transfers_date '
+          'ON transfers (transfer_date)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_transfers_source '
+          'ON transfers (source_wallet_id)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_transfers_destination '
+          'ON transfers (destination_wallet_id)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_notifications_created '
+          'ON app_notifications (created_at)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_notifications_dedup '
+          'ON app_notifications (deduplication_key)',
+        );
       }
     },
 

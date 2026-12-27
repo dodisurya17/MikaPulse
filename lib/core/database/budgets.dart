@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 @DataClassName('BudgetEntry')
+@TableIndex(name: 'idx_budgets_month', columns: {#budgetMonth})
 class Budgets extends Table {
   IntColumn get id => integer().autoIncrement()();
 

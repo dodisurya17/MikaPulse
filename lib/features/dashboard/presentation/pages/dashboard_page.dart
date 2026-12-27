@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_theme.dart';
+import '../../../../core/utils/currency_formatter.dart';
 import '../../../profile/data/profile_media_provider.dart';
 import '../../data/dashboard_summary_provider.dart';
 import '../../../mika_corner/presentation/widgets/mika_corner_card.dart';
@@ -22,19 +22,12 @@ class DashboardPage extends ConsumerWidget {
   final VoidCallback? onSeeAll;
   final VoidCallback? onOpenNotifications;
 
-  static final NumberFormat _rupiahFormatter = NumberFormat.currency(
-    locale: 'id_ID',
-    symbol: 'Rp ',
-    decimalDigits: 0,
-  );
-
-  String _formatRupiah(int amount) => _rupiahFormatter.format(amount);
+  String _formatRupiah(int amount) => PulseFormatter.rupiah(amount);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final summaryAsync = ref.watch(dashboardSummaryProvider);
     final selectedMonth = ref.watch(dashboardSelectedMonthProvider);
-    final profileMedia = ref.watch(profileMediaProvider);
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
@@ -50,11 +43,7 @@ class DashboardPage extends ConsumerWidget {
                 const SizedBox(height: 20),
                 DashboardMonthSelector(selectedMonth: selectedMonth),
                 const SizedBox(height: 20),
-                TotalBalanceCard(
-                  totalBalance: summary.totalBalance,
-                  backgroundImagePath: profileMedia.balanceBackgroundPath,
-                  contentAlignment: profileMedia.balanceAlignment,
-                ),
+                _DashboardBalanceSection(totalBalance: summary.totalBalance),
                 const SizedBox(height: 20),
                 _buildFinancialSummary(summary),
                 const SizedBox(height: 22),
@@ -125,6 +114,30 @@ class DashboardPage extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Isolates profile media updates so avatar or alignment changes rebuild only
+/// TotalBalanceCard rather than the entire dashboard and Mika's Corner.
+class _DashboardBalanceSection extends ConsumerWidget {
+  const _DashboardBalanceSection({required this.totalBalance});
+
+  final int totalBalance;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final backgroundPath = ref.watch(
+      profileMediaProvider.select((media) => media.balanceBackgroundPath),
+    );
+    final alignment = ref.watch(
+      profileMediaProvider.select((media) => media.balanceAlignment),
+    );
+
+    return TotalBalanceCard(
+      totalBalance: totalBalance,
+      backgroundImagePath: backgroundPath,
+      contentAlignment: alignment,
     );
   }
 }

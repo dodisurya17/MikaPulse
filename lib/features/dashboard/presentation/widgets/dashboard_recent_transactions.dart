@@ -23,34 +23,12 @@ class DashboardRecentTransactions extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer(
       builder: (context, ref, child) {
-        final walletsAsync = ref.watch(walletsProvider);
+        final walletNames = ref.watch(walletNamesByIdProvider);
 
-        return walletsAsync.when(
-          data: (wallets) {
-            final walletNames = {
-              for (final wallet in wallets) wallet.id: wallet.name,
-            };
-
-            return _buildRecentTransactionsContent(
-              summary,
-              walletNames,
-              onSeeAll: onSeeAll,
-            );
-          },
-          loading: () => _buildRecentTransactionsContent(
-            summary,
-            const {},
-            onSeeAll: onSeeAll,
-          ),
-          error: (error, stackTrace) {
-            debugPrint('Dashboard wallet loading error: $error');
-
-            return _buildRecentTransactionsContent(
-              summary,
-              const {},
-              onSeeAll: onSeeAll,
-            );
-          },
+        return _buildRecentTransactionsContent(
+          summary,
+          walletNames,
+          onSeeAll: onSeeAll,
         );
       },
     );

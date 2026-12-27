@@ -3673,6 +3673,42 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this,
   );
   late final $AppProfilesTable appProfiles = $AppProfilesTable(this);
+  late final Index idxTransactionsDate = Index(
+    'idx_transactions_date',
+    'CREATE INDEX idx_transactions_date ON transactions (transaction_date)',
+  );
+  late final Index idxTransactionsWallet = Index(
+    'idx_transactions_wallet',
+    'CREATE INDEX idx_transactions_wallet ON transactions (wallet_id)',
+  );
+  late final Index idxTransactionsTypeCategoryDate = Index(
+    'idx_transactions_type_category_date',
+    'CREATE INDEX idx_transactions_type_category_date ON transactions (type, category, transaction_date)',
+  );
+  late final Index idxBudgetsMonth = Index(
+    'idx_budgets_month',
+    'CREATE INDEX idx_budgets_month ON budgets (budget_month)',
+  );
+  late final Index idxTransfersDate = Index(
+    'idx_transfers_date',
+    'CREATE INDEX idx_transfers_date ON transfers (transfer_date)',
+  );
+  late final Index idxTransfersSource = Index(
+    'idx_transfers_source',
+    'CREATE INDEX idx_transfers_source ON transfers (source_wallet_id)',
+  );
+  late final Index idxTransfersDestination = Index(
+    'idx_transfers_destination',
+    'CREATE INDEX idx_transfers_destination ON transfers (destination_wallet_id)',
+  );
+  late final Index idxNotificationsCreated = Index(
+    'idx_notifications_created',
+    'CREATE INDEX idx_notifications_created ON app_notifications (created_at)',
+  );
+  late final Index idxNotificationsDedup = Index(
+    'idx_notifications_dedup',
+    'CREATE INDEX idx_notifications_dedup ON app_notifications (deduplication_key)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3687,6 +3723,15 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     mikaConversationMessages,
     appNotifications,
     appProfiles,
+    idxTransactionsDate,
+    idxTransactionsWallet,
+    idxTransactionsTypeCategoryDate,
+    idxBudgetsMonth,
+    idxTransfersDate,
+    idxTransfersSource,
+    idxTransfersDestination,
+    idxNotificationsCreated,
+    idxNotificationsDedup,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([

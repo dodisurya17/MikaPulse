@@ -1,20 +1,21 @@
 import 'package:drift/drift.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/utils/currency_formatter.dart';
 
 class TransactionRepository {
   final AppDatabase _database;
 
   TransactionRepository(this._database);
 
-  // Watch all transactions, newest first.
+  // Watch all transactions, newest first with deterministic ID tiebreaker.
   Stream<List<TransactionEntry>> watchTransactions() {
     return (_database.select(_database.transactions)..orderBy([
           (t) => OrderingTerm(
             expression: t.transactionDate,
             mode: OrderingMode.desc,
           ),
+          (t) => OrderingTerm(expression: t.id, mode: OrderingMode.desc),
         ]))
         .watch();
   }
@@ -77,11 +78,7 @@ class TransactionRepository {
     required String type,
   }) async {
     final isIncome = type == 'income';
-    final formattedAmount = NumberFormat.currency(
-      locale: 'id_ID',
-      symbol: 'Rp ',
-      decimalDigits: 0,
-    ).format(amount);
+    final formattedAmount = PulseFormatter.rupiah(amount);
 
     await _database
         .into(_database.appNotifications)

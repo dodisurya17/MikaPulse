@@ -1,0 +1,680 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../core/database/app_database.dart';
+import '../../../core/database/database_provider.dart';
+import '../domain/pulse_backup_crypto.dart';
+
+final pulseLocalBackupServiceProvider = Provider<PulseLocalBackupService>((
+  ref,
+) {
+  return PulseLocalBackupService(ref.watch(appDatabaseProvider));
+});
+
+class PulseLocalBackupFileInfo {
+  const PulseLocalBackupFileInfo({
+    required this.file,
+    required this.fileName,
+    required this.sizeBytes,
+    required this.modifiedAt,
+    required this.isEncrypted,
+  });
+
+  final File file;
+  final String fileName;
+  final int sizeBytes;
+  final DateTime modifiedAt;
+  final bool isEncrypted;
+}
+
+class PulseLocalBackupResult {
+  const PulseLocalBackupResult({
+    required this.file,
+    required this.fileName,
+    required this.directoryPath,
+    required this.recordCount,
+    required this.sizeBytes,
+    required this.createdAt,
+  });
+
+  final File file;
+  final String fileName;
+  final String directoryPath;
+  final int recordCount;
+  final int sizeBytes;
+  final DateTime createdAt;
+}
+
+class PulseLocalRestoreResult {
+  const PulseLocalRestoreResult({
+    required this.fileName,
+    required this.recordCount,
+    required this.restoredAt,
+  });
+
+  final String fileName;
+  final int recordCount;
+  final DateTime restoredAt;
+}
+
+/// Manages encrypted local storage backups and atomic full-database restores
+/// for all 9 Mika Pulse tables (including legacy Mika history tables).
+///
+/// Also supports restoring legacy plain `PULSE_Backup.json` exports placed in
+/// the local backup directory.
+class PulseLocalBackupService {
+  PulseLocalBackupService(
+    this._database, {
+    PulseBackupCrypto? crypto,
+    this.backupDirectoryResolver,
+  }) : _crypto = crypto ?? PulseBackupCrypto();
+
+  final AppDatabase _database;
+  final PulseBackupCrypto _crypto;
+  final Future<Directory> Function()? backupDirectoryResolver;
+
+  static const String encryptedExtension = '.pulsebackup';
+  static const String plainJsonExtension = '.json';
+  static const String _filePrefix = 'MikaPulse_Backup_';
+  static const int _backupFormatVersion = 1;
+  static const String _lastLocalBackupAtKey = 'pulse_local_backup_last_at';
+
+  Future<Directory> resolveBackupDirectory() async {
+    final Directory target;
+    if (backupDirectoryResolver != null) {
+      target = await backupDirectoryResolver!();
+    } else {
+      Directory? baseDir;
+      if (!kIsWeb && Platform.isAndroid) {
+        try {
+          baseDir = await getExternalStorageDirectory();
+        } catch (_) {
+          baseDir = null;
+        }
+      }
+      baseDir ??= await getApplicationDocumentsDirectory();
+      target = Directory(
+        '${baseDir.path}${Platform.pathSeparator}PULSE_LocalBackups',
+      );
+    }
+
+    if (!await target.exists()) {
+      await target.create(recursive: true);
+    }
+    return target;
+  }
+
+  /// Creates an AES-256-GCM encrypted backup of all 9 tables on internal storage.
+  Future<PulseLocalBackupResult> createEncryptedBackup({
+    required String passphrase,
+  }) async {
+    if (passphrase.trim().length < 6) {
+      throw ArgumentError('Passphrase must be at least 6 characters.');
+    }
+
+    final payload = await _buildBackupPayload();
+    final plaintext = jsonEncode(payload);
+    final encryptedEnvelope = await _crypto.encryptWithPassphrase(
+      plaintext,
+      passphrase,
+    );
+
+    final directory = await resolveBackupDirectory();
+    final createdAt = DateTime.now();
+    final fileName =
+        '$_filePrefix${_formatTimestamp(createdAt)}$encryptedExtension';
+    final targetFile = File(
+      '${directory.path}${Platform.pathSeparator}$fileName',
+    );
+    final tempFile = File('${targetFile.path}.tmp');
+
+    final bytes = utf8.encode(encryptedEnvelope);
+    await tempFile.writeAsBytes(bytes, flush: true);
+    if (await targetFile.exists()) {
+      await targetFile.delete();
+    }
+    await tempFile.rename(targetFile.path);
+
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(
+      _lastLocalBackupAtKey,
+      createdAt.toIso8601String(),
+    );
+
+    final recordCounts = payload['recordCounts'] as Map<String, dynamic>;
+    final recordCount = recordCounts.values.fold<int>(
+      0,
+      (total, value) => total + (value as int),
+    );
+
+    return PulseLocalBackupResult(
+      file: targetFile,
+      fileName: fileName,
+      directoryPath: directory.path,
+      recordCount: recordCount,
+      sizeBytes: bytes.length,
+      createdAt: createdAt,
+    );
+  }
+
+  /// Lists `.pulsebackup` and `.json` backup files in the local backup folder.
+  Future<List<PulseLocalBackupFileInfo>> listBackupFiles() async {
+    final directory = await resolveBackupDirectory();
+    final entities = await directory.list().toList();
+    final results = <PulseLocalBackupFileInfo>[];
+
+    for (final entity in entities) {
+      if (entity is! File) continue;
+      final name = entity.uri.pathSegments.isEmpty
+          ? entity.path.split(Platform.pathSeparator).last
+          : entity.uri.pathSegments.last;
+
+      final isEncrypted = name.endsWith(encryptedExtension);
+      final isPlainJson = name.endsWith(plainJsonExtension);
+      if (!isEncrypted && !isPlainJson) continue;
+
+      final stat = await entity.stat();
+      results.add(
+        PulseLocalBackupFileInfo(
+          file: entity,
+          fileName: name,
+          sizeBytes: stat.size,
+          modifiedAt: stat.modified,
+          isEncrypted: isEncrypted,
+        ),
+      );
+    }
+
+    results.sort((a, b) => b.modifiedAt.compareTo(a.modifiedAt));
+    return results;
+  }
+
+  Future<void> deleteBackupFile(File file) async {
+    final backupDir = await resolveBackupDirectory();
+    if (!file.absolute.path.startsWith(backupDir.absolute.path)) {
+      throw ArgumentError('Refusing to delete file outside backup directory.');
+    }
+    if (await file.exists()) {
+      await file.delete();
+    }
+  }
+
+  /// Restores either an encrypted `.pulsebackup` (with [passphrase]) or a
+  /// legacy plain `pulse_database_backup` `.json` file atomically.
+  Future<PulseLocalRestoreResult> restoreFromBackup({
+    required File file,
+    String? passphrase,
+  }) async {
+    if (!await file.exists()) {
+      throw const PulseBackupCorruptedException('Backup file does not exist.');
+    }
+
+    final rawContent = await file.readAsString();
+    final Object? rawDecoded;
+    try {
+      rawDecoded = jsonDecode(rawContent);
+    } catch (_) {
+      throw const PulseBackupCorruptedException();
+    }
+
+    if (rawDecoded is! Map<String, dynamic>) {
+      throw const PulseBackupCorruptedException();
+    }
+
+    final Map<String, dynamic> payload;
+    if (rawDecoded['format'] == PulseBackupCrypto.envelopeFormat) {
+      if (passphrase == null || passphrase.isEmpty) {
+        throw const PulseBackupInvalidPassphraseException(
+          'Passphrase is required to decrypt this backup.',
+        );
+      }
+      final decryptedJson = await _crypto.decryptWithPassphrase(
+        rawContent,
+        passphrase,
+      );
+      final Object? innerDecoded;
+      try {
+        innerDecoded = jsonDecode(decryptedJson);
+      } catch (_) {
+        throw const PulseBackupCorruptedException();
+      }
+      if (innerDecoded is! Map<String, dynamic>) {
+        throw const PulseBackupCorruptedException();
+      }
+      payload = innerDecoded;
+    } else {
+      payload = rawDecoded;
+    }
+
+    if (payload['format'] != 'pulse_database_backup' ||
+        payload['data'] is! Map<String, dynamic>) {
+      throw const PulseBackupCorruptedException();
+    }
+
+    final data = payload['data'] as Map<String, dynamic>;
+    final walletsRaw = _readRowList(data['wallets']);
+    final transactionsRaw = _readRowList(data['transactions']);
+    final budgetsRaw = _readRowList(data['budgets']);
+    final transfersRaw = _readRowList(data['transfers']);
+    final memoriesRaw = _readRowList(data['mika_memories']);
+    final conversationsRaw = _readRowList(data['mika_conversations']);
+    final messagesRaw = _readRowList(data['mika_conversation_messages']);
+    final notificationsRaw = _readRowList(data['app_notifications']);
+    final profilesRaw = _readRowList(data['app_profiles']);
+
+    final totalRecords =
+        walletsRaw.length +
+        transactionsRaw.length +
+        budgetsRaw.length +
+        transfersRaw.length +
+        memoriesRaw.length +
+        conversationsRaw.length +
+        messagesRaw.length +
+        notificationsRaw.length +
+        profilesRaw.length;
+
+    await _database.transaction(() async {
+      // Delete child tables before parent tables to satisfy FK constraints.
+      await _database.delete(_database.transfers).go();
+      await _database.delete(_database.transactions).go();
+      await _database.delete(_database.mikaConversationMessages).go();
+      await _database.delete(_database.mikaConversations).go();
+      await _database.delete(_database.mikaMemories).go();
+      await _database.delete(_database.budgets).go();
+      await _database.delete(_database.appNotifications).go();
+      await _database.delete(_database.appProfiles).go();
+      await _database.delete(_database.wallets).go();
+
+      await _database.batch((batch) {
+        if (walletsRaw.isNotEmpty) {
+          batch.insertAll(
+            _database.wallets,
+            walletsRaw.map(
+              (row) => WalletsCompanion(
+                id: Value(_requireInt(row, 'id')),
+                name: Value(_requireString(row, 'name')),
+                type: Value(_requireString(row, 'type')),
+                initialBalance: Value(_optionalInt(row, 'initialBalance') ?? 0),
+                isArchived: Value(_optionalBool(row, 'isArchived') ?? false),
+                createdAt: Value(_parseDateTime(row['createdAt'])),
+              ),
+            ),
+          );
+        }
+
+        if (transactionsRaw.isNotEmpty) {
+          batch.insertAll(
+            _database.transactions,
+            transactionsRaw.map(
+              (row) => TransactionsCompanion(
+                id: Value(_requireInt(row, 'id')),
+                title: Value(_requireString(row, 'title')),
+                amount: Value(_requireInt(row, 'amount')),
+                type: Value(_requireString(row, 'type')),
+                category: Value(_requireString(row, 'category')),
+                transactionDate: Value(_parseDateTime(row['transactionDate'])),
+                note: Value(row['note'] as String?),
+                walletId: Value(_optionalInt(row, 'walletId')),
+                createdAt: Value(_parseDateTime(row['createdAt'])),
+              ),
+            ),
+          );
+        }
+
+        if (budgetsRaw.isNotEmpty) {
+          batch.insertAll(
+            _database.budgets,
+            budgetsRaw.map(
+              (row) => BudgetsCompanion(
+                id: Value(_requireInt(row, 'id')),
+                category: Value(_requireString(row, 'category')),
+                amount: Value(_requireInt(row, 'amount')),
+                budgetMonth: Value(_parseDateTime(row['budgetMonth'])),
+                createdAt: Value(_parseDateTime(row['createdAt'])),
+              ),
+            ),
+          );
+        }
+
+        if (transfersRaw.isNotEmpty) {
+          batch.insertAll(
+            _database.transfers,
+            transfersRaw.map(
+              (row) => TransfersCompanion(
+                id: Value(_requireInt(row, 'id')),
+                sourceWalletId: Value(_requireInt(row, 'sourceWalletId')),
+                destinationWalletId: Value(
+                  _requireInt(row, 'destinationWalletId'),
+                ),
+                amount: Value(_requireInt(row, 'amount')),
+                transferDate: Value(_parseDateTime(row['transferDate'])),
+                note: Value(row['note'] as String?),
+                createdAt: Value(_parseDateTime(row['createdAt'])),
+              ),
+            ),
+          );
+        }
+
+        if (memoriesRaw.isNotEmpty) {
+          batch.insertAll(
+            _database.mikaMemories,
+            memoriesRaw.map(
+              (row) => MikaMemoriesCompanion(
+                id: Value(_requireInt(row, 'id')),
+                memoryKey: Value(_requireString(row, 'memoryKey')),
+                content: Value(_requireString(row, 'content')),
+                category: Value(_requireString(row, 'category')),
+                sensitivity: Value(
+                  _optionalString(row, 'sensitivity') ?? 'nonSensitive',
+                ),
+                createdAt: Value(_parseDateTime(row['createdAt'])),
+                updatedAt: Value(_parseDateTime(row['updatedAt'])),
+              ),
+            ),
+          );
+        }
+
+        if (conversationsRaw.isNotEmpty) {
+          batch.insertAll(
+            _database.mikaConversations,
+            conversationsRaw.map(
+              (row) => MikaConversationsCompanion(
+                id: Value(_requireInt(row, 'id')),
+                title: Value(_requireString(row, 'title')),
+                createdAt: Value(_parseDateTime(row['createdAt'])),
+                updatedAt: Value(_parseDateTime(row['updatedAt'])),
+              ),
+            ),
+          );
+        }
+
+        if (messagesRaw.isNotEmpty) {
+          batch.insertAll(
+            _database.mikaConversationMessages,
+            messagesRaw.map(
+              (row) => MikaConversationMessagesCompanion(
+                id: Value(_requireInt(row, 'id')),
+                conversationId: Value(_requireInt(row, 'conversationId')),
+                isUser: Value(_optionalBool(row, 'isUser') ?? false),
+                content: Value(_requireString(row, 'content')),
+                createdAt: Value(_parseDateTime(row['createdAt'])),
+              ),
+            ),
+          );
+        }
+
+        if (notificationsRaw.isNotEmpty) {
+          batch.insertAll(
+            _database.appNotifications,
+            notificationsRaw.map(
+              (row) => AppNotificationsCompanion(
+                id: Value(_requireInt(row, 'id')),
+                title: Value(_requireString(row, 'title')),
+                message: Value(_requireString(row, 'message')),
+                type: Value(_requireString(row, 'type')),
+                deduplicationKey: Value(row['deduplicationKey'] as String?),
+                isRead: Value(_optionalBool(row, 'isRead') ?? false),
+                createdAt: Value(_parseDateTime(row['createdAt'])),
+              ),
+            ),
+          );
+        }
+
+        if (profilesRaw.isNotEmpty) {
+          batch.insertAll(
+            _database.appProfiles,
+            profilesRaw.map(
+              (row) => AppProfilesCompanion(
+                id: Value(_requireInt(row, 'id')),
+                displayName: Value(_optionalString(row, 'displayName') ?? ''),
+                updatedAt: Value(_parseDateTime(row['updatedAt'])),
+              ),
+            ),
+          );
+        }
+      });
+
+      if (walletsRaw.isEmpty) {
+        await _database
+            .into(_database.wallets)
+            .insert(WalletsCompanion.insert(name: 'Cash', type: 'cash'));
+      }
+      if (profilesRaw.isEmpty) {
+        await _database
+            .into(_database.appProfiles)
+            .insert(const AppProfilesCompanion(id: Value(1)));
+      }
+    });
+
+    final fileName = file.path.split(Platform.pathSeparator).last;
+    return PulseLocalRestoreResult(
+      fileName: fileName,
+      recordCount: totalRecords,
+      restoredAt: DateTime.now(),
+    );
+  }
+
+  Future<Map<String, Object?>> _buildBackupPayload() async {
+    final exportedAt = DateTime.now().toUtc();
+
+    return _database.transaction(() async {
+      final transactionRows = await _database
+          .select(_database.transactions)
+          .get();
+      final budgetRows = await _database.select(_database.budgets).get();
+      final walletRows = await _database.select(_database.wallets).get();
+      final transferRows = await _database.select(_database.transfers).get();
+      final memoryRows = await _database.select(_database.mikaMemories).get();
+      final conversationRows = await _database
+          .select(_database.mikaConversations)
+          .get();
+      final messageRows = await _database
+          .select(_database.mikaConversationMessages)
+          .get();
+      final notificationRows = await _database
+          .select(_database.appNotifications)
+          .get();
+      final profileRows = await _database.select(_database.appProfiles).get();
+
+      final data = <String, Object?>{
+        'transactions': transactionRows
+            .map(
+              (row) => <String, Object?>{
+                'id': row.id,
+                'title': row.title,
+                'amount': row.amount,
+                'type': row.type,
+                'category': row.category,
+                'transactionDate': row.transactionDate.toIso8601String(),
+                'note': row.note,
+                'walletId': row.walletId,
+                'createdAt': row.createdAt.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+        'budgets': budgetRows
+            .map(
+              (row) => <String, Object?>{
+                'id': row.id,
+                'category': row.category,
+                'amount': row.amount,
+                'budgetMonth': row.budgetMonth.toIso8601String(),
+                'createdAt': row.createdAt.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+        'wallets': walletRows
+            .map(
+              (row) => <String, Object?>{
+                'id': row.id,
+                'name': row.name,
+                'type': row.type,
+                'initialBalance': row.initialBalance,
+                'isArchived': row.isArchived,
+                'createdAt': row.createdAt.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+        'transfers': transferRows
+            .map(
+              (row) => <String, Object?>{
+                'id': row.id,
+                'sourceWalletId': row.sourceWalletId,
+                'destinationWalletId': row.destinationWalletId,
+                'amount': row.amount,
+                'transferDate': row.transferDate.toIso8601String(),
+                'note': row.note,
+                'createdAt': row.createdAt.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+        'mika_memories': memoryRows
+            .map(
+              (row) => <String, Object?>{
+                'id': row.id,
+                'memoryKey': row.memoryKey,
+                'content': row.content,
+                'category': row.category,
+                'sensitivity': row.sensitivity,
+                'createdAt': row.createdAt.toIso8601String(),
+                'updatedAt': row.updatedAt.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+        'mika_conversations': conversationRows
+            .map(
+              (row) => <String, Object?>{
+                'id': row.id,
+                'title': row.title,
+                'createdAt': row.createdAt.toIso8601String(),
+                'updatedAt': row.updatedAt.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+        'mika_conversation_messages': messageRows
+            .map(
+              (row) => <String, Object?>{
+                'id': row.id,
+                'conversationId': row.conversationId,
+                'isUser': row.isUser,
+                'content': row.content,
+                'createdAt': row.createdAt.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+        'app_notifications': notificationRows
+            .map(
+              (row) => <String, Object?>{
+                'id': row.id,
+                'title': row.title,
+                'message': row.message,
+                'type': row.type,
+                'deduplicationKey': row.deduplicationKey,
+                'isRead': row.isRead,
+                'createdAt': row.createdAt.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+        'app_profiles': profileRows
+            .map(
+              (row) => <String, Object?>{
+                'id': row.id,
+                'displayName': row.displayName,
+                'updatedAt': row.updatedAt.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+      };
+
+      final recordCounts = <String, int>{
+        for (final entry in data.entries)
+          entry.key: (entry.value as List).length,
+      };
+
+      return <String, Object?>{
+        'format': 'pulse_database_backup',
+        'backupFormatVersion': _backupFormatVersion,
+        'application': <String, Object?>{'name': 'PULSE', 'version': '1.0.2'},
+        'database': <String, Object?>{
+          'name': 'pulse_database',
+          'schemaVersion': _database.schemaVersion,
+        },
+        'exportedAt': exportedAt.toIso8601String(),
+        'recordCounts': recordCounts,
+        'data': data,
+      };
+    });
+  }
+
+  Future<DateTime?> getLastBackupAt() async {
+    final preferences = await SharedPreferences.getInstance();
+    final value = preferences.getString(_lastLocalBackupAtKey);
+    return value == null ? null : DateTime.tryParse(value);
+  }
+
+  static String _formatTimestamp(DateTime dt) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${dt.year}${two(dt.month)}${two(dt.day)}_'
+        '${two(dt.hour)}${two(dt.minute)}${two(dt.second)}';
+  }
+
+  static List<Map<String, dynamic>> _readRowList(Object? raw) {
+    if (raw == null) return const <Map<String, dynamic>>[];
+    if (raw is! List) throw const PulseBackupCorruptedException();
+    return raw
+        .map((item) {
+          if (item is! Map<String, dynamic>) {
+            throw const PulseBackupCorruptedException();
+          }
+          return item;
+        })
+        .toList(growable: false);
+  }
+
+  static int _requireInt(Map<String, dynamic> row, String key) {
+    final value = row[key];
+    if (value is int) return value;
+    throw const PulseBackupCorruptedException();
+  }
+
+  static int? _optionalInt(Map<String, dynamic> row, String key) {
+    final value = row[key];
+    if (value == null) return null;
+    if (value is int) return value;
+    throw const PulseBackupCorruptedException();
+  }
+
+  static String _requireString(Map<String, dynamic> row, String key) {
+    final value = row[key];
+    if (value is String) return value;
+    throw const PulseBackupCorruptedException();
+  }
+
+  static String? _optionalString(Map<String, dynamic> row, String key) {
+    final value = row[key];
+    if (value == null) return null;
+    if (value is String) return value;
+    throw const PulseBackupCorruptedException();
+  }
+
+  static bool? _optionalBool(Map<String, dynamic> row, String key) {
+    final value = row[key];
+    if (value == null) return null;
+    if (value is bool) return value;
+    throw const PulseBackupCorruptedException();
+  }
+
+  static DateTime _parseDateTime(Object? raw) {
+    if (raw is String) {
+      final parsed = DateTime.tryParse(raw);
+      if (parsed != null) return parsed;
+    }
+    throw const PulseBackupCorruptedException();
+  }
+}

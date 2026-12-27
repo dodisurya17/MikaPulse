@@ -3,6 +3,12 @@ import 'package:drift/drift.dart';
 import 'wallets.dart';
 
 @DataClassName('TransactionEntry')
+@TableIndex(name: 'idx_transactions_date', columns: {#transactionDate})
+@TableIndex(name: 'idx_transactions_wallet', columns: {#walletId})
+@TableIndex(
+  name: 'idx_transactions_type_category_date',
+  columns: {#type, #category, #transactionDate},
+)
 class Transactions extends Table {
   IntColumn get id => integer().autoIncrement()();
 

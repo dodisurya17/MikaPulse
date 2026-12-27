@@ -526,7 +526,7 @@ class PulseBackupService {
       return <String, Object?>{
         'format': 'pulse_database_backup',
         'backupFormatVersion': _backupFormatVersion,
-        'application': <String, Object?>{'name': 'PULSE', 'version': '1.0.1'},
+        'application': <String, Object?>{'name': 'PULSE', 'version': '1.0.2'},
         'database': <String, Object?>{
           'name': 'pulse_database',
           'schemaVersion': _database.schemaVersion,
