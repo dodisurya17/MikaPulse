@@ -63,24 +63,116 @@ class _TotalBalanceCardState extends State<TotalBalanceCard> {
   @override
   Widget build(BuildContext context) {
     final tokens = context.pulseTheme;
-    final borderRadius = BorderRadius.circular(AppTheme.radiusCard);
+    final styleId = tokens.styleId;
+    final radiusValue = switch (styleId) {
+      PulseInterfaceStyleId.cleanMinimal => 14.0,
+      PulseInterfaceStyleId.neumorphism => 24.0,
+      PulseInterfaceStyleId.glassmorphism => 24.0,
+      PulseInterfaceStyleId.neoBrutalism => 4.0,
+      PulseInterfaceStyleId.flatDesign => 7.0,
+      PulseInterfaceStyleId.bentoCards => 26.0,
+      PulseInterfaceStyleId.skeuomorphism => 16.0,
+      PulseInterfaceStyleId.retroTerminal => 2.0,
+      PulseInterfaceStyleId.cyberpunkHud => 8.0,
+      PulseInterfaceStyleId.claymorphism => 30.0,
+    };
+    final borderRadius = BorderRadius.circular(radiusValue);
+
+    final BoxBorder? frameBorder = switch (styleId) {
+      PulseInterfaceStyleId.neoBrutalism => Border.all(
+        color: tokens.brutalOutline,
+        width: 2.8,
+      ),
+      PulseInterfaceStyleId.flatDesign => Border.all(
+        color: tokens.isDark ? tokens.primary : tokens.ink,
+        width: 1.8,
+      ),
+      PulseInterfaceStyleId.retroTerminal => Border.all(
+        color: tokens.isDark ? tokens.primary : tokens.ink,
+        width: 1.5,
+      ),
+      PulseInterfaceStyleId.cyberpunkHud => Border.all(
+        color: tokens.hudNeon,
+        width: 1.6,
+      ),
+      PulseInterfaceStyleId.claymorphism => Border.all(
+        color: Colors.white.withValues(alpha: tokens.isDark ? 0.25 : 0.9),
+        width: 2.2,
+      ),
+      PulseInterfaceStyleId.glassmorphism => Border.all(
+        color: Colors.white.withValues(alpha: tokens.isDark ? 0.35 : 0.88),
+        width: 1.5,
+      ),
+      PulseInterfaceStyleId.bentoCards => Border.all(
+        color: tokens.primary.withValues(alpha: 0.45),
+        width: 1.4,
+      ),
+      PulseInterfaceStyleId.skeuomorphism => Border.all(
+        color: Color.lerp(tokens.line, tokens.accent, 0.5) ?? tokens.line,
+        width: 1.6,
+      ),
+      _ =>
+        tokens.isDark
+            ? Border.all(color: tokens.line.withValues(alpha: 0.7), width: 0.9)
+            : null,
+    };
+
+    final List<BoxShadow>? frameShadows = switch (styleId) {
+      PulseInterfaceStyleId.cleanMinimal => null,
+      PulseInterfaceStyleId.flatDesign => null,
+      PulseInterfaceStyleId.retroTerminal => null,
+      PulseInterfaceStyleId.neoBrutalism => [
+        BoxShadow(
+          color: tokens.isDark ? tokens.primary : tokens.ink,
+          offset: const Offset(5, 5),
+          blurRadius: 0,
+        ),
+      ],
+      PulseInterfaceStyleId.cyberpunkHud => [
+        BoxShadow(
+          color: tokens.primary.withValues(alpha: tokens.isDark ? 0.45 : 0.3),
+          blurRadius: 16,
+        ),
+      ],
+      PulseInterfaceStyleId.claymorphism => [
+        BoxShadow(
+          color: tokens.primary.withValues(alpha: tokens.isDark ? 0.45 : 0.28),
+          offset: const Offset(0, 12),
+          blurRadius: 22,
+          spreadRadius: -3,
+        ),
+      ],
+      PulseInterfaceStyleId.neumorphism => [
+        BoxShadow(
+          color: tokens.isDark
+              ? tokens.shadowLight.withValues(alpha: 0.42)
+              : Colors.white.withValues(alpha: 0.94),
+          offset: const Offset(-5, -5),
+          blurRadius: 12,
+        ),
+        BoxShadow(
+          color: tokens.shadowDark.withValues(alpha: tokens.isDark ? 0.8 : 0.7),
+          offset: const Offset(6, 8),
+          blurRadius: 16,
+        ),
+      ],
+      _ => [
+        BoxShadow(
+          color: tokens.shadowDark.withValues(
+            alpha: tokens.isDark ? 0.5 : 0.28,
+          ),
+          offset: const Offset(0, 8),
+          blurRadius: 18,
+        ),
+      ],
+    };
 
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
         borderRadius: borderRadius,
-        border: tokens.isDark
-            ? Border.all(color: tokens.line.withValues(alpha: 0.7), width: 0.9)
-            : null,
-        boxShadow: [
-          BoxShadow(
-            color: tokens.shadowDark.withValues(
-              alpha: tokens.isDark ? 0.5 : 0.28,
-            ),
-            offset: const Offset(0, 8),
-            blurRadius: 18,
-          ),
-        ],
+        border: frameBorder,
+        boxShadow: frameShadows,
       ),
       child: ClipRRect(
         borderRadius: borderRadius,

@@ -22,31 +22,52 @@ class DashboardHeader extends ConsumerWidget {
         );
     final now = DateTime.now();
 
+    final isFlat = tokens.styleId == PulseInterfaceStyleId.flatDesign;
+    final buttonRadius = tokens.dynamicControlRadius;
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
+        if (isFlat) ...[
+          Container(
+            width: 5,
+            height: 36,
+            decoration: BoxDecoration(
+              color: tokens.primary,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          const SizedBox(width: 10),
+        ],
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Your money', style: tokens.pageTitleStyle),
-              const SizedBox(height: 6),
+              const SizedBox(height: 5),
               Text(
                 DateFormat('EEEE, dd MMMM yyyy', 'en_US').format(now),
-                style: TextStyle(fontSize: 13, color: tokens.muted),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: isFlat ? FontWeight.w600 : FontWeight.w400,
+                  color: tokens.muted,
+                ),
               ),
             ],
           ),
         ),
         const SizedBox(width: 12),
         Container(
-          decoration: tokens.raisedDecoration(radius: 16, depth: 0.65),
+          decoration: tokens.raisedDecoration(
+            radius: buttonRadius,
+            depth: 0.65,
+          ),
           child: Material(
             type: MaterialType.transparency,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(buttonRadius),
             child: InkWell(
               onTap: onOpenNotifications,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(buttonRadius),
               child: SizedBox(
                 width: 46,
                 height: 46,

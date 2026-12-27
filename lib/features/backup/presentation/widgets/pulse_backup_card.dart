@@ -1,13 +1,19 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_theme.dart';
 import '../../../../shared/widgets/pulse_toast.dart';
 import '../../application/pulse_backup_scheduler.dart';
 import '../../application/pulse_backup_service.dart';
 
+/// Compact Cloud Backup & Automatic Daily Backup card.
+///
+/// Preserves all existing Google Drive linking, overwrite, format, and Android
+/// WorkManager scheduling behavior with a simplified UI.
 class PulseBackupCard extends ConsumerStatefulWidget {
-  const PulseBackupCard({super.key});
+  const PulseBackupCard({super.key, this.scheduler});
+
+  final PulseBackupScheduler? scheduler;
 
   @override
   ConsumerState<PulseBackupCard> createState() => _PulseBackupCardState();
@@ -23,6 +29,9 @@ class _PulseBackupCardState extends ConsumerState<PulseBackupCard> {
   DateTime? _lastBackupAt;
   TimeOfDay _backupTime = const TimeOfDay(hour: 2, minute: 0);
 
+  PulseBackupScheduler get _scheduler =>
+      widget.scheduler ?? PulseBackupScheduler.instance;
+
   @override
   void initState() {
     super.initState();
@@ -32,12 +41,11 @@ class _PulseBackupCardState extends ConsumerState<PulseBackupCard> {
   Future<void> _loadBackupStatus() async {
     try {
       final service = ref.read(pulseBackupServiceProvider);
-      final scheduler = PulseBackupScheduler.instance;
       final results = await Future.wait<Object?>([
         service.getLastAccountEmail(),
         service.getLastBackupAt(),
-        scheduler.getSettings(),
-        scheduler.getLastError(),
+        _scheduler.getSettings(),
+        _scheduler.getLastError(),
       ]);
       if (!mounted) return;
 
@@ -65,7 +73,7 @@ class _PulseBackupCardState extends ConsumerState<PulseBackupCard> {
       final result = await ref.read(pulseBackupServiceProvider).createBackup();
       if (!mounted) return;
 
-      await PulseBackupScheduler.instance.clearLastError();
+      await _scheduler.clearLastError();
       if (!mounted) return;
       setState(() {
         _lastAccountEmail = result.accountEmail;
@@ -75,8 +83,8 @@ class _PulseBackupCardState extends ConsumerState<PulseBackupCard> {
 
       PulseToast.show(
         context,
-        '${result.fileName} ${result.updatedExistingFile ? 'was updated' : 'was created'} '
-        'in My Drive / PULSE Backups. ${result.recordCount} records included.',
+        '${result.fileName} ${result.updatedExistingFile ? 'updated' : 'created'} '
+        '(${result.recordCount} records).',
         title: 'Backup complete',
       );
     } catch (error, stackTrace) {
@@ -104,9 +112,7 @@ class _PulseBackupCardState extends ConsumerState<PulseBackupCard> {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Change Google account?'),
         content: Text(
-          'PULSE will connect a different Google account. Your existing '
-          'backup in $currentEmail will remain in that account. The next '
-          'backup will be created or updated in the new account.',
+          'Existing backups remain in $currentEmail. Future backups will use the new account.',
         ),
         actions: [
           TextButton(
@@ -130,13 +136,13 @@ class _PulseBackupCardState extends ConsumerState<PulseBackupCard> {
           .changeAccount();
       if (!mounted) return;
 
-      await PulseBackupScheduler.instance.clearLastError();
+      await _scheduler.clearLastError();
       await _loadBackupStatus();
       if (!mounted) return;
 
       PulseToast.show(
         context,
-        'PULSE is now linked to $newEmail. Your previous backup remains in the old Google account.',
+        'Connected to $newEmail.',
         title: 'Google account changed',
       );
     } catch (error, stackTrace) {
@@ -164,16 +170,15 @@ class _PulseBackupCardState extends ConsumerState<PulseBackupCard> {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Backup security'),
+        title: const Text('Cloud backup'),
         content: const Text(
-          'PULSE backups are stored as unencrypted JSON. Anyone who can access '
-          'the backup file in Google Drive may be able to read its contents. '
-          'Keep your Google account secure.',
+          'Saved as PULSE_Backup.json in Google Drive / PULSE Backups. '
+          'Files are unencrypted JSON—keep your Google account secure.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Got it'),
+            child: const Text('Close'),
           ),
         ],
       ),
@@ -184,26 +189,23 @@ class _PulseBackupCardState extends ConsumerState<PulseBackupCard> {
     if (enabled && _lastAccountEmail == null) {
       PulseToast.show(
         context,
-        'Create your first backup and link a Google account before enabling automatic backup.',
+        'Connect Google Drive first.',
         isError: true,
-        title: 'Link Google account first',
+        title: 'Google account required',
       );
       return;
     }
 
     try {
-      await PulseBackupScheduler.instance.configure(
-        enabled: enabled,
-        time: _backupTime,
-      );
+      await _scheduler.configure(enabled: enabled, time: _backupTime);
       if (!mounted) return;
       setState(() => _autoBackupEnabled = enabled);
       PulseToast.show(
         context,
         enabled
-            ? 'Automatic backup is scheduled daily at ${_formatTime(_backupTime)}.'
-            : 'Automatic backup has been turned off.',
-        title: 'Backup schedule updated',
+            ? 'Daily backup set for ${_formatTime(_backupTime)}.'
+            : 'Daily backup turned off.',
+        title: 'Schedule updated',
       );
     } catch (error, stackTrace) {
       debugPrint('Updating PULSE automatic backup failed: $error');
@@ -222,12 +224,12 @@ class _PulseBackupCardState extends ConsumerState<PulseBackupCard> {
     final selectedTime = await showTimePicker(
       context: context,
       initialTime: _backupTime,
-      helpText: 'Choose daily backup time',
+      helpText: 'Daily backup time',
     );
     if (!mounted || selectedTime == null) return;
 
     try {
-      await PulseBackupScheduler.instance.configure(
+      await _scheduler.configure(
         enabled: _autoBackupEnabled,
         time: selectedTime,
       );
@@ -236,7 +238,7 @@ class _PulseBackupCardState extends ConsumerState<PulseBackupCard> {
       PulseToast.show(
         context,
         'Daily backup time set to ${_formatTime(selectedTime)}.',
-        title: 'Backup time updated',
+        title: 'Schedule updated',
       );
     } catch (error, stackTrace) {
       debugPrint('Updating PULSE backup time failed: $error');
@@ -265,22 +267,20 @@ class _PulseBackupCardState extends ConsumerState<PulseBackupCard> {
   @override
   Widget build(BuildContext context) {
     final tokens = context.pulseTheme;
-    final supportsAutomaticBackup =
-        PulseBackupScheduler.instance.supportsAutomaticBackup;
-    final accountSubtitle = _lastAccountEmail == null
-        ? 'Google Drive · Account not linked'
-        : 'Linked account: $_lastAccountEmail';
-    final automaticBackupSubtitle = !supportsAutomaticBackup
-        ? 'Automatic scheduling is available on Android only.'
-        : _lastAccountEmail == null
-        ? 'Link a Google account with your first backup.'
-        : _autoBackupEnabled
-        ? 'Runs every day around ${_formatTime(_backupTime)}.'
-        : 'Automatically back up your data once a day.';
+    final supportsAutomaticBackup = _scheduler.supportsAutomaticBackup;
+    final isConnected = _lastAccountEmail != null;
+    final isBusy = _isLoading || _isBackingUp || _isChangingAccount;
+    final canSchedule = !isBusy && isConnected && supportsAutomaticBackup;
 
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
+      decoration: tokens.raisedDecoration(
+        radius: AppTheme.radiusCard,
+        emphasize: tokens.style.usesBentoFraming && isConnected,
+        accentEdgeColor: tokens.styleId == PulseInterfaceStyleId.flatDesign
+            ? (isConnected ? tokens.income : tokens.primary)
+            : null,
+      ),
       child: Material(
         type: MaterialType.transparency,
         child: Column(
@@ -289,185 +289,231 @@ class _PulseBackupCardState extends ConsumerState<PulseBackupCard> {
             Row(
               children: [
                 Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: tokens.primarySurface,
-                    borderRadius: BorderRadius.circular(14),
+                  width: 40,
+                  height: 40,
+                  decoration: tokens.iconWellDecoration(
+                    fill: isConnected
+                        ? tokens.incomeSurface
+                        : tokens.primarySurface,
+                    accentColor: isConnected ? tokens.income : tokens.primary,
+                    radius: tokens.dynamicControlRadius,
                   ),
                   child: Icon(
-                    Icons.cloud_upload_outlined,
-                    color: tokens.primaryText,
-                    size: 21,
+                    isConnected
+                        ? Icons.cloud_done_outlined
+                        : Icons.cloud_off_outlined,
+                    color: tokens.iconWellForeground(
+                      isConnected ? tokens.income : tokens.primaryText,
+                    ),
+                    size: 20,
                   ),
                 ),
-                const SizedBox(width: 13),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'PULSE Cloud Backup',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                          color: tokens.ink,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        accountSubtitle,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 10, color: tokens.muted),
-                      ),
-                      if (_lastAccountEmail != null) ...[
-                        const SizedBox(height: 2),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: TextButton.icon(
-                            onPressed:
-                                _isLoading || _isBackingUp || _isChangingAccount
-                                ? null
-                                : _changeAccount,
-                            style: TextButton.styleFrom(
-                              minimumSize: const Size(0, 28),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              'Cloud Backup',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: tokens.ink,
                               ),
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              visualDensity: VisualDensity.compact,
-                            ),
-                            icon: _isChangingAccount
-                                ? const SizedBox(
-                                    width: 13,
-                                    height: 13,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 1.8,
-                                    ),
-                                  )
-                                : const Icon(
-                                    Icons.swap_horiz_rounded,
-                                    size: 15,
-                                  ),
-                            label: Text(
-                              _isChangingAccount
-                                  ? 'Changing account...'
-                                  : 'Change account',
-                              style: const TextStyle(fontSize: 10),
                             ),
                           ),
+                          const SizedBox(width: 8),
+                          _ConnectionBadge(
+                            connected: isConnected,
+                            tokens: tokens,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      if (isConnected)
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                _lastAccountEmail!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: tokens.muted,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            GestureDetector(
+                              onTap: isBusy ? null : _changeAccount,
+                              child: Text(
+                                _isChangingAccount ? 'Changing...' : 'Change',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: isBusy
+                                      ? tokens.muted
+                                      : tokens.primaryText,
+                                ),
+                              ),
+                            ),
+                          ],
+                        )
+                      else
+                        Text(
+                          'Not connected',
+                          style: TextStyle(fontSize: 11, color: tokens.muted),
                         ),
-                      ],
                     ],
                   ),
                 ),
                 IconButton(
                   onPressed: _showBackupSecurityInfo,
-                  tooltip: 'Backup security information',
+                  tooltip: 'Cloud backup info',
                   visualDensity: VisualDensity.compact,
                   icon: Icon(
                     Icons.info_outline_rounded,
                     color: tokens.muted,
-                    size: 19,
+                    size: 18,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 14),
-            if (_isLoading)
-              const LinearProgressIndicator(minHeight: 2)
-            else if (_lastBackupAt == null)
+            if (_isLoading) ...[
+              const SizedBox(height: 12),
+              const LinearProgressIndicator(minHeight: 2),
+            ] else if (isConnected) ...[
+              const SizedBox(height: 10),
               Text(
-                'No backup has been created from this device yet.',
-                style: TextStyle(fontSize: 11, color: tokens.muted),
-              )
-            else
-              Text(
-                'Last backup: ${_formatDateTime(_lastBackupAt!)}',
+                _lastBackupAt == null
+                    ? 'No backup yet'
+                    : 'Last backup · ${_formatDateTime(_lastBackupAt!)}',
                 style: TextStyle(fontSize: 11, color: tokens.muted),
               ),
+            ],
             const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
-                onPressed: _isBackingUp || _isChangingAccount || _isLoading
-                    ? null
-                    : _createBackup,
+                key: const ValueKey('cloud-backup-primary-action'),
+                onPressed: isBusy ? null : _createBackup,
                 icon: _isBackingUp
                     ? const SizedBox(
-                        width: 17,
-                        height: 17,
+                        width: 16,
+                        height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.cloud_upload_outlined, size: 18),
+                    : Icon(
+                        isConnected
+                            ? Icons.cloud_upload_outlined
+                            : Icons.add_to_drive_rounded,
+                        size: 18,
+                      ),
                 label: Text(
-                  _isBackingUp ? 'Creating backup...' : 'Back Up Now',
+                  _isBackingUp
+                      ? 'Backing up...'
+                      : isConnected
+                      ? 'Back up now'
+                      : 'Connect Google Drive',
                 ),
               ),
             ),
             const SizedBox(height: 14),
-            const Divider(height: 1),
-            const SizedBox(height: 8),
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              title: Text(
-                'Automatic daily backup',
-                style: TextStyle(
-                  color: tokens.ink,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
+            Divider(height: 1, color: tokens.line),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Icon(
+                  Icons.schedule_rounded,
+                  size: 18,
+                  color: canSchedule ? tokens.primaryText : tokens.muted,
                 ),
-              ),
-              subtitle: Text(
-                automaticBackupSubtitle,
-                style: TextStyle(
-                  color: tokens.muted,
-                  fontSize: 10,
-                  height: 1.35,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Daily backup',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: tokens.ink,
+                    ),
+                  ),
                 ),
-              ),
-              value: _autoBackupEnabled,
-              onChanged:
-                  _isLoading ||
-                      _isBackingUp ||
-                      _isChangingAccount ||
-                      _lastAccountEmail == null ||
-                      !supportsAutomaticBackup
-                  ? null
-                  : _setAutomaticBackup,
-            ),
-            Padding(
-              padding: const EdgeInsets.only(top: 2, bottom: 8),
-              child: OutlinedButton.icon(
-                onPressed:
-                    _isLoading ||
-                        _isBackingUp ||
-                        _isChangingAccount ||
-                        _lastAccountEmail == null ||
-                        !supportsAutomaticBackup
-                    ? null
-                    : _selectBackupTime,
-                icon: const Icon(Icons.schedule_rounded, size: 17),
-                label: Text('Daily backup time · ${_formatTime(_backupTime)}'),
-              ),
+                if (_autoBackupEnabled && supportsAutomaticBackup) ...[
+                  InkWell(
+                    key: const ValueKey('daily-backup-time-chip'),
+                    onTap: canSchedule ? _selectBackupTime : null,
+                    borderRadius: BorderRadius.circular(8),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: tokens.primarySurface,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        _formatTime(_backupTime),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: tokens.primaryText,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                Switch.adaptive(
+                  key: const ValueKey('daily-backup-switch'),
+                  value: _autoBackupEnabled,
+                  onChanged: canSchedule ? _setAutomaticBackup : null,
+                ),
+              ],
             ),
             if (_lastAutoBackupError != null) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Text(
-                'Last automatic backup issue: $_lastAutoBackupError',
-                maxLines: 3,
+                _lastAutoBackupError!,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 10,
-                  color: tokens.error,
-                  height: 1.4,
-                ),
+                style: TextStyle(fontSize: 11, color: tokens.error),
               ),
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ConnectionBadge extends StatelessWidget {
+  const _ConnectionBadge({required this.connected, required this.tokens});
+
+  final bool connected;
+  final PulseThemeTokens tokens;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = connected ? tokens.incomeSurface : tokens.neutralSurface;
+    final fg = connected ? tokens.income : tokens.neutral;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Text(
+        connected ? 'Connected' : 'Offline',
+        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: fg),
       ),
     );
   }

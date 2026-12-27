@@ -35,10 +35,27 @@ class DashboardMonthSelector extends ConsumerWidget {
     }
 
     final tokens = context.pulseTheme;
+    final styleId = tokens.styleId;
+
+    final BoxDecoration containerDecoration = switch (styleId) {
+      PulseInterfaceStyleId.cleanMinimal => BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: tokens.line.withValues(alpha: 0.8)),
+        ),
+      ),
+      PulseInterfaceStyleId.neumorphism => tokens.insetDecoration(
+        radius: 18,
+        color: tokens.surfaceInset,
+      ),
+      _ => tokens.raisedDecoration(radius: 18),
+    };
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-      decoration: tokens.raisedDecoration(radius: 18),
+      padding: EdgeInsets.symmetric(
+        horizontal: styleId == PulseInterfaceStyleId.cleanMinimal ? 0 : 8,
+        vertical: styleId == PulseInterfaceStyleId.cleanMinimal ? 2 : 4,
+      ),
+      decoration: containerDecoration,
       child: Row(
         children: [
           IconButton(

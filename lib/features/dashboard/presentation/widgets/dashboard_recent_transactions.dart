@@ -50,14 +50,15 @@ class DashboardRecentTransactions extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Recent Transactions',
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w500,
-                color: tokens.ink,
+            Expanded(
+              child: Text(
+                'Recent Transactions',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: tokens.sectionTitleStyle,
               ),
             ),
+            const SizedBox(width: 8),
             TextButton(
               onPressed: onSeeAll,
               style: TextButton.styleFrom(

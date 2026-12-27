@@ -6,9 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_theme.dart';
 import '../../../../app/theme/pulse_theme_provider.dart';
-import '../../../../core/notifications/mika_reminder_notification_service.dart';
 import '../../../backup/presentation/widgets/pulse_backup_card.dart';
 import '../../../backup/presentation/widgets/pulse_local_backup_card.dart';
+import '../../../notifications/presentation/widgets/pulse_notification_settings_card.dart';
+import '../../../../shared/widgets/pulse_style_backdrop.dart';
 import '../../../../shared/widgets/pulse_toast.dart';
 import '../../data/profile_provider.dart';
 import '../../data/profile_media_provider.dart';
@@ -377,98 +378,100 @@ class ProfilePage extends ConsumerWidget {
     final profileAsync = ref.watch(appProfileProvider);
     final profileMedia = ref.watch(profileMediaProvider);
     final activeThemeId = ref.watch(pulseThemeIdProvider);
+    final activeStyleId = ref.watch(pulseInterfaceStyleIdProvider);
     final activeThemeName = PulseThemeCatalog.byId(activeThemeId).name;
+    final activeStyleName = PulseInterfaceStyleCatalog.byId(activeStyleId).name;
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: tokens.background,
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 22, 20, 100),
-          children: [
-            Text('Profile', style: tokens.pageTitleStyle),
-            const SizedBox(height: 5),
-            Text(
-              'Manage your profile and money settings.',
-              style: TextStyle(fontSize: 12, color: tokens.muted),
-            ),
-            const SizedBox(height: 24),
-            profileAsync.when(
-              loading: () => const _ProfileCard(name: 'Loading profile...'),
-              error: (error, stackTrace) =>
-                  const _ProfileCard(name: 'Profile unavailable'),
-              data: (profile) {
-                final name = profile?.displayName.trim() ?? '';
-                return _ProfileCard(
-                  name: name.isEmpty ? 'Set your display name' : name,
-                  initial: name.isEmpty
-                      ? 'P'
-                      : name.substring(0, 1).toUpperCase(),
-                  avatarPath: profileMedia.avatarPath,
-                  onEdit: () => _openProfileEditor(context, ref, name),
-                );
-              },
-            ),
-            const SizedBox(height: 24),
-            const _SectionLabel('Personalization'),
-            const SizedBox(height: 12),
-            _ProfileMenuItem(
-              icon: Icons.palette_outlined,
-              title: 'Appearance',
-              subtitle: activeThemeName,
-              onTap: () => _openAppearancePage(context),
-            ),
-            const SizedBox(height: 12),
-            _TotalBalanceBackgroundCard(
-              imagePath: profileMedia.balanceBackgroundPath,
-              onChange: () => _changeBalanceBackground(context, ref),
-              onReset: profileMedia.balanceBackgroundPath == null
-                  ? null
-                  : () => _resetBalanceBackground(context, ref),
-            ),
-            const SizedBox(height: 12),
-            _TotalBalanceLayoutCard(
-              alignment: profileMedia.balanceAlignment,
-              onChanged: (alignment) => unawaited(
-                _changeBalanceContentAlignment(context, ref, alignment),
+      body: PulseStyleBackdrop(
+        child: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 100),
+            children: [
+              Text('Profile', style: tokens.pageTitleStyle),
+              const SizedBox(height: 5),
+              Text(
+                'Manage your profile and money settings.',
+                style: TextStyle(fontSize: 12, color: tokens.muted),
               ),
-            ),
-            const SizedBox(height: 28),
-            const _SectionLabel('Financial management'),
-            const SizedBox(height: 12),
-            _ProfileMenuItem(
-              icon: Icons.account_balance_wallet_outlined,
-              title: 'My Wallets',
-              subtitle: 'Manage cash, bank accounts, and e-wallets.',
-              onTap: onOpenWallets,
-            ),
-            const SizedBox(height: 24),
-            const _SectionLabel('Data & backup'),
-            const SizedBox(height: 12),
-            const PulseBackupCard(),
-            const SizedBox(height: 12),
-            const PulseLocalBackupCard(),
-            const SizedBox(height: 24),
-            const _SectionLabel('Preferences'),
-            const SizedBox(height: 12),
-            const _ProfileInfoItem(
-              icon: Icons.currency_exchange_rounded,
-              title: 'Currency',
-              subtitle: 'Indonesian Rupiah (IDR)',
-            ),
-            const SizedBox(height: 10),
-            const _MikaCornerNotificationCard(),
-            const SizedBox(height: 10),
-            const _MikaReminderCard(),
-            const SizedBox(height: 24),
-            const _SectionLabel('About'),
-            const SizedBox(height: 12),
-            const _ProfileInfoItem(
-              icon: Icons.account_balance_outlined,
-              title: 'PULSE',
-              subtitle: 'Personal finance workspace | Version 1.0.2',
-            ),
-          ],
+              const SizedBox(height: 24),
+              profileAsync.when(
+                loading: () => const _ProfileCard(name: 'Loading profile...'),
+                error: (error, stackTrace) =>
+                    const _ProfileCard(name: 'Profile unavailable'),
+                data: (profile) {
+                  final name = profile?.displayName.trim() ?? '';
+                  return _ProfileCard(
+                    name: name.isEmpty ? 'Set your display name' : name,
+                    initial: name.isEmpty
+                        ? 'P'
+                        : name.substring(0, 1).toUpperCase(),
+                    avatarPath: profileMedia.avatarPath,
+                    onEdit: () => _openProfileEditor(context, ref, name),
+                  );
+                },
+              ),
+              const SizedBox(height: 24),
+              const _SectionLabel('Personalization'),
+              const SizedBox(height: 12),
+              _ProfileMenuItem(
+                icon: Icons.palette_outlined,
+                title: 'Appearance',
+                subtitle: '$activeThemeName · $activeStyleName',
+                onTap: () => _openAppearancePage(context),
+              ),
+              const SizedBox(height: 12),
+              _TotalBalanceBackgroundCard(
+                imagePath: profileMedia.balanceBackgroundPath,
+                onChange: () => _changeBalanceBackground(context, ref),
+                onReset: profileMedia.balanceBackgroundPath == null
+                    ? null
+                    : () => _resetBalanceBackground(context, ref),
+              ),
+              const SizedBox(height: 12),
+              _TotalBalanceLayoutCard(
+                alignment: profileMedia.balanceAlignment,
+                onChanged: (alignment) => unawaited(
+                  _changeBalanceContentAlignment(context, ref, alignment),
+                ),
+              ),
+              const SizedBox(height: 28),
+              const _SectionLabel('Financial management'),
+              const SizedBox(height: 12),
+              _ProfileMenuItem(
+                icon: Icons.account_balance_wallet_outlined,
+                title: 'My Wallets',
+                subtitle: 'Manage cash, bank accounts, and e-wallets.',
+                onTap: onOpenWallets,
+              ),
+              const SizedBox(height: 24),
+              const _SectionLabel('Data & backup'),
+              const SizedBox(height: 12),
+              const PulseBackupCard(),
+              const SizedBox(height: 12),
+              const PulseLocalBackupCard(),
+              const SizedBox(height: 24),
+              const _SectionLabel('Preferences'),
+              const SizedBox(height: 12),
+              const _ProfileInfoItem(
+                icon: Icons.currency_exchange_rounded,
+                title: 'Currency',
+                subtitle: 'Indonesian Rupiah (IDR)',
+              ),
+              const SizedBox(height: 10),
+              const PulseNotificationSettingsCard(),
+              const SizedBox(height: 24),
+              const _SectionLabel('About'),
+              const SizedBox(height: 12),
+              const _ProfileInfoItem(
+                icon: Icons.account_balance_outlined,
+                title: 'PULSE',
+                subtitle: 'Personal finance workspace | Version 1.0.2',
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -796,12 +799,37 @@ class _SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
+    final style = tokens.style;
+    final displayText = style.sectionTitleUppercase
+        ? label.toUpperCase()
+        : label;
+
+    if (tokens.styleId == PulseInterfaceStyleId.flatDesign) {
+      return Row(
+        children: [
+          Container(width: 4, height: 14, color: tokens.primary),
+          const SizedBox(width: 8),
+          Text(
+            displayText,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              letterSpacing: style.sectionTitleLetterSpacing,
+              color: tokens.ink,
+            ),
+          ),
+        ],
+      );
+    }
+
     return Text(
-      label,
+      displayText,
       style: TextStyle(
-        fontSize: 10,
-        fontWeight: FontWeight.w500,
-        color: context.pulseTheme.muted,
+        fontSize: style.sectionTitleUppercase ? 10 : 12,
+        fontWeight: FontWeight.w600,
+        letterSpacing: style.sectionTitleLetterSpacing,
+        color: tokens.muted,
       ),
     );
   }
@@ -887,11 +915,16 @@ class _ProfileItemContent extends StatelessWidget {
           Container(
             width: 44,
             height: 44,
-            decoration: BoxDecoration(
-              color: tokens.primarySurface,
-              borderRadius: BorderRadius.circular(14),
+            decoration: tokens.iconWellDecoration(
+              fill: tokens.primarySurface,
+              accentColor: tokens.primary,
+              radius: 14,
             ),
-            child: Icon(icon, color: tokens.primaryText, size: 21),
+            child: Icon(
+              icon,
+              color: tokens.iconWellForeground(tokens.primaryText),
+              size: 21,
+            ),
           ),
           const SizedBox(width: 13),
           Expanded(
@@ -915,422 +948,6 @@ class _ProfileItemContent extends StatelessWidget {
             ),
           ),
           if (trailing != null) ...[const SizedBox(width: 8), trailing!],
-        ],
-      ),
-    );
-  }
-}
-
-class _MikaReminderCard extends StatefulWidget {
-  const _MikaReminderCard();
-
-  @override
-  State<_MikaReminderCard> createState() => _MikaReminderCardState();
-}
-
-class _MikaReminderCardState extends State<_MikaReminderCard>
-    with WidgetsBindingObserver {
-  final MikaReminderNotificationService _service =
-      MikaReminderNotificationService.instance;
-
-  bool _isLoading = true;
-  bool _isSaving = false;
-  bool _isSupported = true;
-  bool _isReady = false;
-  bool _isEnabled = false;
-  bool _notificationsAllowed = false;
-  bool _permissionDenied = false;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    _loadStatus();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      _loadStatus();
-    }
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  Future<void> _loadStatus() async {
-    try {
-      final status = await _service.loadStatus();
-      if (!mounted) return;
-      setState(() {
-        _isSupported = status.isSupported;
-        _isReady = status.isReady;
-        _isEnabled = status.isEnabled;
-        _notificationsAllowed = status.notificationsAllowed;
-        if (status.notificationsAllowed) {
-          _permissionDenied = false;
-        } else if (status.isEnabled) {
-          _permissionDenied = true;
-        }
-        _isLoading = false;
-      });
-    } catch (error, stackTrace) {
-      debugPrint('Loading Mika reminder status failed: $error');
-      debugPrintStack(stackTrace: stackTrace);
-      if (!mounted) return;
-      setState(() {
-        _isReady = false;
-        _isLoading = false;
-      });
-    }
-  }
-
-  Future<void> _handleToggle(bool enabled) async {
-    setState(() => _isSaving = true);
-
-    try {
-      if (enabled) {
-        final success = await _service.enableReminders();
-        if (!success) {
-          _permissionDenied = true;
-          if (mounted) {
-            PulseToast.show(
-              context,
-              'Allow notifications in Android settings to receive Mika reminders.',
-              isError: true,
-              title: 'Notifikasi dinonaktifkan',
-            );
-          }
-        } else {
-          _permissionDenied = false;
-        }
-      } else {
-        await _service.disableReminders();
-        _permissionDenied = false;
-      }
-    } catch (error) {
-      _permissionDenied = enabled;
-      if (mounted) {
-        PulseToast.show(
-          context,
-          error.toString().replaceFirst('Exception: ', ''),
-          isError: true,
-          title: 'Reminder setting could not be updated',
-        );
-      }
-    }
-
-    await _loadStatus();
-    if (mounted) setState(() => _isSaving = false);
-  }
-
-  Future<void> _openNotificationSettings() async {
-    await _service.openNotificationSettings();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final switchEnabled = !_isLoading && !_isSaving && _isSupported && _isReady;
-    final showSettingsButton =
-        _isSupported &&
-        (_permissionDenied || (_isEnabled && !_notificationsAllowed));
-
-    final description = !_isSupported
-        ? 'Finance reminders are available on Android devices.'
-        : !_isReady
-        ? 'Layanan notifikasi tidak tersedia. Mulai ulang PULSE lalu coba lagi.'
-        : _isEnabled && !_notificationsAllowed
-        ? 'Reminders are enabled, but Android is blocking notifications.'
-        : _isEnabled
-        ? 'Mika will gently remind you to record your finances.'
-        : 'Turn this on for gentle finance reminders from Mika.';
-
-    final tokens = context.pulseTheme;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: tokens.primarySurface,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(
-                  Icons.notifications_active_outlined,
-                  color: tokens.primaryText,
-                  size: 21,
-                ),
-              ),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Finance reminders',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: tokens.ink,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Daily finance reminders',
-                      style: TextStyle(fontSize: 10, color: tokens.muted),
-                    ),
-                  ],
-                ),
-              ),
-              if (_isLoading || _isSaving)
-                const SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              else
-                Switch.adaptive(
-                  value: _isEnabled,
-                  onChanged: switchEnabled ? _handleToggle : null,
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            description,
-            style: TextStyle(fontSize: 11, color: tokens.muted),
-          ),
-          if (_isSupported && _isReady) ...[
-            const SizedBox(height: 5),
-            Text(
-              '07:00 | 15:00 | 23:00 | Local device time',
-              style: TextStyle(
-                fontSize: 10,
-                color: tokens.primaryText,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-          if (showSettingsButton) ...[
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: _openNotificationSettings,
-                icon: const Icon(Icons.settings_outlined, size: 16),
-                label: const Text('Buka pengaturan notifikasi'),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _MikaCornerNotificationCard extends StatefulWidget {
-  const _MikaCornerNotificationCard();
-
-  @override
-  State<_MikaCornerNotificationCard> createState() =>
-      _MikaCornerNotificationCardState();
-}
-
-class _MikaCornerNotificationCardState
-    extends State<_MikaCornerNotificationCard>
-    with WidgetsBindingObserver {
-  final MikaReminderNotificationService _service =
-      MikaReminderNotificationService.instance;
-
-  bool _isLoading = true;
-  bool _isSaving = false;
-  bool _isSupported = true;
-  bool _isReady = false;
-  bool _isEnabled = true;
-  bool _notificationsAllowed = false;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    _loadStatus();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _loadStatus();
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  Future<void> _loadStatus() async {
-    try {
-      final status = await _service.loadCornerStatus();
-      if (!mounted) return;
-      setState(() {
-        _isSupported = status.isSupported;
-        _isReady = status.isReady;
-        _isEnabled = status.isEnabled;
-        _notificationsAllowed = status.notificationsAllowed;
-        _isLoading = false;
-      });
-    } catch (error, stackTrace) {
-      debugPrint('Loading Mika Corner notification status failed: $error');
-      debugPrintStack(stackTrace: stackTrace);
-      if (!mounted) return;
-      setState(() {
-        _isReady = false;
-        _isLoading = false;
-      });
-    }
-  }
-
-  Future<void> _handleToggle(bool enabled) async {
-    setState(() => _isSaving = true);
-    try {
-      if (enabled) {
-        final success = await _service.enableCornerNotifications();
-        if (!success && mounted) {
-          PulseToast.show(
-            context,
-            'Izinkan notifikasi di pengaturan Android untuk menerima pesan kecil dari Mika.',
-            isError: true,
-            title: 'Notifikasi dinonaktifkan',
-          );
-        }
-      } else {
-        await _service.disableCornerNotifications();
-      }
-    } catch (error, stackTrace) {
-      debugPrint('Updating Mika Corner notifications failed: $error');
-      debugPrintStack(stackTrace: stackTrace);
-      if (mounted) {
-        PulseToast.show(
-          context,
-          error.toString().replaceFirst('Exception: ', ''),
-          isError: true,
-          title: 'Pengaturan notifikasi gagal diperbarui',
-        );
-      }
-    }
-
-    await _loadStatus();
-    if (mounted) setState(() => _isSaving = false);
-  }
-
-  Future<void> _openNotificationSettings() async {
-    await _service.openNotificationSettings();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final canToggle = !_isLoading && !_isSaving && _isSupported && _isReady;
-    final showSettingsButton =
-        _isSupported && _isEnabled && !_notificationsAllowed;
-
-    final subtitle = !_isSupported
-        ? 'Tersedia di perangkat Android.'
-        : !_isReady
-        ? 'Layanan notifikasi tidak tersedia. Mulai ulang PULSE lalu coba lagi.'
-        : _isEnabled && !_notificationsAllowed
-        ? 'Aktif di PULSE, tetapi diblokir oleh pengaturan Android.'
-        : _isEnabled
-        ? 'Mika mengirim 3-4 pesan kecil sepanjang hari.'
-        : 'Aktifkan beberapa pesan kecil dari Mika setiap hari.';
-
-    final tokens = context.pulseTheme;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: tokens.primarySurface,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(
-                  Icons.auto_awesome_rounded,
-                  color: tokens.primaryText,
-                  size: 21,
-                ),
-              ),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      "Notifikasi Mika's Corner",
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: tokens.ink,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Pesan kecil dari Mika',
-                      style: TextStyle(fontSize: 10, color: tokens.muted),
-                    ),
-                  ],
-                ),
-              ),
-              if (_isLoading || _isSaving)
-                const SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              else
-                Switch.adaptive(
-                  value: _isEnabled,
-                  onChanged: canToggle ? _handleToggle : null,
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(subtitle, style: TextStyle(fontSize: 11, color: tokens.muted)),
-          if (_isSupported && _isReady) ...[
-            const SizedBox(height: 5),
-            Text(
-              'Waktu acak: 08.00-21.00 | Jeda minimal 2,5 jam',
-              style: TextStyle(
-                fontSize: 10,
-                color: tokens.primaryText,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-          if (showSettingsButton) ...[
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: _openNotificationSettings,
-                icon: const Icon(Icons.settings_outlined, size: 16),
-                label: const Text('Buka pengaturan notifikasi'),
-              ),
-            ),
-          ],
         ],
       ),
     );

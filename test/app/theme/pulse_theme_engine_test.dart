@@ -24,11 +24,18 @@ class _CountingThemeRepository extends PulseThemeRepository {
   _CountingThemeRepository();
 
   int saveCount = 0;
+  int styleSaveCount = 0;
 
   @override
   Future<void> saveThemeId(PulseThemeId themeId) async {
     saveCount++;
     await super.saveThemeId(themeId);
+  }
+
+  @override
+  Future<void> saveInterfaceStyleId(PulseInterfaceStyleId styleId) async {
+    styleSaveCount++;
+    await super.saveInterfaceStyleId(styleId);
   }
 }
 
@@ -76,7 +83,7 @@ void main() {
     });
 
     test(
-      'matches exact specified primary, background, surface, and accent hex values',
+      'matches exact specified primary, background, surface, accent, text, secondary text, and border hex values',
       () {
         final expected =
             <
@@ -87,6 +94,9 @@ void main() {
                 Color background,
                 Color surface,
                 Color accent,
+                Color ink,
+                Color muted,
+                Color line,
               })
             >{
               PulseThemeId.oceanMist: (
@@ -95,6 +105,9 @@ void main() {
                 background: const Color(0xFFF2F7FD),
                 surface: const Color(0xFFFFFFFF),
                 accent: const Color(0xFFB8D5F5),
+                ink: const Color(0xFF1D2939),
+                muted: const Color(0xFF667085),
+                line: const Color(0xFFDCE7F3),
               ),
               PulseThemeId.midnight: (
                 name: 'Midnight',
@@ -102,6 +115,9 @@ void main() {
                 background: const Color(0xFF101827),
                 surface: const Color(0xFF1B2638),
                 accent: const Color(0xFFD8B66A),
+                ink: const Color(0xFFF4F6FA),
+                muted: const Color(0xFFA8B2C2),
+                line: const Color(0xFF344256),
               ),
               PulseThemeId.sageGarden: (
                 name: 'Sage Garden',
@@ -109,6 +125,9 @@ void main() {
                 background: const Color(0xFFF2F6F0),
                 surface: const Color(0xFFFFFFFF),
                 accent: const Color(0xFFB7CCAD),
+                ink: const Color(0xFF23332A),
+                muted: const Color(0xFF66776C),
+                line: const Color(0xFFDCE6DA),
               ),
               PulseThemeId.warmSand: (
                 name: 'Warm Sand',
@@ -116,6 +135,9 @@ void main() {
                 background: const Color(0xFFF8F3EC),
                 surface: const Color(0xFFFFFCF7),
                 accent: const Color(0xFFD9BFA3),
+                ink: const Color(0xFF352B23),
+                muted: const Color(0xFF76685C),
+                line: const Color(0xFFE8DDD0),
               ),
               PulseThemeId.lavenderDream: (
                 name: 'Lavender Dream',
@@ -123,6 +145,9 @@ void main() {
                 background: const Color(0xFFF6F3FC),
                 surface: const Color(0xFFFFFFFF),
                 accent: const Color(0xFFD1C5F2),
+                ink: const Color(0xFF302B40),
+                muted: const Color(0xFF716A85),
+                line: const Color(0xFFE7E0F4),
               ),
               PulseThemeId.emeraldVault: (
                 name: 'Emerald Vault',
@@ -130,6 +155,9 @@ void main() {
                 background: const Color(0xFFEFF5F1),
                 surface: const Color(0xFFFFFFFF),
                 accent: const Color(0xFFC5A96B),
+                ink: const Color(0xFF20382F),
+                muted: const Color(0xFF65796E),
+                line: const Color(0xFFDBE8DF),
               ),
             };
 
@@ -140,6 +168,9 @@ void main() {
           expect(spec.background, entry.value.background);
           expect(spec.surface, entry.value.surface);
           expect(spec.accent, entry.value.accent);
+          expect(spec.ink, entry.value.ink);
+          expect(spec.muted, entry.value.muted);
+          expect(spec.line, entry.value.line);
         }
       },
     );
@@ -301,6 +332,169 @@ void main() {
 
         final persisted = await countingRepo.loadThemeId();
         expect(persisted, PulseThemeId.midnight);
+      },
+    );
+  });
+
+  group('PulseInterfaceStyleCatalog & Independent Persistence', () {
+    test(
+      'registers exactly ten unique Interface Styles with Clean Minimal default and no Material 3',
+      () {
+        expect(PulseInterfaceStyleCatalog.all, hasLength(10));
+        expect(PulseInterfaceStyleId.values, hasLength(10));
+        expect(
+          PulseInterfaceStyleCatalog.defaultStyleId,
+          PulseInterfaceStyleId.cleanMinimal,
+        );
+
+        final keys = PulseInterfaceStyleCatalog.all
+            .map((style) => style.id.storageKey)
+            .toSet();
+        final names = PulseInterfaceStyleCatalog.all
+            .map((style) => style.name)
+            .toSet();
+        expect(keys, hasLength(10));
+        expect(names, hasLength(10));
+        expect(names, isNot(contains('Material 3')));
+        expect(
+          names,
+          containsAll(<String>[
+            'Clean Minimal',
+            'Neumorphism',
+            'Glassmorphism',
+            'Neo-Brutalism',
+            'Flat Design',
+            'Bento Cards',
+            'Skeuomorphism',
+            'Retro Terminal',
+            'Cyberpunk HUD',
+            'Claymorphism',
+          ]),
+        );
+      },
+    );
+
+    test(
+      'persists Interface Style independently from Color Theme and falls back safely',
+      () async {
+        final repo = PulseThemeRepository();
+        expect(
+          await repo.loadInterfaceStyleId(),
+          PulseInterfaceStyleId.cleanMinimal,
+        );
+
+        await repo.saveThemeId(PulseThemeId.midnight);
+        await repo.saveInterfaceStyleId(PulseInterfaceStyleId.glassmorphism);
+
+        // Simulate restart with a fresh repository instance.
+        final restartedRepo = PulseThemeRepository();
+        expect(await restartedRepo.loadThemeId(), PulseThemeId.midnight);
+        expect(
+          await restartedRepo.loadInterfaceStyleId(),
+          PulseInterfaceStyleId.glassmorphism,
+        );
+
+        // Updating Interface Style must not disturb saved Color Theme.
+        await restartedRepo.saveInterfaceStyleId(
+          PulseInterfaceStyleId.cyberpunkHud,
+        );
+        expect(await restartedRepo.loadThemeId(), PulseThemeId.midnight);
+        expect(
+          await restartedRepo.loadInterfaceStyleId(),
+          PulseInterfaceStyleId.cyberpunkHud,
+        );
+
+        // Legacy removed 'material_3' or unknown style IDs fall back safely to Clean Minimal.
+        for (final legacyKey in const ['material_3', 'invalid_style_xyz']) {
+          await SharedPreferencesAsync().setString(
+            PulseThemeRepository.interfaceStylePreferenceKey,
+            legacyKey,
+          );
+          expect(
+            await restartedRepo.loadInterfaceStyleId(),
+            PulseInterfaceStyleId.cleanMinimal,
+          );
+        }
+      },
+    );
+
+    test(
+      'composes and caches all 60 Color Theme x Interface Style combinations cleanly',
+      () {
+        var combinationCount = 0;
+        for (final colorSpec in PulseThemeCatalog.all) {
+          for (final styleSpec in PulseInterfaceStyleCatalog.all) {
+            combinationCount++;
+            final themeA = AppTheme.themeDataFor(
+              colorSpec.id,
+              styleId: styleSpec.id,
+            );
+            final themeB = AppTheme.themeDataFor(
+              colorSpec.id,
+              styleId: styleSpec.id,
+            );
+
+            expect(identical(themeA, themeB), isTrue);
+            expect(themeA.brightness, colorSpec.brightness);
+            expect(themeA.scaffoldBackgroundColor, colorSpec.background);
+
+            final tokens = themeA.extension<PulseThemeTokens>();
+            expect(tokens, isNotNull);
+            expect(tokens!.id, colorSpec.id);
+            expect(tokens.styleId, styleSpec.id);
+            // Financial semantics remain unchanged by Interface Style.
+            expect(tokens.income, colorSpec.income);
+            expect(tokens.expense, colorSpec.expense);
+            expect(tokens.warning, colorSpec.warning);
+            expect(tokens.error, colorSpec.error);
+            expect(tokens.info, colorSpec.info);
+            expect(tokens.neutral, colorSpec.neutral);
+          }
+        }
+        expect(combinationCount, 60);
+      },
+    );
+
+    test(
+      'PulseInterfaceStyleController updates synchronously and skips redundant writes',
+      () async {
+        final countingRepo = _CountingThemeRepository();
+        final container = ProviderContainer(
+          overrides: [
+            initialPulseThemeIdProvider.overrideWithValue(
+              PulseThemeId.sageGarden,
+            ),
+            initialPulseInterfaceStyleIdProvider.overrideWithValue(
+              PulseInterfaceStyleId.cleanMinimal,
+            ),
+            pulseThemeRepositoryProvider.overrideWithValue(countingRepo),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        container
+            .read(pulseInterfaceStyleIdProvider.notifier)
+            .selectStyle(PulseInterfaceStyleId.cleanMinimal);
+        expect(countingRepo.styleSaveCount, 0);
+
+        container
+            .read(pulseInterfaceStyleIdProvider.notifier)
+            .selectStyle(PulseInterfaceStyleId.flatDesign);
+
+        expect(
+          container.read(pulseInterfaceStyleIdProvider),
+          PulseInterfaceStyleId.flatDesign,
+        );
+        expect(container.read(pulseThemeIdProvider), PulseThemeId.sageGarden);
+
+        final tokens = container
+            .read(pulseThemeDataProvider)
+            .extension<PulseThemeTokens>();
+        expect(tokens?.id, PulseThemeId.sageGarden);
+        expect(tokens?.styleId, PulseInterfaceStyleId.flatDesign);
+
+        await Future<void>.delayed(Duration.zero);
+        expect(countingRepo.styleSaveCount, 1);
       },
     );
   });

@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'dart:async';
 
 import '../../../../app/theme/app_theme.dart';
+import '../../../../shared/widgets/pulse_style_backdrop.dart';
 import '../../../../shared/widgets/pulse_toast.dart';
 import '../../../../core/database/app_database.dart';
 import '../../data/transaction_provider.dart';
@@ -246,49 +247,51 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
     return Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: tokens.background,
-      body: SafeArea(
-        child: transactionsAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, stackTrace) {
-            debugPrint('Activity error: $error');
+      body: PulseStyleBackdrop(
+        child: SafeArea(
+          child: transactionsAsync.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (error, stackTrace) {
+              debugPrint('Activity error: $error');
 
-            return const Center(child: Text('Unable to load transactions.'));
-          },
-          data: (allTransactions) {
-            return walletsAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, stackTrace) {
-                debugPrint('Wallet loading error: $error');
+              return const Center(child: Text('Unable to load transactions.'));
+            },
+            data: (allTransactions) {
+              return walletsAsync.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (error, stackTrace) {
+                  debugPrint('Wallet loading error: $error');
 
-                return const Center(child: Text('Unable to load wallets.'));
-              },
-              data: (wallets) {
-                final computed = _computeActivityData(
-                  allTransactions,
-                  walletNames,
-                );
+                  return const Center(child: Text('Unable to load wallets.'));
+                },
+                data: (wallets) {
+                  final computed = _computeActivityData(
+                    allTransactions,
+                    walletNames,
+                  );
 
-                return Column(
-                  children: [
-                    _buildHeader(tokens, allTransactions.length),
+                  return Column(
+                    children: [
+                      _buildHeader(tokens, allTransactions.length),
 
-                    Expanded(
-                      child: _buildActivityList(
-                        tokens: tokens,
-                        categories: categories,
-                        wallets: wallets,
-                        totalIncome: computed.totalIncome,
-                        totalExpense: computed.totalExpense,
-                        filteredCount: computed.filteredCount,
-                        groups: computed.groups,
-                        walletNames: walletNames,
+                      Expanded(
+                        child: _buildActivityList(
+                          tokens: tokens,
+                          categories: categories,
+                          wallets: wallets,
+                          totalIncome: computed.totalIncome,
+                          totalExpense: computed.totalExpense,
+                          filteredCount: computed.filteredCount,
+                          groups: computed.groups,
+                          walletNames: walletNames,
+                        ),
                       ),
-                    ),
-                  ],
-                );
-              },
-            );
-          },
+                    ],
+                  );
+                },
+              );
+            },
+          ),
         ),
       ),
     );
@@ -336,10 +339,22 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
 
   // HEADER
   Widget _buildHeader(PulseThemeTokens tokens, int transactionCount) {
+    final isFlat = tokens.styleId == PulseInterfaceStyleId.flatDesign;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
       child: Row(
         children: [
+          if (isFlat) ...[
+            Container(
+              width: 5,
+              height: 36,
+              decoration: BoxDecoration(
+                color: tokens.primary,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(width: 10),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -359,8 +374,15 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
           Container(
             width: 44,
             height: 44,
-            decoration: tokens.insetDecoration(radius: AppTheme.radiusControl),
-            child: Icon(Icons.receipt_long_rounded, color: tokens.primaryText),
+            decoration: tokens.iconWellDecoration(
+              fill: tokens.primarySurface,
+              accentColor: tokens.primary,
+              radius: tokens.dynamicControlRadius,
+            ),
+            child: Icon(
+              Icons.receipt_long_rounded,
+              color: tokens.iconWellForeground(tokens.primaryText),
+            ),
           ),
         ],
       ),
@@ -615,7 +637,13 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
   ) {
     return Container(
       padding: const EdgeInsets.all(17),
-      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
+      decoration: tokens.raisedDecoration(
+        radius: AppTheme.radiusCard,
+        emphasize: tokens.style.usesBentoFraming,
+        accentEdgeColor: tokens.styleId == PulseInterfaceStyleId.flatDesign
+            ? tokens.primary
+            : null,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -908,24 +936,27 @@ class _ActivityTransactionTile extends StatelessWidget {
         ? tokens.incomeSurface
         : tokens.categoryIconSurface(transaction.category);
 
+    final iconColor = isIncome
+        ? tokens.income
+        : tokens.categoryIconColor(transaction.category);
+    final isFlat = tokens.styleId == PulseInterfaceStyleId.flatDesign;
+
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(tokens.dynamicControlRadius),
       child: Row(
         children: [
           Container(
             width: 44,
             height: 44,
-            decoration: tokens.raisedDecoration(
+            decoration: tokens.iconWellDecoration(
+              fill: background,
+              accentColor: iconColor,
               radius: 14,
-              color: background,
-              depth: 0.42,
             ),
             child: Icon(
               icon,
-              color: isIncome
-                  ? tokens.income
-                  : tokens.categoryIconColor(transaction.category),
+              color: tokens.iconWellForeground(iconColor),
               size: 21,
             ),
           ),
@@ -942,7 +973,7 @@ class _ActivityTransactionTile extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: isFlat ? FontWeight.w700 : FontWeight.w500,
                     color: tokens.ink,
                   ),
                 ),
@@ -964,7 +995,7 @@ class _ActivityTransactionTile extends StatelessWidget {
             '${isIncome ? '+' : '-'} ${_formatRupiah(transaction.amount)}',
             style: TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w500,
+              fontWeight: isFlat ? FontWeight.w800 : FontWeight.w600,
               color: color,
             ),
           ),

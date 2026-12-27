@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Stable identifiers for Mika PULSE's six preset themes.
+/// Stable identifiers for Mika PULSE's six preset Color Themes.
 enum PulseThemeId {
   oceanMist('ocean_mist'),
   midnight('midnight'),
@@ -26,7 +26,7 @@ enum PulseThemeId {
   }
 }
 
-/// Immutable specification for a preset Mika PULSE theme.
+/// Immutable specification for a preset Mika PULSE Color Theme.
 @immutable
 class PulseThemeSpec {
   const PulseThemeSpec({
@@ -126,7 +126,7 @@ class PulseThemeSpec {
   bool get isDark => brightness == Brightness.dark;
 }
 
-/// Centralized catalog of Mika PULSE's six preset themes.
+/// Centralized catalog of Mika PULSE's six preset Color Themes.
 abstract final class PulseThemeCatalog {
   static const PulseThemeId defaultThemeId = PulseThemeId.oceanMist;
 
@@ -168,13 +168,13 @@ abstract final class PulseThemeCatalog {
     surfaceBright: Color(0xFFF8FBFF),
     accent: Color(0xFFB8D5F5),
     heroSurface: Color(0xFFDFECFC),
-    heroText: Color(0xFF1C3352),
+    heroText: Color(0xFF1D2939),
     heroMuted: Color(0xFF4F6785),
     heroLine: Color(0xFFB8D5F5),
-    ink: Color(0xFF17202E),
-    secondary: Color(0xFF4C5D73),
-    muted: Color(0xFF67778C),
-    line: Color(0xFFD8E4F2),
+    ink: Color(0xFF1D2939),
+    secondary: Color(0xFF475467),
+    muted: Color(0xFF667085),
+    line: Color(0xFFDCE7F3),
     shadowLight: Color(0xFFFFFFFF),
     shadowDark: Color(0xFFC2D1E3),
     income: _lightIncome,
@@ -210,13 +210,13 @@ abstract final class PulseThemeCatalog {
     surfaceBright: Color(0xFF24334B),
     accent: Color(0xFFD8B66A),
     heroSurface: Color(0xFF1E2D44),
-    heroText: Color(0xFFF1F5F9),
-    heroMuted: Color(0xFFADBCD2),
-    heroLine: Color(0xFF334766),
-    ink: Color(0xFFF1F5F9),
+    heroText: Color(0xFFF4F6FA),
+    heroMuted: Color(0xFFA8B2C2),
+    heroLine: Color(0xFF344256),
+    ink: Color(0xFFF4F6FA),
     secondary: Color(0xFFCBD5E1),
-    muted: Color(0xFF94A3B8),
-    line: Color(0xFF2B3B54),
+    muted: Color(0xFFA8B2C2),
+    line: Color(0xFF344256),
     shadowLight: Color(0xFF25344C),
     shadowDark: Color(0xFF070C15),
     income: _darkIncome,
@@ -252,13 +252,13 @@ abstract final class PulseThemeCatalog {
     surfaceBright: Color(0xFFF8FBF7),
     accent: Color(0xFFB7CCAD),
     heroSurface: Color(0xFFE1ECE0),
-    heroText: Color(0xFF1E3327),
+    heroText: Color(0xFF23332A),
     heroMuted: Color(0xFF516B5C),
     heroLine: Color(0xFFB7CCAD),
-    ink: Color(0xFF1A251F),
+    ink: Color(0xFF23332A),
     secondary: Color(0xFF4A5E52),
-    muted: Color(0xFF64786C),
-    line: Color(0xFFD6E2D3),
+    muted: Color(0xFF66776C),
+    line: Color(0xFFDCE6DA),
     shadowLight: Color(0xFFFFFFFF),
     shadowDark: Color(0xFFC2D1BE),
     income: _lightIncome,
@@ -294,13 +294,13 @@ abstract final class PulseThemeCatalog {
     surfaceBright: Color(0xFFFFFDF9),
     accent: Color(0xFFD9BFA3),
     heroSurface: Color(0xFFF1E5D6),
-    heroText: Color(0xFF33261B),
+    heroText: Color(0xFF352B23),
     heroMuted: Color(0xFF6B5949),
     heroLine: Color(0xFFD9BFA3),
-    ink: Color(0xFF261F18),
+    ink: Color(0xFF352B23),
     secondary: Color(0xFF5B4E42),
-    muted: Color(0xFF77685A),
-    line: Color(0xFFE5D9C9),
+    muted: Color(0xFF76685C),
+    line: Color(0xFFE8DDD0),
     shadowLight: Color(0xFFFFFFFF),
     shadowDark: Color(0xFFD7C8B5),
     income: _lightIncome,
@@ -336,13 +336,13 @@ abstract final class PulseThemeCatalog {
     surfaceBright: Color(0xFFFAF8FE),
     accent: Color(0xFFD1C5F2),
     heroSurface: Color(0xFFEAE3FA),
-    heroText: Color(0xFF261E42),
+    heroText: Color(0xFF302B40),
     heroMuted: Color(0xFF5E547D),
     heroLine: Color(0xFFD1C5F2),
-    ink: Color(0xFF1F1B2E),
+    ink: Color(0xFF302B40),
     secondary: Color(0xFF524B6B),
-    muted: Color(0xFF6E6687),
-    line: Color(0xFFDFD8F2),
+    muted: Color(0xFF716A85),
+    line: Color(0xFFE7E0F4),
     shadowLight: Color(0xFFFFFFFF),
     shadowDark: Color(0xFFCDC4E5),
     income: _lightIncome,
@@ -378,13 +378,13 @@ abstract final class PulseThemeCatalog {
     surfaceBright: Color(0xFFF6FAF7),
     accent: Color(0xFFC5A96B),
     heroSurface: Color(0xFFDCEDE4),
-    heroText: Color(0xFF142E24),
+    heroText: Color(0xFF20382F),
     heroMuted: Color(0xFF466558),
     heroLine: Color(0xFFB7D3C5),
-    ink: Color(0xFF15241E),
+    ink: Color(0xFF20382F),
     secondary: Color(0xFF455A51),
-    muted: Color(0xFF5F746B),
-    line: Color(0xFFD1E2D8),
+    muted: Color(0xFF65796E),
+    line: Color(0xFFDBE8DF),
     shadowLight: Color(0xFFFFFFFF),
     shadowDark: Color(0xFFBDD0C5),
     income: _lightIncome,

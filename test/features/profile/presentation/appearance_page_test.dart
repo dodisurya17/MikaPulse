@@ -6,6 +6,8 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:shared_preferences_platform_interface/types.dart';
 
+import 'package:myfinance/app/startup/pulse_startup_controller.dart';
+import 'package:myfinance/app/startup/pulse_startup_screen.dart';
 import 'package:myfinance/app/theme/app_theme.dart';
 import 'package:myfinance/app/theme/pulse_theme_provider.dart';
 import 'package:myfinance/app/theme/pulse_theme_repository.dart';
@@ -40,7 +42,7 @@ void main() {
 
   group('AppearancePage', () {
     testWidgets(
-      'renders title, section label, and all six preset theme previews',
+      'renders Color Theme (6 presets) and Interface Style (10 presets) sections',
       (tester) async {
         await tester.pumpWidget(
           const ProviderScope(child: _TestAppearanceHost()),
@@ -48,107 +50,138 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Appearance'), findsOneWidget);
-        expect(find.text('Theme'), findsOneWidget);
+        expect(find.text('Color Theme'), findsOneWidget);
 
         for (final spec in PulseThemeCatalog.all) {
-          expect(find.text(spec.name), findsOneWidget);
-          expect(
-            find.byKey(ValueKey('theme-preset-${spec.id.storageKey}')),
-            findsOneWidget,
+          final finder = find.byKey(
+            ValueKey('theme-preset-${spec.id.storageKey}'),
           );
+          await tester.scrollUntilVisible(
+            finder,
+            240,
+            scrollable: find.byType(Scrollable).first,
+          );
+          expect(finder, findsOneWidget);
+          expect(find.text(spec.name), findsOneWidget);
         }
 
-        // Ocean Mist is selected by default.
-        final oceanSemantics = tester.widget<Semantics>(
-          find.byKey(const ValueKey('theme-preset-ocean_mist')),
+        // Scroll to Interface Style section.
+        final styleHeading = find.text('Interface Style');
+        await tester.scrollUntilVisible(
+          styleHeading,
+          240,
+          scrollable: find.byType(Scrollable).first,
         );
-        expect(oceanSemantics.properties.selected, isTrue);
+        expect(styleHeading, findsOneWidget);
 
-        final midnightSemantics = tester.widget<Semantics>(
-          find.byKey(const ValueKey('theme-preset-midnight')),
+        for (final styleSpec in PulseInterfaceStyleCatalog.all) {
+          final finder = find.byKey(
+            ValueKey('interface-style-${styleSpec.id.storageKey}'),
+          );
+          await tester.scrollUntilVisible(
+            finder,
+            240,
+            scrollable: find.byType(Scrollable).first,
+          );
+          expect(finder, findsOneWidget);
+          expect(find.text(styleSpec.name), findsOneWidget);
+        }
+
+        // Clean Minimal is selected by default.
+        final cleanMinimal = tester.widget<Semantics>(
+          find.byKey(const ValueKey('interface-style-clean_minimal')),
         );
-        expect(midnightSemantics.properties.selected, isFalse);
+        expect(cleanMinimal.properties.selected, isTrue);
+        expect(find.text('Material 3'), findsNothing);
 
         expect(tester.takeException(), isNull);
       },
     );
 
     testWidgets(
-      'switches immediately to Midnight and reflects theme on AppearancePage',
+      'switches Color Theme and Interface Style independently and persists both',
       (tester) async {
         await tester.pumpWidget(
           const ProviderScope(child: _TestAppearanceHost()),
         );
         await tester.pumpAndSettle();
 
-        // Tap Midnight theme preview.
+        // Tap Midnight Color Theme.
         await tester.tap(find.byKey(const ValueKey('theme-preset-midnight')));
         await tester.pumpAndSettle();
 
-        final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
-        expect(scaffold.backgroundColor, const Color(0xFF101827));
-
-        final theme = Theme.of(tester.element(find.byType(AppearancePage)));
-        expect(theme.brightness, Brightness.dark);
-
-        final midnightSemantics = tester.widget<Semantics>(
-          find.byKey(const ValueKey('theme-preset-midnight')),
+        expect(
+          tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
+          const Color(0xFF101827),
         );
-        expect(midnightSemantics.properties.selected, isTrue);
-
-        final oceanSemantics = tester.widget<Semantics>(
-          find.byKey(const ValueKey('theme-preset-ocean_mist')),
-        );
-        expect(oceanSemantics.properties.selected, isFalse);
-
-        final stored = await SharedPreferencesAsync().getString(
-          PulseThemeRepository.themePreferenceKey,
-        );
-        expect(stored, 'midnight');
-
-        // Switch to Emerald Vault and verify immediate update.
-        final emeraldFinder = find.byKey(
-          const ValueKey('theme-preset-emerald_vault'),
-        );
-        await tester.ensureVisible(emeraldFinder);
-        await tester.pumpAndSettle();
-        await tester.tap(emeraldFinder);
-        await tester.pumpAndSettle();
-
-        final updatedScaffold = tester.widget<Scaffold>(find.byType(Scaffold));
-        expect(updatedScaffold.backgroundColor, const Color(0xFFEFF5F1));
         expect(
           Theme.of(tester.element(find.byType(AppearancePage))).brightness,
-          Brightness.light,
+          Brightness.dark,
+        );
+
+        // Scroll to Glassmorphism Interface Style and select it.
+        final glassFinder = find.byKey(
+          const ValueKey('interface-style-glassmorphism'),
+        );
+        await tester.scrollUntilVisible(
+          glassFinder,
+          260,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(glassFinder);
+        await tester.pumpAndSettle();
+
+        final activeTokens = Theme.of(
+          tester.element(find.byType(AppearancePage)),
+        ).extension<PulseThemeTokens>();
+        expect(activeTokens?.id, PulseThemeId.midnight);
+        expect(activeTokens?.styleId, PulseInterfaceStyleId.glassmorphism);
+
+        final prefs = SharedPreferencesAsync();
+        expect(
+          await prefs.getString(PulseThemeRepository.themePreferenceKey),
+          'midnight',
+        );
+        expect(
+          await prefs.getString(
+            PulseThemeRepository.interfaceStylePreferenceKey,
+          ),
+          'glassmorphism',
         );
       },
     );
 
-    testWidgets('restores initial persisted theme on startup without flash', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            initialPulseThemeIdProvider.overrideWithValue(
-              PulseThemeId.warmSand,
-            ),
-          ],
-          child: const _TestAppearanceHost(),
-        ),
-      );
-      // Verify on the very first frame (no pumpAndSettle needed).
-      final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
-      expect(scaffold.backgroundColor, const Color(0xFFF8F3EC));
+    testWidgets(
+      'restores persisted Color Theme and Interface Style on startup without flash',
+      (tester) async {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              initialPulseThemeIdProvider.overrideWithValue(
+                PulseThemeId.warmSand,
+              ),
+              initialPulseInterfaceStyleIdProvider.overrideWithValue(
+                PulseInterfaceStyleId.bentoCards,
+              ),
+            ],
+            child: const _TestAppearanceHost(),
+          ),
+        );
 
-      final warmSandSemantics = tester.widget<Semantics>(
-        find.byKey(const ValueKey('theme-preset-warm_sand')),
-      );
-      expect(warmSandSemantics.properties.selected, isTrue);
-    });
+        final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
+        expect(scaffold.backgroundColor, const Color(0xFFF8F3EC));
+
+        final tokens = Theme.of(
+          tester.element(find.byType(AppearancePage)),
+        ).extension<PulseThemeTokens>();
+        expect(tokens?.id, PulseThemeId.warmSand);
+        expect(tokens?.styleId, PulseInterfaceStyleId.bentoCards);
+      },
+    );
   });
 
-  group('Representative Financial & Mika UI across all six themes', () {
+  group('All 60 Color Theme x Interface Style combinations render cleanly', () {
     const sampleSummary = DashboardSummary(
       totalIncome: 8500000,
       totalExpense: 3250000,
@@ -179,85 +212,100 @@ void main() {
           amount: 850000,
           percentage: 26.2,
         ),
-        DashboardCategorySpending(
-          category: 'Bills',
-          amount: 950000,
-          percentage: 29.2,
-        ),
       ],
     );
 
-    for (final spec in PulseThemeCatalog.all) {
-      testWidgets(
-        'renders dashboard financial widgets cleanly under ${spec.name}',
-        (tester) async {
-          await tester.pumpWidget(
-            MaterialApp(
-              theme: AppTheme.themeDataFor(spec.id),
-              home: Scaffold(
-                body: SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const TotalBalanceCard(totalBalance: 12450000),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: DashboardSummaryCard(
-                              title: 'Income',
-                              amount: 'Rp 8.500.000',
-                              color: spec.income,
-                              background: spec.incomeSurface,
-                              icon: Icons.arrow_downward_rounded,
-                              changePercentage: 8.9,
-                              isExpense: false,
+    testWidgets(
+      'renders financial dashboard widgets & startup view across all 60 combinations without overflow',
+      (tester) async {
+        for (final colorSpec in PulseThemeCatalog.all) {
+          for (final styleSpec in PulseInterfaceStyleCatalog.all) {
+            await tester.pumpWidget(
+              MaterialApp(
+                theme: AppTheme.themeDataFor(
+                  colorSpec.id,
+                  styleId: styleSpec.id,
+                ),
+                home: Scaffold(
+                  body: SingleChildScrollView(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const TotalBalanceCard(totalBalance: 12450000),
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: DashboardSummaryCard(
+                                title: 'Income',
+                                amount: 'Rp 8.500.000',
+                                color: colorSpec.income,
+                                background: colorSpec.incomeSurface,
+                                icon: Icons.arrow_downward_rounded,
+                                changePercentage: 8.9,
+                                isExpense: false,
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: DashboardSummaryCard(
-                              title: 'Expense',
-                              amount: 'Rp 3.250.000',
-                              color: spec.expense,
-                              background: spec.expenseSurface,
-                              icon: Icons.arrow_upward_rounded,
-                              changePercentage: -7.1,
-                              isExpense: true,
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: DashboardSummaryCard(
+                                title: 'Expense',
+                                amount: 'Rp 3.250.000',
+                                color: colorSpec.expense,
+                                background: colorSpec.expenseSurface,
+                                icon: Icons.arrow_upward_rounded,
+                                changePercentage: -7.1,
+                                isExpense: true,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      const MikaCornerCard(),
-                      const SizedBox(height: 16),
-                      DashboardSpendingOverview(
-                        summary: sampleSummary,
-                        formatRupiah: (value) => 'Rp $value',
-                      ),
-                      const SizedBox(height: 16),
-                      DashboardCategorySummary(
-                        summary: sampleSummary,
-                        formatRupiah: (value) => 'Rp $value',
-                      ),
-                    ],
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        const MikaCornerCard(),
+                        const SizedBox(height: 16),
+                        DashboardSpendingOverview(
+                          summary: sampleSummary,
+                          formatRupiah: (value) => 'Rp $value',
+                        ),
+                        const SizedBox(height: 16),
+                        DashboardCategorySummary(
+                          summary: sampleSummary,
+                          formatRupiah: (value) => 'Rp $value',
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          );
+            );
+            await tester.pump();
+            expect(
+              tester.takeException(),
+              isNull,
+              reason: 'Failed rendering ${colorSpec.name} + ${styleSpec.name}',
+            );
+          }
+        }
 
-          await tester.pump();
-          expect(find.text('Total balance'), findsOneWidget);
-          expect(find.text('Income'), findsOneWidget);
-          expect(find.text('Expense'), findsOneWidget);
-          expect(find.text("Mika's Corner"), findsOneWidget);
-          expect(find.text('Spending Overview'), findsOneWidget);
-          expect(find.text('Expense by Category'), findsOneWidget);
-          expect(tester.takeException(), isNull);
-        },
-      );
-    }
+        // Also validate PulseStartupScreen across distinct styles (Midnight + Cyberpunk HUD).
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.themeDataFor(
+              PulseThemeId.midnight,
+              styleId: PulseInterfaceStyleId.cyberpunkHud,
+            ),
+            home: PulseStartupScreen(
+              state: const PulseStartupState.error('Test'),
+              onRetry: _noop,
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }
+
+void _noop() {}

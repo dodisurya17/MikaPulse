@@ -14,7 +14,7 @@ class PulseSegmentOption<T> {
   final IconData? icon;
 }
 
-/// Equal-width segmented control for compact filters and period selection.
+/// Equal-width style-aware segmented control adapted to all ten Interface Styles.
 class PulseSegmentedControl<T> extends StatelessWidget {
   const PulseSegmentedControl({
     super.key,
@@ -32,13 +32,19 @@ class PulseSegmentedControl<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.pulseTheme;
+    final outerRadius = switch (tokens.styleId) {
+      PulseInterfaceStyleId.neoBrutalism => 4.0,
+      PulseInterfaceStyleId.retroTerminal => 2.0,
+      PulseInterfaceStyleId.flatDesign => 6.0,
+      PulseInterfaceStyleId.cyberpunkHud => 6.0,
+      PulseInterfaceStyleId.bentoCards => 18.0,
+      PulseInterfaceStyleId.claymorphism => 24.0,
+      _ => tokens.dynamicControlRadius,
+    };
+
     return Container(
       padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: tokens.surfaceInset,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: tokens.line, width: 0.8),
-      ),
+      decoration: tokens.insetDecoration(radius: outerRadius),
       child: Row(
         children: [
           for (var index = 0; index < options.length; index++) ...[
@@ -74,7 +80,111 @@ class _PulseSegment<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.pulseTheme;
-    final foreground = selected ? tokens.primaryText : tokens.secondary;
+    final styleId = tokens.styleId;
+
+    final innerRadius = switch (styleId) {
+      PulseInterfaceStyleId.neoBrutalism => 2.0,
+      PulseInterfaceStyleId.retroTerminal => 2.0,
+      PulseInterfaceStyleId.flatDesign => 4.0,
+      PulseInterfaceStyleId.cyberpunkHud => 4.0,
+      PulseInterfaceStyleId.bentoCards => 14.0,
+      PulseInterfaceStyleId.claymorphism => 20.0,
+      _ => (tokens.dynamicControlRadius - 3).clamp(6.0, 14.0),
+    };
+
+    final Color foreground = !selected
+        ? tokens.secondary
+        : switch (styleId) {
+            PulseInterfaceStyleId.cleanMinimal =>
+              tokens.isDark ? tokens.onPrimary : tokens.surface,
+            PulseInterfaceStyleId.neoBrutalism =>
+              tokens.isDark ? tokens.background : tokens.ink,
+            PulseInterfaceStyleId.flatDesign => tokens.onPrimary,
+            PulseInterfaceStyleId.bentoCards =>
+              tokens.isDark ? tokens.onPrimary : tokens.surface,
+            PulseInterfaceStyleId.skeuomorphism => Colors.white,
+            PulseInterfaceStyleId.retroTerminal =>
+              tokens.isDark ? tokens.primary : tokens.surface,
+            PulseInterfaceStyleId.cyberpunkHud => tokens.hudNeon,
+            PulseInterfaceStyleId.claymorphism => Colors.white,
+            _ => tokens.primaryText,
+          };
+
+    final BoxDecoration? activeDecoration = !selected
+        ? null
+        : switch (styleId) {
+            PulseInterfaceStyleId.cleanMinimal => BoxDecoration(
+              color: tokens.isDark ? tokens.primary : tokens.ink,
+              borderRadius: BorderRadius.circular(innerRadius),
+            ),
+            PulseInterfaceStyleId.neumorphism => tokens.raisedDecoration(
+              radius: innerRadius,
+              color: tokens.background,
+              depth: 0.5,
+            ),
+            PulseInterfaceStyleId.glassmorphism => BoxDecoration(
+              color: tokens.surface.withValues(
+                alpha: tokens.isDark ? 0.72 : 0.84,
+              ),
+              borderRadius: BorderRadius.circular(innerRadius),
+              border: Border.all(
+                color: Colors.white.withValues(
+                  alpha: tokens.isDark ? 0.25 : 0.9,
+                ),
+                width: 1.0,
+              ),
+            ),
+            PulseInterfaceStyleId.neoBrutalism => BoxDecoration(
+              color: tokens.accent,
+              borderRadius: BorderRadius.circular(innerRadius),
+              border: Border.all(color: tokens.brutalOutline, width: 1.8),
+            ),
+            PulseInterfaceStyleId.flatDesign => BoxDecoration(
+              color: tokens.primary,
+              borderRadius: BorderRadius.circular(innerRadius),
+            ),
+            PulseInterfaceStyleId.bentoCards => BoxDecoration(
+              color: tokens.isDark ? tokens.primary : tokens.ink,
+              borderRadius: BorderRadius.circular(innerRadius),
+            ),
+            PulseInterfaceStyleId.skeuomorphism => BoxDecoration(
+              borderRadius: BorderRadius.circular(innerRadius),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color.lerp(tokens.primary, Colors.white, 0.25) ??
+                      tokens.primary,
+                  tokens.primaryText,
+                ],
+              ),
+            ),
+            PulseInterfaceStyleId.retroTerminal => BoxDecoration(
+              color: tokens.isDark ? tokens.primarySurface : tokens.ink,
+              borderRadius: BorderRadius.circular(innerRadius),
+              border: Border.all(
+                color: tokens.isDark ? tokens.primary : tokens.ink,
+                width: 1.1,
+              ),
+            ),
+            PulseInterfaceStyleId.cyberpunkHud => BoxDecoration(
+              color: tokens.hudNeon.withValues(
+                alpha: tokens.isDark ? 0.18 : 0.12,
+              ),
+              borderRadius: BorderRadius.circular(innerRadius),
+              border: Border.all(color: tokens.hudNeon, width: 1.2),
+            ),
+            PulseInterfaceStyleId.claymorphism => BoxDecoration(
+              color: tokens.primary,
+              borderRadius: BorderRadius.circular(innerRadius),
+              border: Border.all(
+                color: Colors.white.withValues(
+                  alpha: tokens.isDark ? 0.28 : 0.9,
+                ),
+                width: 1.4,
+              ),
+            ),
+          };
 
     return Semantics(
       button: true,
@@ -84,19 +194,13 @@ class _PulseSegment<T> extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: BorderRadius.circular(innerRadius),
           child: AnimatedContainer(
             duration: AppTheme.motionFast,
             curve: Curves.easeOutCubic,
             height: height,
             padding: const EdgeInsets.symmetric(horizontal: 6),
-            decoration: BoxDecoration(
-              color: selected ? tokens.surface : Colors.transparent,
-              borderRadius: BorderRadius.circular(9),
-              border: selected
-                  ? Border.all(color: tokens.line, width: 0.8)
-                  : null,
-            ),
+            decoration: activeDecoration,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               mainAxisSize: MainAxisSize.max,
@@ -112,9 +216,16 @@ class _PulseSegment<T> extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: TextStyle(
+                      fontFamily: tokens.fontFamily,
                       color: foreground,
                       fontSize: 12,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: selected
+                          ? (styleId == PulseInterfaceStyleId.neoBrutalism
+                                ? FontWeight.w900
+                                : styleId == PulseInterfaceStyleId.flatDesign
+                                ? FontWeight.w800
+                                : FontWeight.w600)
+                          : FontWeight.w500,
                     ),
                   ),
                 ),

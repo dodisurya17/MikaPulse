@@ -6,10 +6,16 @@ import 'package:material_ui/material_ui.dart';
 import 'app_theme.dart';
 import 'pulse_theme_repository.dart';
 
-/// Override in [ProviderScope] during app startup with the persisted theme ID
-/// so the first rendered frame matches the user's saved theme with zero flash.
+/// Override in [ProviderScope] during app startup with the persisted Color Theme
+/// ID so the first rendered frame matches the user's saved palette with zero flash.
 final initialPulseThemeIdProvider = Provider<PulseThemeId>(
   (ref) => PulseThemeCatalog.defaultThemeId,
+);
+
+/// Override in [ProviderScope] during app startup with the persisted Interface
+/// Style ID so the first rendered frame matches the user's saved style.
+final initialPulseInterfaceStyleIdProvider = Provider<PulseInterfaceStyleId>(
+  (ref) => PulseInterfaceStyleCatalog.defaultStyleId,
 );
 
 final pulseThemeRepositoryProvider = Provider<PulseThemeRepository>(
@@ -21,10 +27,16 @@ final pulseThemeIdProvider =
       PulseThemeController.new,
     );
 
-/// Cached [ThemeData] for the currently active Mika PULSE theme preset.
+final pulseInterfaceStyleIdProvider =
+    NotifierProvider<PulseInterfaceStyleController, PulseInterfaceStyleId>(
+      PulseInterfaceStyleController.new,
+    );
+
+/// Cached [ThemeData] composing the active Color Theme and Interface Style.
 final pulseThemeDataProvider = Provider<ThemeData>((ref) {
   final themeId = ref.watch(pulseThemeIdProvider);
-  return AppTheme.themeDataFor(themeId);
+  final styleId = ref.watch(pulseInterfaceStyleIdProvider);
+  return AppTheme.themeDataFor(themeId, styleId: styleId);
 });
 
 class PulseThemeController extends Notifier<PulseThemeId> {
@@ -35,8 +47,8 @@ class PulseThemeController extends Notifier<PulseThemeId> {
     return ref.watch(initialPulseThemeIdProvider);
   }
 
-  /// Updates the active theme synchronously on the current frame and persists
-  /// only the theme identifier asynchronously without redundant writes.
+  /// Updates the active Color Theme synchronously on the current frame and
+  /// persists only its identifier asynchronously without redundant writes.
   void selectTheme(PulseThemeId themeId) {
     if (state == themeId) return;
     state = themeId;
@@ -50,6 +62,35 @@ class PulseThemeController extends Notifier<PulseThemeId> {
       ) {
         if (generation != _saveGeneration) return;
         debugPrint('Saving PULSE theme preference failed: $error');
+        debugPrintStack(stackTrace: stackTrace);
+      }),
+    );
+  }
+}
+
+class PulseInterfaceStyleController extends Notifier<PulseInterfaceStyleId> {
+  int _saveGeneration = 0;
+
+  @override
+  PulseInterfaceStyleId build() {
+    return ref.watch(initialPulseInterfaceStyleIdProvider);
+  }
+
+  /// Updates the active Interface Style synchronously on the current frame and
+  /// persists only its identifier asynchronously without redundant writes.
+  void selectStyle(PulseInterfaceStyleId styleId) {
+    if (state == styleId) return;
+    state = styleId;
+
+    final generation = ++_saveGeneration;
+    final repository = ref.read(pulseThemeRepositoryProvider);
+    unawaited(
+      repository.saveInterfaceStyleId(styleId).catchError((
+        Object error,
+        StackTrace stackTrace,
+      ) {
+        if (generation != _saveGeneration) return;
+        debugPrint('Saving PULSE interface style preference failed: $error');
         debugPrintStack(stackTrace: stackTrace);
       }),
     );

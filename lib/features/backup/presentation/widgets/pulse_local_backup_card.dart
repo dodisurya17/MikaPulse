@@ -7,8 +7,8 @@ import '../../../../shared/widgets/pulse_toast.dart';
 import '../../application/pulse_local_backup_service.dart';
 import '../../domain/pulse_backup_crypto.dart';
 
-/// Card for AES-256-GCM encrypted backup & atomic restore on internal device
-/// storage, alongside Google Drive cloud backup.
+/// Compact card for AES-256-GCM encrypted backup & atomic restore on internal
+/// device storage.
 class PulseLocalBackupCard extends ConsumerStatefulWidget {
   const PulseLocalBackupCard({super.key});
 
@@ -58,6 +58,7 @@ class _PulseLocalBackupCardState extends ConsumerState<PulseLocalBackupCard> {
     required String title,
     required String description,
     required bool confirmMode,
+    String confirmLabel = 'Confirm',
   }) {
     return showDialog<String>(
       context: context,
@@ -65,17 +66,17 @@ class _PulseLocalBackupCardState extends ConsumerState<PulseLocalBackupCard> {
         title: title,
         description: description,
         confirmMode: confirmMode,
+        confirmLabel: confirmLabel,
       ),
     );
   }
 
   Future<void> _createLocalBackup() async {
     final passphrase = await _promptPassphrase(
-      title: 'Encrypt local backup',
-      description:
-          'Enter a passphrase (min. 6 characters) to encrypt your backup file '
-          'with AES-256-GCM on internal storage.',
+      title: 'Create Backup',
+      description: 'Set a passphrase (min. 6 characters) to encrypt this file.',
       confirmMode: true,
+      confirmLabel: 'Create Backup',
     );
     if (!mounted || passphrase == null) return;
 
@@ -89,8 +90,8 @@ class _PulseLocalBackupCardState extends ConsumerState<PulseLocalBackupCard> {
       if (!mounted) return;
       PulseToast.show(
         context,
-        '${result.fileName} saved to internal storage (${result.recordCount} records).',
-        title: 'Local backup complete',
+        '${result.fileName} saved (${result.recordCount} records).',
+        title: 'Backup created',
       );
     } catch (error, stackTrace) {
       debugPrint('PULSE local backup failed: $error');
@@ -100,7 +101,7 @@ class _PulseLocalBackupCardState extends ConsumerState<PulseLocalBackupCard> {
         context,
         error.toString().replaceFirst('Exception: ', ''),
         isError: true,
-        title: 'Local backup failed',
+        title: 'Backup failed',
       );
     } finally {
       if (mounted) setState(() => _isBackingUp = false);
@@ -114,9 +115,9 @@ class _PulseLocalBackupCardState extends ConsumerState<PulseLocalBackupCard> {
     if (_files.isEmpty) {
       PulseToast.show(
         context,
-        'No local backup files found in internal storage yet.',
+        'No local backup files found.',
         isError: true,
-        title: 'Restore backup',
+        title: 'Restore',
       );
       return;
     }
@@ -124,8 +125,10 @@ class _PulseLocalBackupCardState extends ConsumerState<PulseLocalBackupCard> {
     final selected = await showModalBottomSheet<PulseLocalBackupFileInfo>(
       context: context,
       backgroundColor: context.pulseTheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(context.pulseTheme.dynamicSheetRadius),
+        ),
       ),
       builder: (sheetContext) => _LocalBackupPickerSheet(
         files: _files,
@@ -133,8 +136,8 @@ class _PulseLocalBackupCardState extends ConsumerState<PulseLocalBackupCard> {
           final confirmed = await showDialog<bool>(
             context: sheetContext,
             builder: (dialogContext) => AlertDialog(
-              title: const Text('Delete backup file?'),
-              content: Text('Delete "${info.fileName}" from internal storage?'),
+              title: const Text('Delete backup?'),
+              content: Text('Delete "${info.fileName}"?'),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -169,25 +172,26 @@ class _PulseLocalBackupCardState extends ConsumerState<PulseLocalBackupCard> {
 
     if (!mounted || selected == null) return;
 
+    final backupMeta =
+        '${selected.fileName}\n${_formatDateTime(selected.modifiedAt)} · '
+        '${PulseFormatter.compactBytes(selected.sizeBytes)}';
+
     String? passphrase;
     if (selected.isEncrypted) {
       passphrase = await _promptPassphrase(
-        title: 'Decrypt & Restore',
+        title: 'Restore Backup',
         description:
-            'Enter the passphrase for "${selected.fileName}". All current '
-            'data on this device will be replaced with the backup contents.',
+            '$backupMeta\n\nCurrent device data will be replaced. Enter passphrase to continue.',
         confirmMode: false,
+        confirmLabel: 'Confirm Restore',
       );
       if (!mounted || passphrase == null) return;
     } else {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: const Text('Restore JSON backup?'),
-          content: Text(
-            'Restore "${selected.fileName}"? All current data on this device '
-            'will be replaced with the backup contents.',
-          ),
+          title: const Text('Restore Backup'),
+          content: Text('$backupMeta\n\nCurrent device data will be replaced.'),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -195,7 +199,7 @@ class _PulseLocalBackupCardState extends ConsumerState<PulseLocalBackupCard> {
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Restore'),
+              child: const Text('Confirm Restore'),
             ),
           ],
         ),
@@ -250,18 +254,15 @@ class _PulseLocalBackupCardState extends ConsumerState<PulseLocalBackupCard> {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Local storage backup'),
+        title: const Text('Local Backup'),
         content: Text(
-          'Local backups are encrypted with AES-256-GCM (PBKDF2-HMAC-SHA256) '
-          'and saved directly to internal storage at:\n\n$folder\n\n'
-          'You can also place a plain PULSE_Backup.json file from Google Drive '
-          'in that folder to restore it locally. Keep your passphrase safe; '
-          'encrypted backups cannot be decrypted without it.',
+          'Encrypted with AES-256-GCM and stored at:\n$folder\n\n'
+          'Plain PULSE_Backup.json files in this folder can also be restored.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Got it'),
+            child: const Text('Close'),
           ),
         ],
       ),
@@ -281,7 +282,12 @@ class _PulseLocalBackupCardState extends ConsumerState<PulseLocalBackupCard> {
 
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
+      decoration: tokens.raisedDecoration(
+        radius: AppTheme.radiusCard,
+        accentEdgeColor: tokens.styleId == PulseInterfaceStyleId.flatDesign
+            ? tokens.primary
+            : null,
+      ),
       child: Material(
         type: MaterialType.transparency,
         child: Column(
@@ -290,80 +296,67 @@ class _PulseLocalBackupCardState extends ConsumerState<PulseLocalBackupCard> {
             Row(
               children: [
                 Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: tokens.primarySurface,
-                    borderRadius: BorderRadius.circular(14),
+                  width: 40,
+                  height: 40,
+                  decoration: tokens.iconWellDecoration(
+                    fill: tokens.primarySurface,
+                    accentColor: tokens.primary,
+                    radius: tokens.dynamicControlRadius,
                   ),
                   child: Icon(
                     Icons.sd_storage_outlined,
-                    color: tokens.primaryText,
-                    size: 21,
+                    color: tokens.iconWellForeground(tokens.primaryText),
+                    size: 20,
                   ),
                 ),
-                const SizedBox(width: 13),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'PULSE Local Backup & Restore',
+                        'Local Backup',
                         style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
                           color: tokens.ink,
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Internal storage · AES-256-GCM encrypted',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 10, color: tokens.muted),
-                      ),
+                      const SizedBox(height: 3),
+                      if (!_isLoading)
+                        Text(
+                          _lastBackupAt == null
+                              ? 'No backups yet'
+                              : 'Last backup · ${_formatDateTime(_lastBackupAt!)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 11, color: tokens.muted),
+                        ),
                     ],
                   ),
                 ),
                 IconButton(
                   onPressed: _showInfo,
-                  tooltip: 'Local backup storage info',
+                  tooltip: 'Local backup info',
                   visualDensity: VisualDensity.compact,
                   icon: Icon(
                     Icons.info_outline_rounded,
                     color: tokens.muted,
-                    size: 19,
+                    size: 18,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 14),
-            if (_isLoading)
-              const LinearProgressIndicator(minHeight: 2)
-            else ...[
-              Text(
-                _lastBackupAt == null
-                    ? 'No local backup created on this device yet.'
-                    : 'Last local backup: ${_formatDateTime(_lastBackupAt!)}',
-                style: TextStyle(fontSize: 11, color: tokens.muted),
-              ),
-              if (_files.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(
-                  '${_files.length} backup ${_files.length == 1 ? 'file' : 'files'} stored on device',
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: tokens.primaryText,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
+            if (_isLoading) ...[
+              const SizedBox(height: 12),
+              const LinearProgressIndicator(minHeight: 2),
             ],
             const SizedBox(height: 12),
             Row(
               children: [
                 Expanded(
                   child: FilledButton.icon(
+                    key: const ValueKey('local-backup-create-button'),
                     onPressed: busy ? null : _createLocalBackup,
                     icon: _isBackingUp
                         ? const SizedBox(
@@ -373,7 +366,7 @@ class _PulseLocalBackupCardState extends ConsumerState<PulseLocalBackupCard> {
                           )
                         : const Icon(Icons.lock_outline_rounded, size: 17),
                     label: Text(
-                      _isBackingUp ? 'Encrypting...' : 'Save Local',
+                      _isBackingUp ? 'Saving...' : 'Create Backup',
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -381,6 +374,7 @@ class _PulseLocalBackupCardState extends ConsumerState<PulseLocalBackupCard> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: OutlinedButton.icon(
+                    key: const ValueKey('local-backup-restore-button'),
                     onPressed: busy ? null : _openRestoreSheet,
                     icon: _isRestoring
                         ? const SizedBox(
@@ -409,11 +403,13 @@ class _LocalPassphraseDialog extends StatefulWidget {
     required this.title,
     required this.description,
     required this.confirmMode,
+    required this.confirmLabel,
   });
 
   final String title;
   final String description;
   final bool confirmMode;
+  final String confirmLabel;
 
   @override
   State<_LocalPassphraseDialog> createState() => _LocalPassphraseDialogState();
@@ -474,7 +470,7 @@ class _LocalPassphraseDialogState extends State<_LocalPassphraseDialog> {
                 ),
                 validator: (value) {
                   if (value == null || value.trim().length < 6) {
-                    return 'Passphrase must be at least 6 characters.';
+                    return 'At least 6 characters required.';
                   }
                   return null;
                 },
@@ -504,7 +500,7 @@ class _LocalPassphraseDialogState extends State<_LocalPassphraseDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
-        FilledButton(onPressed: _submit, child: const Text('Confirm')),
+        FilledButton(onPressed: _submit, child: Text(widget.confirmLabel)),
       ],
     );
   }
@@ -546,7 +542,7 @@ class _LocalBackupPickerSheetState extends State<_LocalBackupPickerSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Select a local backup', style: tokens.sectionTitleStyle),
+            Text('Select backup', style: tokens.sectionTitleStyle),
             const SizedBox(height: 12),
             if (_files.isEmpty)
               Padding(
@@ -568,10 +564,14 @@ class _LocalBackupPickerSheetState extends State<_LocalBackupPickerSheet> {
                     final item = _files[index];
                     return Material(
                       color: tokens.surfaceBright,
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(
+                        tokens.dynamicControlRadius,
+                      ),
                       child: ListTile(
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(
+                            tokens.dynamicControlRadius,
+                          ),
                         ),
                         leading: Container(
                           width: 40,

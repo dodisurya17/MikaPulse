@@ -9,6 +9,7 @@ import '../../domain/financial_health_calculator.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../shared/widgets/pulse_rule.dart';
 import '../../../../shared/widgets/pulse_segmented_control.dart';
+import '../../../../shared/widgets/pulse_style_backdrop.dart';
 
 class InsightsPage extends ConsumerWidget {
   const InsightsPage({super.key});
@@ -68,20 +69,22 @@ class InsightsPage extends ConsumerWidget {
     return Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: tokens.background,
-      body: SafeArea(
-        child: insightsAsync.when(
-          loading: () =>
-              Center(child: CircularProgressIndicator(color: tokens.primary)),
-          error: (error, stack) => Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(
-                'Failed to load insights.\n$error',
-                textAlign: TextAlign.center,
+      body: PulseStyleBackdrop(
+        child: SafeArea(
+          child: insightsAsync.when(
+            loading: () =>
+                Center(child: CircularProgressIndicator(color: tokens.primary)),
+            error: (error, stack) => Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  'Failed to load insights.\n$error',
+                  textAlign: TextAlign.center,
+                ),
               ),
             ),
+            data: (summary) => _buildContent(tokens, summary, ref),
           ),
-          data: (summary) => _buildContent(tokens, summary, ref),
         ),
       ),
     );

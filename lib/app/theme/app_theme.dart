@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'pulse_interface_style.dart';
 import 'pulse_theme_extension.dart';
 import 'pulse_theme_preset.dart';
 
+export 'pulse_interface_style.dart';
 export 'pulse_theme_extension.dart';
 export 'pulse_theme_preset.dart';
 
@@ -151,22 +153,49 @@ class AppTheme {
   static BoxDecoration fabPressedDecoration({double radius = 22}) =>
       PulseThemeTokens.defaultTokens.fabPressedDecoration(radius: radius);
 
-  // Lazy per-preset cache so switching themes never rebuilds ThemeData repeatedly.
-  static final Map<PulseThemeId, ThemeData> _themeCache =
-      <PulseThemeId, ThemeData>{};
+  // Lazy per-combination cache so switching themes or styles never rebuilds
+  // ThemeData repeatedly.
+  static final Map<(PulseThemeId, PulseInterfaceStyleId), ThemeData>
+  _themeCache = <(PulseThemeId, PulseInterfaceStyleId), ThemeData>{};
 
-  static ThemeData get lightTheme => themeDataFor(PulseThemeId.oceanMist);
+  static ThemeData get lightTheme => themeDataFor(
+    PulseThemeId.oceanMist,
+    styleId: PulseInterfaceStyleCatalog.defaultStyleId,
+  );
 
-  static ThemeData themeDataFor(PulseThemeId id) {
+  static ThemeData themeDataFor(
+    PulseThemeId id, {
+    PulseInterfaceStyleId styleId = PulseInterfaceStyleCatalog.defaultStyleId,
+  }) {
     return _themeCache.putIfAbsent(
-      id,
-      () => _buildThemeData(PulseThemeCatalog.byId(id)),
+      (id, styleId),
+      () => _buildThemeData(
+        PulseThemeCatalog.byId(id),
+        PulseInterfaceStyleCatalog.byId(styleId),
+      ),
     );
   }
 
-  static ThemeData _buildThemeData(PulseThemeSpec spec) {
-    final tokens = PulseThemeTokens.fromSpec(spec);
+  static ThemeData _buildThemeData(
+    PulseThemeSpec spec,
+    PulseInterfaceStyleSpec style,
+  ) {
+    final tokens = PulseThemeTokens.fromSpec(spec, style: style);
     final isDark = spec.isDark;
+    final styledControlRadius = BorderRadius.circular(style.controlRadius);
+    final styledCardRadius = BorderRadius.circular(style.cardRadius);
+    final styledPanelRadius = BorderRadius.circular(style.panelRadius);
+    final buttonElevation =
+        style.usesFlatSurfaces ||
+            style.usesNeoBrutalism ||
+            style.usesRetroTerminal ||
+            isDark
+        ? 0.0
+        : style.usesSkeuomorphism || style.usesClaymorphism
+        ? 3.0
+        : style.usesNeumorphicShadows
+        ? 2.0
+        : 0.5;
     final baseTextTheme =
         (isDark ? ThemeData.dark() : ThemeData.light()).textTheme;
 
@@ -174,7 +203,7 @@ class AppTheme {
         .apply(
           bodyColor: spec.ink,
           displayColor: spec.ink,
-          fontFamily: 'Roboto',
+          fontFamily: style.fontFamily,
         )
         .copyWith(
           displayLarge: TextStyle(
@@ -293,6 +322,7 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
+      fontFamily: style.fontFamily,
       brightness: spec.brightness,
       scaffoldBackgroundColor: spec.background,
       canvasColor: spec.surface,
@@ -326,88 +356,300 @@ class AppTheme {
         ),
       ),
       cardTheme: CardThemeData(
-        color: spec.surface,
+        color: style.usesGlassEffect
+            ? spec.surface.withValues(alpha: isDark ? 0.82 : 0.86)
+            : spec.surface,
         surfaceTintColor: Colors.transparent,
         shadowColor: spec.shadowDark.withValues(alpha: isDark ? 0.5 : 0.35),
-        elevation: isDark ? 2 : 3,
+        elevation: isDark ? style.cardElevationDark : style.cardElevationLight,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(radiusCard),
-          side: BorderSide(color: spec.line.withValues(alpha: 0.7), width: 0.8),
+          borderRadius: styledCardRadius,
+          side: BorderSide(
+            color: style.usesNeoBrutalism
+                ? tokens.brutalOutline
+                : style.usesCyberpunkHud
+                ? tokens.hudNeon
+                : spec.line.withValues(
+                    alpha: isDark
+                        ? style.borderOpacityDark
+                        : style.borderOpacityLight,
+                  ),
+            width: style.borderWidth,
+          ),
         ),
       ),
       inputDecorationTheme: InputDecorationThemeData(
-        filled: true,
-        fillColor: spec.surfaceInset,
+        filled:
+            !style.usesFlatSurfaces &&
+            !style.usesNeoBrutalism &&
+            !style.usesRetroTerminal,
+        fillColor: style.usesGlassEffect
+            ? spec.surface.withValues(alpha: isDark ? 0.45 : 0.56)
+            : spec.surfaceInset,
         isDense: false,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 14,
         ),
-        hintStyle: TextStyle(color: spec.muted, fontSize: 14),
-        labelStyle: TextStyle(color: spec.secondary, fontSize: 14),
+        hintStyle: TextStyle(
+          fontFamily: style.fontFamily,
+          color: spec.muted,
+          fontSize: 14,
+        ),
+        labelStyle: TextStyle(
+          fontFamily: style.fontFamily,
+          color: spec.secondary,
+          fontSize: 14,
+        ),
         border: OutlineInputBorder(
-          borderRadius: controlRadius,
-          borderSide: BorderSide(color: spec.line, width: 0.8),
+          borderRadius: styledControlRadius,
+          borderSide: BorderSide(
+            color: style.usesNeoBrutalism
+                ? tokens.brutalOutline
+                : style.usesCyberpunkHud
+                ? tokens.hudNeon
+                : style.usesFlatSurfaces || style.usesRetroTerminal
+                ? (isDark ? spec.line : Color.lerp(spec.line, spec.ink, 0.25)!)
+                : spec.line,
+            width: style.borderWidth,
+          ),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: controlRadius,
-          borderSide: BorderSide(color: spec.line, width: 0.8),
+          borderRadius: styledControlRadius,
+          borderSide: BorderSide(
+            color: style.usesNeoBrutalism
+                ? tokens.brutalOutline
+                : style.usesCyberpunkHud
+                ? tokens.hudNeon
+                : style.usesFlatSurfaces || style.usesRetroTerminal
+                ? (isDark ? spec.line : Color.lerp(spec.line, spec.ink, 0.25)!)
+                : spec.line,
+            width: style.borderWidth,
+          ),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: controlRadius,
-          borderSide: BorderSide(color: spec.primaryText, width: 1.3),
+          borderRadius: styledControlRadius,
+          borderSide: BorderSide(
+            color: style.usesNeoBrutalism
+                ? tokens.brutalOutline
+                : spec.primaryText,
+            width: style.usesNeoBrutalism ? 2.6 : 1.6,
+          ),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: controlRadius,
-          borderSide: BorderSide(color: spec.error),
+          borderRadius: styledControlRadius,
+          borderSide: BorderSide(color: spec.error, width: style.borderWidth),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: controlRadius,
-          borderSide: BorderSide(color: spec.error, width: 1.2),
+          borderRadius: styledControlRadius,
+          borderSide: BorderSide(color: spec.error, width: 1.5),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           minimumSize: const Size(0, 44),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-          backgroundColor: spec.primarySurface,
-          foregroundColor: spec.primaryText,
-          elevation: isDark ? 0 : 1.5,
-          shadowColor: spec.shadowDark.withValues(alpha: 0.4),
-          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-          shape: RoundedRectangleBorder(borderRadius: controlRadius),
+          backgroundColor: switch (style.id) {
+            PulseInterfaceStyleId.cleanMinimal =>
+              isDark ? spec.primary : spec.ink,
+            PulseInterfaceStyleId.neoBrutalism => spec.accent,
+            PulseInterfaceStyleId.flatDesign => spec.primary,
+            PulseInterfaceStyleId.bentoCards => spec.primaryText,
+            PulseInterfaceStyleId.skeuomorphism => spec.primaryText,
+            PulseInterfaceStyleId.retroTerminal =>
+              isDark ? spec.background : spec.surface,
+            PulseInterfaceStyleId.cyberpunkHud =>
+              isDark ? spec.surfaceBright : spec.surface,
+            PulseInterfaceStyleId.claymorphism => spec.primary,
+            PulseInterfaceStyleId.glassmorphism => spec.primary.withValues(
+              alpha: 0.85,
+            ),
+            PulseInterfaceStyleId.neumorphism => spec.background,
+          },
+          foregroundColor: switch (style.id) {
+            PulseInterfaceStyleId.cleanMinimal =>
+              isDark ? spec.onPrimary : spec.surface,
+            PulseInterfaceStyleId.neoBrutalism =>
+              isDark ? spec.background : spec.ink,
+            PulseInterfaceStyleId.flatDesign => spec.onPrimary,
+            PulseInterfaceStyleId.bentoCards => spec.onPrimary,
+            PulseInterfaceStyleId.skeuomorphism => Colors.white,
+            PulseInterfaceStyleId.retroTerminal =>
+              isDark ? spec.primary : spec.ink,
+            PulseInterfaceStyleId.cyberpunkHud => tokens.hudNeon,
+            PulseInterfaceStyleId.claymorphism => Colors.white,
+            PulseInterfaceStyleId.glassmorphism => Colors.white,
+            PulseInterfaceStyleId.neumorphism => spec.primaryText,
+          },
+          elevation: buttonElevation,
+          shadowColor: spec.shadowDark.withValues(alpha: 0.45),
+          side: switch (style.id) {
+            PulseInterfaceStyleId.neoBrutalism => BorderSide(
+              color: tokens.brutalOutline,
+              width: 2.4,
+            ),
+            PulseInterfaceStyleId.flatDesign => BorderSide(
+              color: isDark ? spec.onPrimary : spec.ink,
+              width: 1.4,
+            ),
+            PulseInterfaceStyleId.retroTerminal => BorderSide(
+              color: isDark ? spec.primary : spec.ink,
+              width: 1.3,
+            ),
+            PulseInterfaceStyleId.cyberpunkHud => BorderSide(
+              color: tokens.hudNeon,
+              width: 1.4,
+            ),
+            PulseInterfaceStyleId.claymorphism => BorderSide(
+              color: Colors.white.withValues(alpha: isDark ? 0.28 : 0.9),
+              width: 1.8,
+            ),
+            PulseInterfaceStyleId.glassmorphism => BorderSide(
+              color: Colors.white.withValues(alpha: isDark ? 0.35 : 0.82),
+              width: 1.1,
+            ),
+            PulseInterfaceStyleId.neumorphism => BorderSide(
+              color: spec.shadowLight.withValues(alpha: 0.8),
+              width: 0.9,
+            ),
+            _ => BorderSide.none,
+          },
+          textStyle: TextStyle(
+            fontFamily: style.fontFamily,
+            fontSize: 14,
+            fontWeight: style.usesNeoBrutalism
+                ? FontWeight.w900
+                : style.usesFlatSurfaces || style.usesRetroTerminal
+                ? FontWeight.w700
+                : FontWeight.w600,
+          ),
+          shape: style.usesClaymorphism
+              ? const StadiumBorder()
+              : RoundedRectangleBorder(borderRadius: styledControlRadius),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(0, 46),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-          backgroundColor: spec.primarySurface,
-          foregroundColor: spec.primaryText,
-          elevation: isDark ? 0 : 1.5,
-          shadowColor: spec.shadowDark.withValues(alpha: 0.4),
-          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-          shape: RoundedRectangleBorder(borderRadius: controlRadius),
+          backgroundColor: switch (style.id) {
+            PulseInterfaceStyleId.cleanMinimal =>
+              isDark ? spec.primary : spec.ink,
+            PulseInterfaceStyleId.neoBrutalism => spec.accent,
+            PulseInterfaceStyleId.flatDesign => spec.primary,
+            PulseInterfaceStyleId.bentoCards => spec.primaryText,
+            PulseInterfaceStyleId.skeuomorphism => spec.primaryText,
+            PulseInterfaceStyleId.retroTerminal =>
+              isDark ? spec.background : spec.ink,
+            PulseInterfaceStyleId.cyberpunkHud =>
+              isDark ? spec.surfaceBright : spec.primarySurface,
+            PulseInterfaceStyleId.claymorphism => spec.primary,
+            PulseInterfaceStyleId.glassmorphism => spec.primary.withValues(
+              alpha: 0.84,
+            ),
+            PulseInterfaceStyleId.neumorphism => spec.primarySurface,
+          },
+          foregroundColor: switch (style.id) {
+            PulseInterfaceStyleId.cleanMinimal =>
+              isDark ? spec.onPrimary : spec.surface,
+            PulseInterfaceStyleId.neoBrutalism =>
+              isDark ? spec.background : spec.ink,
+            PulseInterfaceStyleId.flatDesign => spec.onPrimary,
+            PulseInterfaceStyleId.bentoCards => spec.onPrimary,
+            PulseInterfaceStyleId.skeuomorphism => Colors.white,
+            PulseInterfaceStyleId.retroTerminal =>
+              isDark ? spec.primary : spec.surface,
+            PulseInterfaceStyleId.cyberpunkHud => tokens.hudNeon,
+            PulseInterfaceStyleId.claymorphism => Colors.white,
+            PulseInterfaceStyleId.glassmorphism => Colors.white,
+            PulseInterfaceStyleId.neumorphism => spec.primaryText,
+          },
+          elevation: buttonElevation,
+          shadowColor: spec.shadowDark.withValues(alpha: 0.45),
+          side: switch (style.id) {
+            PulseInterfaceStyleId.neoBrutalism => BorderSide(
+              color: tokens.brutalOutline,
+              width: 2.4,
+            ),
+            PulseInterfaceStyleId.flatDesign => BorderSide(
+              color: isDark ? spec.onPrimary : spec.ink,
+              width: 1.4,
+            ),
+            PulseInterfaceStyleId.retroTerminal => BorderSide(
+              color: isDark ? spec.primary : spec.ink,
+              width: 1.3,
+            ),
+            PulseInterfaceStyleId.cyberpunkHud => BorderSide(
+              color: tokens.hudNeon,
+              width: 1.4,
+            ),
+            PulseInterfaceStyleId.claymorphism => BorderSide(
+              color: Colors.white.withValues(alpha: isDark ? 0.28 : 0.9),
+              width: 1.8,
+            ),
+            PulseInterfaceStyleId.glassmorphism => BorderSide(
+              color: Colors.white.withValues(alpha: isDark ? 0.35 : 0.85),
+              width: 1.1,
+            ),
+            _ => BorderSide.none,
+          },
+          textStyle: TextStyle(
+            fontFamily: style.fontFamily,
+            fontSize: 14,
+            fontWeight: style.usesNeoBrutalism
+                ? FontWeight.w900
+                : style.usesFlatSurfaces || style.usesRetroTerminal
+                ? FontWeight.w700
+                : FontWeight.w600,
+          ),
+          shape: style.usesClaymorphism
+              ? const StadiumBorder()
+              : RoundedRectangleBorder(borderRadius: styledControlRadius),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(0, 44),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          foregroundColor: spec.primaryText,
-          backgroundColor: spec.surface,
+          foregroundColor: style.usesCyberpunkHud
+              ? tokens.hudNeon
+              : style.usesNeoBrutalism
+              ? spec.ink
+              : spec.primaryText,
+          backgroundColor: style.usesGlassEffect
+              ? spec.surface.withValues(alpha: isDark ? 0.45 : 0.56)
+              : spec.surface,
           elevation: 0,
-          side: BorderSide(color: spec.line, width: 0.9),
-          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-          shape: RoundedRectangleBorder(borderRadius: controlRadius),
+          side: BorderSide(
+            color: style.usesNeoBrutalism
+                ? tokens.brutalOutline
+                : style.usesCyberpunkHud
+                ? tokens.hudNeon
+                : style.usesFlatSurfaces || style.usesRetroTerminal
+                ? (isDark ? spec.line : spec.ink.withValues(alpha: 0.72))
+                : spec.line,
+            width: style.borderWidth,
+          ),
+          textStyle: TextStyle(
+            fontFamily: style.fontFamily,
+            fontSize: 14,
+            fontWeight: style.usesNeoBrutalism
+                ? FontWeight.w800
+                : style.usesFlatSurfaces || style.usesRetroTerminal
+                ? FontWeight.w700
+                : FontWeight.w500,
+          ),
+          shape: style.usesClaymorphism
+              ? const StadiumBorder()
+              : RoundedRectangleBorder(borderRadius: styledControlRadius),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: spec.primaryText,
           textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
-          shape: RoundedRectangleBorder(borderRadius: controlRadius),
+          shape: RoundedRectangleBorder(borderRadius: styledControlRadius),
         ),
       ),
       chipTheme: ChipThemeData(
@@ -427,8 +669,8 @@ class AppTheme {
         ),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         shape: RoundedRectangleBorder(
-          borderRadius: controlRadius,
-          side: BorderSide(color: spec.line, width: 0.8),
+          borderRadius: styledControlRadius,
+          side: BorderSide(color: spec.line, width: style.borderWidth),
         ),
         showCheckmark: false,
       ),
@@ -440,16 +682,20 @@ class AppTheme {
         hoverElevation: 0,
         highlightElevation: 0,
         splashColor: spec.primary.withValues(alpha: 0.14),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(style.usesFlatSurfaces ? 16 : 22),
+        ),
       ),
       bottomAppBarTheme: BottomAppBarThemeData(
-        color: spec.background,
+        color: style.usesGlassEffect
+            ? spec.surface.withValues(alpha: isDark ? 0.78 : 0.82)
+            : spec.background,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
       ),
       dividerTheme: DividerThemeData(
         color: spec.line,
-        thickness: 0.8,
+        thickness: style.usesFlatSurfaces ? 1.0 : 0.8,
         space: 1,
       ),
       iconTheme: IconThemeData(color: spec.secondary, size: 20),
@@ -457,8 +703,8 @@ class AppTheme {
         color: spec.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: spec.line, width: 0.8),
+          borderRadius: styledControlRadius,
+          side: BorderSide(color: spec.line, width: style.borderWidth),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
@@ -469,19 +715,19 @@ class AppTheme {
           fontWeight: FontWeight.w500,
         ),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: controlRadius),
+        shape: RoundedRectangleBorder(borderRadius: styledControlRadius),
       ),
       splashFactory: InkRipple.splashFactory,
       visualDensity: VisualDensity.standard,
       dialogTheme: DialogThemeData(
         backgroundColor: spec.surface,
         surfaceTintColor: Colors.transparent,
-        elevation: 8,
+        elevation: style.usesFlatSurfaces ? 0 : 8,
         shadowColor: spec.shadowDark.withValues(alpha: 0.45),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(radiusPanel),
-          side: isDark
-              ? BorderSide(color: spec.line, width: 0.9)
+          borderRadius: styledPanelRadius,
+          side: isDark || style.usesFlatSurfaces || style.usesBentoFraming
+              ? BorderSide(color: spec.line, width: style.borderWidth)
               : BorderSide.none,
         ),
       ),
@@ -490,6 +736,11 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
         dragHandleColor: spec.line,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(style.sheetRadius),
+          ),
+        ),
       ),
       datePickerTheme: DatePickerThemeData(
         backgroundColor: spec.surface,
