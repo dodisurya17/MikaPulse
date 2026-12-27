@@ -21,13 +21,15 @@ class DashboardRecentTransactions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
+
     return Consumer(
       builder: (context, ref, child) {
         final walletNames = ref.watch(walletNamesByIdProvider);
-
         return _buildRecentTransactionsContent(
           summary,
           walletNames,
+          tokens,
           onSeeAll: onSeeAll,
         );
       },
@@ -36,7 +38,8 @@ class DashboardRecentTransactions extends StatelessWidget {
 
   Widget _buildRecentTransactionsContent(
     DashboardSummary summary,
-    Map<int, String> walletNames, {
+    Map<int, String> walletNames,
+    PulseThemeTokens tokens, {
     VoidCallback? onSeeAll,
   }) {
     final transactions = summary.recentTransactions;
@@ -47,18 +50,18 @@ class DashboardRecentTransactions extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
+            Text(
               'Recent Transactions',
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w500,
-                color: AppTheme.ink,
+                color: tokens.ink,
               ),
             ),
             TextButton(
               onPressed: onSeeAll,
               style: TextButton.styleFrom(
-                foregroundColor: AppTheme.primary,
+                foregroundColor: tokens.primaryText,
                 padding: EdgeInsets.zero,
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -71,31 +74,25 @@ class DashboardRecentTransactions extends StatelessWidget {
             ),
           ],
         ),
-
         const SizedBox(height: 14),
-
         if (transactions.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 24),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
             child: Center(
               child: Text(
                 'No transactions in this period.',
-                style: TextStyle(fontSize: 13, color: AppTheme.muted),
+                style: TextStyle(fontSize: 13, color: tokens.muted),
               ),
             ),
           )
         else
           ...List.generate(transactions.length, (index) {
             final transaction = transactions[index];
-
             final isIncome = transaction.type == 'income';
-
             final note = transaction.note?.trim();
-
             final title = note != null && note.isNotEmpty
                 ? note
                 : transaction.title;
-
             final walletName = transaction.walletId == null
                 ? 'Unassigned'
                 : walletNames[transaction.walletId] ?? 'Unknown wallet';
@@ -114,12 +111,18 @@ class DashboardRecentTransactions extends StatelessWidget {
                     ? Icons.arrow_downward_rounded
                     : DashboardCategoryStyle.icon(transaction.category),
                 color: isIncome
-                    ? AppTheme.income
-                    : DashboardCategoryStyle.color(transaction.category),
+                    ? tokens.income
+                    : DashboardCategoryStyle.color(
+                        transaction.category,
+                        tokens: tokens,
+                      ),
                 background: isIncome
-                    ? AppTheme.incomeSurface
-                    : DashboardCategoryStyle.background(transaction.category),
-                amountColor: isIncome ? AppTheme.income : AppTheme.expense,
+                    ? tokens.incomeSurface
+                    : DashboardCategoryStyle.background(
+                        transaction.category,
+                        tokens: tokens,
+                      ),
+                amountColor: isIncome ? tokens.income : tokens.expense,
               ),
             );
           }),

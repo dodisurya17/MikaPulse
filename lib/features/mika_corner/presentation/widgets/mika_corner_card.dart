@@ -192,15 +192,16 @@ class _MikaCornerCardState extends State<MikaCornerCard>
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
     final content = MikaCornerContent.forDate(_today);
     final now = DateTime.now();
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(17),
-      decoration: AppTheme.raisedDecoration(
+      decoration: tokens.raisedDecoration(
         radius: AppTheme.radiusPanel,
-        color: AppTheme.heroSurface,
+        color: tokens.heroSurface,
         depth: 0.78,
       ),
       child: Column(
@@ -211,23 +212,23 @@ class _MikaCornerCardState extends State<MikaCornerCard>
               Container(
                 width: 34,
                 height: 34,
-                decoration: AppTheme.raisedDecoration(
+                decoration: tokens.raisedDecoration(
                   radius: 12,
-                  color: AppTheme.primarySurface,
+                  color: tokens.primarySurface,
                   depth: 0.45,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.auto_awesome_rounded,
-                  color: AppTheme.primary,
+                  color: tokens.primaryText,
                   size: 18,
                 ),
               ),
               const SizedBox(width: 10),
-              const Expanded(
+              Expanded(
                 child: Text(
                   "Mika's Corner",
                   style: TextStyle(
-                    color: AppTheme.heroText,
+                    color: tokens.heroText,
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                   ),
@@ -235,8 +236,8 @@ class _MikaCornerCardState extends State<MikaCornerCard>
               ),
               Text(
                 _formattedDate,
-                style: const TextStyle(
-                  color: AppTheme.heroMuted,
+                style: TextStyle(
+                  color: tokens.heroMuted,
                   fontSize: 10,
                   fontWeight: FontWeight.w500,
                 ),
@@ -253,8 +254,8 @@ class _MikaCornerCardState extends State<MikaCornerCard>
                   children: [
                     Text(
                       MikaCornerContent.greetingForHour(now.hour),
-                      style: const TextStyle(
-                        color: AppTheme.heroText,
+                      style: TextStyle(
+                        color: tokens.heroText,
                         fontSize: 17,
                         fontWeight: FontWeight.w600,
                       ),
@@ -262,8 +263,8 @@ class _MikaCornerCardState extends State<MikaCornerCard>
                     const SizedBox(height: 6),
                     Text(
                       content.greeting,
-                      style: const TextStyle(
-                        color: AppTheme.heroMuted,
+                      style: TextStyle(
+                        color: tokens.heroMuted,
                         fontSize: 11,
                         height: 1.45,
                       ),
@@ -275,15 +276,15 @@ class _MikaCornerCardState extends State<MikaCornerCard>
                         vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: AppTheme.primarySurface.withValues(alpha: 0.8),
+                        color: tokens.primarySurface.withValues(alpha: 0.85),
                         borderRadius: BorderRadius.circular(30),
                       ),
                       child: Text(
                         content.activity,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppTheme.primary,
+                        style: TextStyle(
+                          color: tokens.primaryText,
                           fontSize: 9,
                           height: 1.25,
                           fontWeight: FontWeight.w500,
@@ -317,26 +318,26 @@ class _MikaCornerCardState extends State<MikaCornerCard>
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(13),
-            decoration: AppTheme.raisedDecoration(
+            decoration: tokens.raisedDecoration(
               radius: 16,
-              color: AppTheme.surface,
+              color: tokens.surface,
               depth: 0.42,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
                     Icon(
                       Icons.question_answer_rounded,
                       size: 15,
-                      color: AppTheme.shoppingCategory,
+                      color: tokens.categoryIconColor('shopping'),
                     ),
-                    SizedBox(width: 7),
+                    const SizedBox(width: 7),
                     Text(
                       'Pertanyaan iseng hari ini',
                       style: TextStyle(
-                        color: AppTheme.ink,
+                        color: tokens.ink,
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                       ),
@@ -346,8 +347,8 @@ class _MikaCornerCardState extends State<MikaCornerCard>
                 const SizedBox(height: 7),
                 Text(
                   content.question,
-                  style: const TextStyle(
-                    color: AppTheme.secondary,
+                  style: TextStyle(
+                    color: tokens.secondary,
                     fontSize: 11,
                     height: 1.4,
                   ),
@@ -402,10 +403,7 @@ class _MikaCornerCardState extends State<MikaCornerCard>
                               : 'Jawabanmu: $_savedAnswer',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppTheme.muted,
-                            fontSize: 10,
-                          ),
+                          style: TextStyle(color: tokens.muted, fontSize: 10),
                         ),
                       ),
                       TextButton(
@@ -426,20 +424,20 @@ class _MikaCornerCardState extends State<MikaCornerCard>
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
+              Icon(
                 Icons.lightbulb_outline_rounded,
                 size: 17,
-                color: Color(0xFFB27A25),
+                color: tokens.warning,
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Fakta kecil',
                       style: TextStyle(
-                        color: AppTheme.heroText,
+                        color: tokens.heroText,
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
                       ),
@@ -447,8 +445,8 @@ class _MikaCornerCardState extends State<MikaCornerCard>
                     const SizedBox(height: 3),
                     Text(
                       content.funFact,
-                      style: const TextStyle(
-                        color: AppTheme.heroMuted,
+                      style: TextStyle(
+                        color: tokens.heroMuted,
                         fontSize: 10,
                         height: 1.4,
                       ),
@@ -463,23 +461,23 @@ class _MikaCornerCardState extends State<MikaCornerCard>
             width: double.infinity,
             padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
             decoration: BoxDecoration(
-              color: AppTheme.primarySurface.withValues(alpha: 0.72),
+              color: tokens.primarySurface.withValues(alpha: 0.78),
               borderRadius: BorderRadius.circular(13),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
+                Icon(
                   Icons.favorite_rounded,
                   size: 14,
-                  color: AppTheme.primary,
+                  color: tokens.primaryText,
                 ),
                 const SizedBox(width: 7),
                 Expanded(
                   child: Text(
                     content.motivation,
-                    style: const TextStyle(
-                      color: AppTheme.heroText,
+                    style: TextStyle(
+                      color: tokens.heroText,
                       fontSize: 10,
                       height: 1.4,
                       fontWeight: FontWeight.w500,

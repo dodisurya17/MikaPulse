@@ -25,6 +25,9 @@ class ProfileMediaImageService {
     required String toolbarTitle,
     required double aspectRatio,
     required bool circleCrop,
+    Color? toolbarColor,
+    Color? toolbarWidgetColor,
+    Color? backgroundColor,
   }) async {
     final selectedImage = await _picker.pickImage(
       source: ImageSource.gallery,
@@ -45,10 +48,10 @@ class ProfileMediaImageService {
       uiSettings: [
         AndroidUiSettings(
           toolbarTitle: toolbarTitle,
-          toolbarColor: AppTheme.background,
-          toolbarWidgetColor: AppTheme.primary,
-          backgroundColor: AppTheme.background,
-          activeControlsWidgetColor: AppTheme.primary,
+          toolbarColor: toolbarColor ?? AppTheme.background,
+          toolbarWidgetColor: toolbarWidgetColor ?? AppTheme.primary,
+          backgroundColor: backgroundColor ?? AppTheme.background,
+          activeControlsWidgetColor: toolbarWidgetColor ?? AppTheme.primary,
           dimmedLayerColor: const Color(0x99000000),
           cropFrameColor: Colors.white,
           cropGridColor: Colors.white70,

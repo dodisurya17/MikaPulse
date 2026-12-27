@@ -1,10 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Shared visual language for Mika Pulse.
+import 'pulse_theme_extension.dart';
+import 'pulse_theme_preset.dart';
+
+export 'pulse_theme_extension.dart';
+export 'pulse_theme_preset.dart';
+
+/// Shared visual language and ThemeData factory for Mika PULSE.
 ///
-/// Direction: pastel, tactile, and quietly expressive.
-/// PULSE blue remains the brand accent; category colours use a soft pastel
-/// palette, while raised and inset surfaces create a clear neumorphic hierarchy.
+/// Builds and caches immutable [ThemeData] instances for all six preset themes
+/// defined in [PulseThemeCatalog].
 class AppTheme {
   // Spacing scale: all primary layout values land on a 4px rhythm.
   static const double space4 = 4;
@@ -22,29 +27,51 @@ class AppTheme {
   static const Duration motionFast = Duration(milliseconds: 140);
   static const Duration motionStandard = Duration(milliseconds: 180);
 
-  // Brand and surfaces.
-  static const Color primary = Color(0xFF2563EB);
-  static const Color primarySurface = Color(0xFFE5EEFF);
-  // Pastel-blue hero surface replaces the old navy balance panels.
-  static const Color heroSurface = Color(0xFFDDE9F8);
-  static const Color heroText = Color(0xFF203653);
-  static const Color heroMuted = Color(0xFF5B6F89);
-  // Kept as a compatibility alias for any remaining feature references.
+  // Shape rhythm.
+  static const double radiusControl = PulseThemeTokens.radiusControl;
+  static const double radiusCard = PulseThemeTokens.radiusCard;
+  static const double radiusPanel = PulseThemeTokens.radiusPanel;
+  static const double radiusSheet = PulseThemeTokens.radiusSheet;
+
+  static final BorderRadius controlRadius = BorderRadius.circular(
+    radiusControl,
+  );
+  static final BorderRadius cardRadius = BorderRadius.circular(radiusCard);
+  static final BorderRadius panelRadius = BorderRadius.circular(radiusPanel);
+
+  // Default (Ocean Mist) static aliases preserved for non-context call sites
+  // and backwards compatibility in tests.
+  static const Color primary = Color(0xFF6B9FE8);
+  static const Color primarySurface = Color(0xFFE4EFFC);
+  static const Color heroSurface = Color(0xFFDFECFC);
+  static const Color heroText = Color(0xFF1C3352);
+  static const Color heroMuted = Color(0xFF4F6785);
   static const Color primaryDeep = heroSurface;
-
-  // Neumorphic canvas: raised components share the canvas colour so the
-  // two soft shadows, rather than a white card fill, define elevation.
-  static const Color background = Color(0xFFF0F3F8);
-  static const Color surface = Color(0xFFF0F3F8);
-  static const Color surfaceRaised = Color(0xFFF0F3F8);
-  static const Color surfaceInset = Color(0xFFE8EDF5);
-  static const Color surfaceBright = Color(0xFFF7F9FC);
-  static const Color line = Color(0xFFDCE3ED);
+  static const Color background = Color(0xFFF2F7FD);
+  static const Color surface = Color(0xFFFFFFFF);
+  static const Color surfaceRaised = Color(0xFFFFFFFF);
+  static const Color surfaceInset = Color(0xFFE7EFF9);
+  static const Color surfaceBright = Color(0xFFF8FBFF);
+  static const Color line = Color(0xFFD8E4F2);
   static const Color shadowLight = Color(0xFFFFFFFF);
-  static const Color shadowDark = Color(0xFFBEC9D9);
+  static const Color shadowDark = Color(0xFFC2D1E3);
+  static const Color ink = Color(0xFF17202E);
+  static const Color secondary = Color(0xFF4C5D73);
+  static const Color muted = Color(0xFF67778C);
+  static const Color income = Color(0xFF187A59);
+  static const Color incomeSurface = Color(0xFFE6F4ED);
+  static const Color expense = Color(0xFFC94A3D);
+  static const Color expenseSurface = Color(0xFFFCEEEB);
+  static const Color incomeOnDark = income;
+  static const Color expenseOnDark = expense;
+  static const Color heroLine = Color(0xFFB8D5F5);
+  static const Color heroAccent = Color(0xFF2B62B8);
+  static const Color chartMuted = Color(0xFFD3DFEE);
+  static const Color chartMid = Color(0xFFAEC1D9);
+  static const Color chartDark = Color(0xFF7D93AE);
+  static const Color chartLight = Color(0xFFE8F0FA);
+  static const Color chartGrid = Color(0xFFE3ECF7);
 
-  // Pastel category palette: soft backgrounds with stronger icon pigments
-  // so categories remain recognizable without competing with financial values.
   static const Color foodCategory = Color(0xFFC27638);
   static const Color foodCategorySurface = Color(0xFFFFEFDF);
   static const Color transportCategory = Color(0xFF3978C8);
@@ -59,74 +86,19 @@ class AppTheme {
   static const Color healthCategorySurface = Color(0xFFE0F4E9);
   static const Color educationCategory = Color(0xFFAE7D28);
   static const Color educationCategorySurface = Color(0xFFFFF2D9);
-  static const Color otherCategory = Color(0xFF73859B);
-  static const Color otherCategorySurface = Color(0xFFE9EFF5);
+  static const Color otherCategory = Color(0xFF64748B);
+  static const Color otherCategorySurface = Color(0xFFEDF1F7);
 
   static const List<Color> categoryChartColors = [
-    Color(0xFFD99A68), // Food & Drink
-    Color(0xFF83A5DD), // Transport
-    Color(0xFFB49AD8), // Shopping
-    Color(0xFF83B7CE), // Bills
-    Color(0xFFD99AB4), // Entertainment
-    Color(0xFF8FCAB3), // Health
-    Color(0xFFD9BD79), // Education
-    Color(0xFFA6B5C7), // Other
+    Color(0xFFD99A68),
+    Color(0xFF83A5DD),
+    Color(0xFFB49AD8),
+    Color(0xFF83B7CE),
+    Color(0xFFD99AB4),
+    Color(0xFF8FCAB3),
+    Color(0xFFD9BD79),
+    Color(0xFFA6B5C7),
   ];
-
-  static Color categoryIconColor(String category) {
-    switch (category.trim().toLowerCase()) {
-      case 'food & drink':
-      case 'food':
-        return foodCategory;
-      case 'transport':
-        return transportCategory;
-      case 'shopping':
-        return shoppingCategory;
-      case 'bills':
-        return billsCategory;
-      case 'entertainment':
-        return entertainmentCategory;
-      case 'health':
-        return healthCategory;
-      case 'education':
-        return educationCategory;
-      case 'salary':
-      case 'income':
-        return income;
-      default:
-        return otherCategory;
-    }
-  }
-
-  static Color categoryIconSurface(String category) {
-    switch (category.trim().toLowerCase()) {
-      case 'food & drink':
-      case 'food':
-        return foodCategorySurface;
-      case 'transport':
-        return transportCategorySurface;
-      case 'shopping':
-        return shoppingCategorySurface;
-      case 'bills':
-        return billsCategorySurface;
-      case 'entertainment':
-        return entertainmentCategorySurface;
-      case 'health':
-        return healthCategorySurface;
-      case 'education':
-        return educationCategorySurface;
-      case 'salary':
-      case 'income':
-        return incomeSurface;
-      default:
-        return otherCategorySurface;
-    }
-  }
-
-  // Text ramp.
-  static const Color ink = Color(0xFF17202E);
-  static const Color secondary = Color(0xFF536174);
-  static const Color muted = Color(0xFF768396);
 
   static const TextStyle pageTitleStyle = TextStyle(
     fontSize: 25,
@@ -149,420 +121,386 @@ class AppTheme {
     color: muted,
   );
 
-  // Semantic data colors.
-  static const Color income = Color(0xFF187A59);
-  static const Color incomeSurface = Color(0xFFEAF5EF);
-  static const Color expense = Color(0xFFD45E50);
-  static const Color expenseSurface = Color(0xFFFBF0ED);
-  // Legacy aliases retained for compatibility with any external UI code.
-  static const Color incomeOnDark = income;
-  static const Color expenseOnDark = expense;
+  static Color categoryIconColor(String category) =>
+      PulseThemeTokens.defaultTokens.categoryIconColor(category);
 
-  // Contrast accents for the pastel-blue summary panels.
-  static const Color heroLine = Color(0xFFB8CBE5);
-  static const Color heroAccent = primary;
+  static Color categoryIconSurface(String category) =>
+      PulseThemeTokens.defaultTokens.categoryIconSurface(category);
 
-  // Data visualization neutrals.
-  static const Color chartMuted = Color(0xFFD7DEE8);
-  static const Color chartMid = Color(0xFFBAC4D1);
-  static const Color chartDark = Color(0xFF8C99AA);
-  static const Color chartLight = Color(0xFFE8ECF1);
-  static const Color chartGrid = Color(0xFFE8ECF1);
-
-  // Shape rhythm.
-  static const double radiusControl = 13;
-  static const double radiusCard = 20;
-  static const double radiusPanel = 24;
-  static const double radiusSheet = 26;
-
-  /// Soft double-shadow surface used by cards, controls, and icon wells.
   static BoxDecoration raisedDecoration({
     double radius = radiusCard,
     Color? color,
     double depth = 1,
-  }) {
-    return BoxDecoration(
-      color: color ?? surface,
-      borderRadius: BorderRadius.circular(radius),
-      boxShadow: [
-        BoxShadow(
-          color: shadowLight.withValues(alpha: 0.98),
-          offset: Offset(-6 * depth, -6 * depth),
-          blurRadius: 15 * depth,
-          spreadRadius: 0,
-        ),
-        BoxShadow(
-          color: shadowDark.withValues(alpha: 0.80),
-          offset: Offset(7 * depth, 7 * depth),
-          blurRadius: 17 * depth,
-          spreadRadius: 0,
-        ),
-      ],
-    );
-  }
+  }) => PulseThemeTokens.defaultTokens.raisedDecoration(
+    radius: radius,
+    color: color,
+    depth: depth,
+  );
 
-  /// Raised pastel-blue surface for the primary floating action button.
-  ///
-  /// A white upper-left highlight and cool lower-right shadow create depth
-  /// without reverting to the previous saturated blue button.
-  static BoxDecoration fabRaisedDecoration({double radius = 22}) {
-    return BoxDecoration(
-      color: primarySurface,
-      borderRadius: BorderRadius.circular(radius),
-      border: Border.all(
-        color: shadowLight.withValues(alpha: 0.96),
-        width: 1.4,
-      ),
-      boxShadow: [
-        BoxShadow(
-          color: shadowLight.withValues(alpha: 0.98),
-          offset: const Offset(-5, -5),
-          blurRadius: 12,
-        ),
-        BoxShadow(
-          color: shadowDark.withValues(alpha: 0.76),
-          offset: const Offset(6, 7),
-          blurRadius: 14,
-        ),
-        BoxShadow(
-          color: primary.withValues(alpha: 0.07),
-          offset: const Offset(0, 2),
-          blurRadius: 5,
-        ),
-      ],
-    );
-  }
-
-  /// Recessed treatment shown while the floating action button is pressed.
-  static BoxDecoration fabPressedDecoration({double radius = 22}) {
-    return BoxDecoration(
-      color: primarySurface,
-      borderRadius: BorderRadius.circular(radius),
-      border: Border.all(
-        color: shadowLight.withValues(alpha: 0.78),
-        width: 1.0,
-      ),
-      boxShadow: [
-        BoxShadow(
-          color: shadowDark.withValues(alpha: 0.48),
-          offset: const Offset(3, 3),
-          blurRadius: 7,
-          spreadRadius: -1,
-        ),
-        BoxShadow(
-          color: shadowLight.withValues(alpha: 0.96),
-          offset: const Offset(-3, -3),
-          blurRadius: 7,
-          spreadRadius: -1,
-        ),
-      ],
-    );
-  }
-
-  /// Recessed surface for search fields, selectors, and compact controls.
   static BoxDecoration insetDecoration({
     double radius = radiusControl,
     Color? color,
-  }) {
-    return BoxDecoration(
-      color: color ?? surfaceInset,
-      borderRadius: BorderRadius.circular(radius),
-      border: Border.all(color: shadowLight.withValues(alpha: 0.82), width: 1),
-      boxShadow: [
-        BoxShadow(
-          color: shadowDark.withValues(alpha: 0.48),
-          offset: const Offset(4, 4),
-          blurRadius: 7,
-          spreadRadius: -1,
-        ),
-        BoxShadow(
-          color: shadowLight.withValues(alpha: 0.92),
-          offset: const Offset(-3, -3),
-          blurRadius: 7,
-          spreadRadius: -1,
-        ),
-      ],
+  }) => PulseThemeTokens.defaultTokens.insetDecoration(
+    radius: radius,
+    color: color,
+  );
+
+  static BoxDecoration fabRaisedDecoration({double radius = 22}) =>
+      PulseThemeTokens.defaultTokens.fabRaisedDecoration(radius: radius);
+
+  static BoxDecoration fabPressedDecoration({double radius = 22}) =>
+      PulseThemeTokens.defaultTokens.fabPressedDecoration(radius: radius);
+
+  // Lazy per-preset cache so switching themes never rebuilds ThemeData repeatedly.
+  static final Map<PulseThemeId, ThemeData> _themeCache =
+      <PulseThemeId, ThemeData>{};
+
+  static ThemeData get lightTheme => themeDataFor(PulseThemeId.oceanMist);
+
+  static ThemeData themeDataFor(PulseThemeId id) {
+    return _themeCache.putIfAbsent(
+      id,
+      () => _buildThemeData(PulseThemeCatalog.byId(id)),
     );
   }
 
-  static final BorderRadius controlRadius = BorderRadius.circular(
-    radiusControl,
-  );
-  static final BorderRadius cardRadius = BorderRadius.circular(radiusCard);
-  static final BorderRadius panelRadius = BorderRadius.circular(radiusPanel);
+  static ThemeData _buildThemeData(PulseThemeSpec spec) {
+    final tokens = PulseThemeTokens.fromSpec(spec);
+    final isDark = spec.isDark;
+    final baseTextTheme =
+        (isDark ? ThemeData.dark() : ThemeData.light()).textTheme;
 
-  static TextTheme get _textTheme {
-    return ThemeData.light().textTheme
-        .apply(bodyColor: ink, displayColor: ink, fontFamily: 'Roboto')
+    final textTheme = baseTextTheme
+        .apply(
+          bodyColor: spec.ink,
+          displayColor: spec.ink,
+          fontFamily: 'Roboto',
+        )
         .copyWith(
-          displayLarge: const TextStyle(
+          displayLarge: TextStyle(
             fontSize: 34,
             height: 1.08,
             fontWeight: FontWeight.w500,
-            color: ink,
+            color: spec.ink,
           ),
-          displayMedium: const TextStyle(
+          displayMedium: TextStyle(
             fontSize: 30,
             height: 1.12,
             fontWeight: FontWeight.w500,
-            color: ink,
+            color: spec.ink,
           ),
-          headlineLarge: const TextStyle(
+          headlineLarge: TextStyle(
             fontSize: 26,
             height: 1.16,
             fontWeight: FontWeight.w500,
-            color: ink,
+            color: spec.ink,
           ),
-          headlineMedium: const TextStyle(
+          headlineMedium: TextStyle(
             fontSize: 22,
             height: 1.2,
             fontWeight: FontWeight.w500,
-            color: ink,
+            color: spec.ink,
           ),
-          titleLarge: const TextStyle(
+          titleLarge: TextStyle(
             fontSize: 18,
             height: 1.25,
             fontWeight: FontWeight.w500,
-            color: ink,
+            color: spec.ink,
           ),
-          titleMedium: const TextStyle(
+          titleMedium: TextStyle(
             fontSize: 15,
             height: 1.3,
             fontWeight: FontWeight.w500,
-            color: ink,
+            color: spec.ink,
           ),
-          bodyLarge: const TextStyle(
+          bodyLarge: TextStyle(
             fontSize: 16,
             height: 1.45,
             fontWeight: FontWeight.w400,
-            color: ink,
+            color: spec.ink,
           ),
-          bodyMedium: const TextStyle(
+          bodyMedium: TextStyle(
             fontSize: 14,
             height: 1.4,
             fontWeight: FontWeight.w400,
-            color: secondary,
+            color: spec.secondary,
           ),
-          bodySmall: const TextStyle(
+          bodySmall: TextStyle(
             fontSize: 12,
             height: 1.35,
             fontWeight: FontWeight.w400,
-            color: muted,
+            color: spec.muted,
           ),
-          labelLarge: const TextStyle(
+          labelLarge: TextStyle(
             fontSize: 14,
             height: 1.2,
             fontWeight: FontWeight.w500,
-            color: ink,
+            color: spec.ink,
           ),
-          labelMedium: const TextStyle(
+          labelMedium: TextStyle(
             fontSize: 12,
             height: 1.2,
             fontWeight: FontWeight.w500,
-            color: secondary,
+            color: spec.secondary,
           ),
-          labelSmall: const TextStyle(
+          labelSmall: TextStyle(
             fontSize: 11,
             height: 1.2,
             fontWeight: FontWeight.w500,
-            color: muted,
+            color: spec.muted,
           ),
         );
-  }
 
-  static final ThemeData lightTheme = ThemeData(
-    useMaterial3: true,
-    brightness: Brightness.light,
-    scaffoldBackgroundColor: background,
-    colorScheme: const ColorScheme.light(
-      primary: primary,
-      onPrimary: Colors.white,
-      secondary: income,
-      onSecondary: Colors.white,
-      error: expense,
-      onError: Colors.white,
-      surface: surface,
-      onSurface: ink,
-      outline: line,
-      outlineVariant: line,
-      surfaceContainerLowest: background,
-      surfaceContainerLow: surfaceRaised,
-      surfaceContainer: surface,
-      surfaceContainerHigh: surfaceInset,
-    ),
-    switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.resolveWith<Color?>((states) {
-        if (states.contains(WidgetState.selected)) return Colors.white;
-        return surfaceBright;
-      }),
-      trackColor: WidgetStateProperty.resolveWith<Color?>((states) {
-        if (states.contains(WidgetState.selected)) return primary;
-        return surfaceInset;
-      }),
-      trackOutlineColor: WidgetStateProperty.resolveWith<Color?>((states) {
-        if (states.contains(WidgetState.selected)) return primary;
-        return line;
-      }),
-    ),
-    textTheme: _textTheme,
-    appBarTheme: const AppBarThemeData(
-      backgroundColor: background,
-      foregroundColor: ink,
-      surfaceTintColor: Colors.transparent,
-      elevation: 0,
-      centerTitle: false,
-      titleTextStyle: TextStyle(
-        color: ink,
-        fontSize: 20,
-        fontWeight: FontWeight.w600,
+    final colorScheme = isDark
+        ? ColorScheme.dark(
+            primary: spec.primary,
+            onPrimary: spec.onPrimary,
+            primaryContainer: spec.primarySurface,
+            onPrimaryContainer: spec.ink,
+            secondary: spec.accent,
+            onSecondary: spec.background,
+            error: spec.error,
+            onError: spec.background,
+            surface: spec.surface,
+            onSurface: spec.ink,
+            onSurfaceVariant: spec.secondary,
+            outline: spec.line,
+            outlineVariant: spec.line,
+            surfaceContainerLowest: spec.background,
+            surfaceContainerLow: spec.surfaceInset,
+            surfaceContainer: spec.surface,
+            surfaceContainerHigh: spec.surfaceBright,
+          )
+        : ColorScheme.light(
+            primary: spec.primaryText,
+            onPrimary: spec.onPrimary,
+            primaryContainer: spec.primarySurface,
+            onPrimaryContainer: spec.primaryText,
+            secondary: spec.accent,
+            onSecondary: spec.ink,
+            error: spec.error,
+            onError: Colors.white,
+            surface: spec.surface,
+            onSurface: spec.ink,
+            onSurfaceVariant: spec.secondary,
+            outline: spec.line,
+            outlineVariant: spec.line,
+            surfaceContainerLowest: spec.background,
+            surfaceContainerLow: spec.surfaceBright,
+            surfaceContainer: spec.surface,
+            surfaceContainerHigh: spec.surfaceInset,
+          );
+
+    return ThemeData(
+      useMaterial3: true,
+      brightness: spec.brightness,
+      scaffoldBackgroundColor: spec.background,
+      canvasColor: spec.surface,
+      colorScheme: colorScheme,
+      extensions: <ThemeExtension<dynamic>>[tokens],
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith<Color?>((states) {
+          if (states.contains(WidgetState.selected)) return spec.onPrimary;
+          return isDark ? spec.muted : spec.surfaceBright;
+        }),
+        trackColor: WidgetStateProperty.resolveWith<Color?>((states) {
+          if (states.contains(WidgetState.selected)) return spec.primary;
+          return spec.surfaceInset;
+        }),
+        trackOutlineColor: WidgetStateProperty.resolveWith<Color?>((states) {
+          if (states.contains(WidgetState.selected)) return spec.primary;
+          return spec.line;
+        }),
       ),
-    ),
-    cardTheme: CardThemeData(
-      color: surface,
-      surfaceTintColor: Colors.transparent,
-      shadowColor: shadowDark.withValues(alpha: 0.45),
-      elevation: 4,
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(radiusCard),
-        side: BorderSide.none,
+      textTheme: textTheme,
+      appBarTheme: AppBarThemeData(
+        backgroundColor: spec.background,
+        foregroundColor: spec.ink,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: false,
+        titleTextStyle: TextStyle(
+          color: spec.ink,
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+        ),
       ),
-    ),
-    inputDecorationTheme: InputDecorationThemeData(
-      filled: true,
-      fillColor: surfaceInset,
-      isDense: false,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      hintStyle: const TextStyle(color: muted, fontSize: 14),
-      border: OutlineInputBorder(
-        borderRadius: controlRadius,
-        borderSide: BorderSide.none,
+      cardTheme: CardThemeData(
+        color: spec.surface,
+        surfaceTintColor: Colors.transparent,
+        shadowColor: spec.shadowDark.withValues(alpha: isDark ? 0.5 : 0.35),
+        elevation: isDark ? 2 : 3,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radiusCard),
+          side: BorderSide(color: spec.line.withValues(alpha: 0.7), width: 0.8),
+        ),
       ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: controlRadius,
-        borderSide: BorderSide.none,
+      inputDecorationTheme: InputDecorationThemeData(
+        filled: true,
+        fillColor: spec.surfaceInset,
+        isDense: false,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
+        hintStyle: TextStyle(color: spec.muted, fontSize: 14),
+        labelStyle: TextStyle(color: spec.secondary, fontSize: 14),
+        border: OutlineInputBorder(
+          borderRadius: controlRadius,
+          borderSide: BorderSide(color: spec.line, width: 0.8),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: controlRadius,
+          borderSide: BorderSide(color: spec.line, width: 0.8),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: controlRadius,
+          borderSide: BorderSide(color: spec.primaryText, width: 1.3),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: controlRadius,
+          borderSide: BorderSide(color: spec.error),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: controlRadius,
+          borderSide: BorderSide(color: spec.error, width: 1.2),
+        ),
       ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: controlRadius,
-        borderSide: const BorderSide(color: primary, width: 1.2),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          minimumSize: const Size(0, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          backgroundColor: spec.primarySurface,
+          foregroundColor: spec.primaryText,
+          elevation: isDark ? 0 : 1.5,
+          shadowColor: spec.shadowDark.withValues(alpha: 0.4),
+          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          shape: RoundedRectangleBorder(borderRadius: controlRadius),
+        ),
       ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: controlRadius,
-        borderSide: const BorderSide(color: expense),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(0, 46),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          backgroundColor: spec.primarySurface,
+          foregroundColor: spec.primaryText,
+          elevation: isDark ? 0 : 1.5,
+          shadowColor: spec.shadowDark.withValues(alpha: 0.4),
+          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          shape: RoundedRectangleBorder(borderRadius: controlRadius),
+        ),
       ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: controlRadius,
-        borderSide: const BorderSide(color: expense, width: 1.2),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(0, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          foregroundColor: spec.primaryText,
+          backgroundColor: spec.surface,
+          elevation: 0,
+          side: BorderSide(color: spec.line, width: 0.9),
+          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+          shape: RoundedRectangleBorder(borderRadius: controlRadius),
+        ),
       ),
-    ),
-    elevatedButtonTheme: ElevatedButtonThemeData(
-      style: ElevatedButton.styleFrom(
-        minimumSize: const Size(0, 44),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-        backgroundColor: primarySurface,
-        foregroundColor: primary,
-        elevation: 2,
-        shadowColor: shadowDark.withValues(alpha: 0.48),
-        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: spec.primaryText,
+          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+          shape: RoundedRectangleBorder(borderRadius: controlRadius),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: spec.surface,
+        selectedColor: spec.primarySurface,
+        disabledColor: spec.surfaceInset,
+        secondarySelectedColor: spec.primarySurface,
+        labelStyle: TextStyle(
+          color: spec.secondary,
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+        ),
+        secondaryLabelStyle: TextStyle(
+          color: spec.primaryText,
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        shape: RoundedRectangleBorder(
+          borderRadius: controlRadius,
+          side: BorderSide(color: spec.line, width: 0.8),
+        ),
+        showCheckmark: false,
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: spec.primarySurface,
+        foregroundColor: spec.primaryText,
+        elevation: 0,
+        focusElevation: 0,
+        hoverElevation: 0,
+        highlightElevation: 0,
+        splashColor: spec.primary.withValues(alpha: 0.14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      ),
+      bottomAppBarTheme: BottomAppBarThemeData(
+        color: spec.background,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+      ),
+      dividerTheme: DividerThemeData(
+        color: spec.line,
+        thickness: 0.8,
+        space: 1,
+      ),
+      iconTheme: IconThemeData(color: spec.secondary, size: 20),
+      popupMenuTheme: PopupMenuThemeData(
+        color: spec.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: spec.line, width: 0.8),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: isDark ? spec.surfaceBright : spec.ink,
+        contentTextStyle: TextStyle(
+          color: isDark ? spec.ink : Colors.white,
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+        ),
+        behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: controlRadius),
       ),
-    ),
-    filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(
-        minimumSize: const Size(0, 46),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-        backgroundColor: primarySurface,
-        foregroundColor: primary,
-        elevation: 2,
-        shadowColor: shadowDark.withValues(alpha: 0.48),
-        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-        shape: RoundedRectangleBorder(borderRadius: controlRadius),
+      splashFactory: InkRipple.splashFactory,
+      visualDensity: VisualDensity.standard,
+      dialogTheme: DialogThemeData(
+        backgroundColor: spec.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 8,
+        shadowColor: spec.shadowDark.withValues(alpha: 0.45),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radiusPanel),
+          side: isDark
+              ? BorderSide(color: spec.line, width: 0.9)
+              : BorderSide.none,
+        ),
       ),
-    ),
-    outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size(0, 44),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        foregroundColor: primary,
-        backgroundColor: surfaceRaised,
-        elevation: 1.5,
-        shadowColor: shadowDark.withValues(alpha: 0.42),
-        side: BorderSide.none,
-        textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-        shape: RoundedRectangleBorder(borderRadius: controlRadius),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: spec.surface,
+        surfaceTintColor: Colors.transparent,
+        showDragHandle: true,
+        dragHandleColor: spec.line,
       ),
-    ),
-    textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(
-        foregroundColor: primary,
-        textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
-        shape: RoundedRectangleBorder(borderRadius: controlRadius),
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: spec.surface,
+        surfaceTintColor: Colors.transparent,
+        headerBackgroundColor: spec.heroSurface,
+        headerForegroundColor: spec.heroText,
       ),
-    ),
-    chipTheme: ChipThemeData(
-      backgroundColor: surfaceRaised,
-      selectedColor: primarySurface,
-      disabledColor: surfaceRaised,
-      secondarySelectedColor: primarySurface,
-      labelStyle: const TextStyle(
-        color: secondary,
-        fontSize: 12,
-        fontWeight: FontWeight.w500,
+      timePickerTheme: TimePickerThemeData(
+        backgroundColor: spec.surface,
+        dialBackgroundColor: spec.surfaceInset,
       ),
-      secondaryLabelStyle: const TextStyle(
-        color: primary,
-        fontSize: 12,
-        fontWeight: FontWeight.w500,
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      shape: RoundedRectangleBorder(
-        borderRadius: controlRadius,
-        side: BorderSide.none,
-      ),
-      showCheckmark: false,
-    ),
-    floatingActionButtonTheme: FloatingActionButtonThemeData(
-      backgroundColor: primarySurface,
-      foregroundColor: primary,
-      elevation: 0,
-      focusElevation: 0,
-      hoverElevation: 0,
-      highlightElevation: 0,
-      splashColor: primary.withValues(alpha: 0.12),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-    ),
-    bottomAppBarTheme: const BottomAppBarThemeData(
-      color: background,
-      elevation: 0,
-      surfaceTintColor: Colors.transparent,
-    ),
-    dividerTheme: const DividerThemeData(color: line, thickness: 0.8, space: 1),
-    iconTheme: const IconThemeData(color: secondary, size: 20),
-    snackBarTheme: SnackBarThemeData(
-      backgroundColor: ink,
-      contentTextStyle: const TextStyle(
-        color: Colors.white,
-        fontSize: 13,
-        fontWeight: FontWeight.w500,
-      ),
-      behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: controlRadius),
-    ),
-    splashFactory: InkRipple.splashFactory,
-    visualDensity: VisualDensity.standard,
-    dialogTheme: DialogThemeData(
-      backgroundColor: surface,
-      surfaceTintColor: Colors.transparent,
-      elevation: 8,
-      shadowColor: shadowDark.withValues(alpha: 0.45),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(radiusPanel),
-      ),
-    ),
-    bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: surface,
-      surfaceTintColor: Colors.transparent,
-      showDragHandle: true,
-    ),
-  );
+    );
+  }
 }

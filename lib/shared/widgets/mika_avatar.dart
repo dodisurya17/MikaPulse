@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme/app_theme.dart';
+
 /// Contextual expressions for the same Mika character.
 /// Keep her design, outfit and proportions consistent across the app.
 enum MikaExpression {
@@ -54,9 +56,9 @@ class MikaAvatar extends StatelessWidget {
           return SizedBox(
             width: width,
             height: height,
-            child: const Icon(
+            child: Icon(
               Icons.face_retouching_natural_outlined,
-              color: Color(0xFF768396),
+              color: context.pulseTheme.muted,
             ),
           );
         },

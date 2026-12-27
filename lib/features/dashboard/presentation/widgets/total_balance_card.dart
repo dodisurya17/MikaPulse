@@ -62,15 +62,21 @@ class _TotalBalanceCardState extends State<TotalBalanceCard> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
     final borderRadius = BorderRadius.circular(AppTheme.radiusCard);
 
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
         borderRadius: borderRadius,
+        border: tokens.isDark
+            ? Border.all(color: tokens.line.withValues(alpha: 0.7), width: 0.9)
+            : null,
         boxShadow: [
           BoxShadow(
-            color: AppTheme.shadowDark.withValues(alpha: 0.28),
+            color: tokens.shadowDark.withValues(
+              alpha: tokens.isDark ? 0.5 : 0.28,
+            ),
             offset: const Offset(0, 8),
             blurRadius: 18,
           ),
@@ -121,9 +127,9 @@ class _TotalBalanceCardState extends State<TotalBalanceCard> {
                               ),
                             ),
                           ),
-                          const PulseRule(
-                            color: Color(0x80FFFFFF),
-                            accent: Color(0xFF82AEFF),
+                          PulseRule(
+                            color: const Color(0x80FFFFFF),
+                            accent: tokens.accent,
                           ),
                           SizedBox(
                             width: double.infinity,

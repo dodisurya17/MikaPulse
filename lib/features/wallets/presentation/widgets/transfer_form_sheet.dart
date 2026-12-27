@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../app/theme/app_theme.dart';
+import '../../../../app/theme/pulse_theme_extension.dart';
 import '../../../../shared/widgets/pulse_toast.dart';
 import '../../../../core/database/app_database.dart';
 import '../../data/wallet_provider.dart';
@@ -82,16 +82,6 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
       initialDate: _transferDate,
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: Theme.of(
-              context,
-            ).colorScheme.copyWith(primary: AppTheme.primary),
-          ),
-          child: child!,
-        );
-      },
     );
 
     if (selectedDate != null && mounted) {
@@ -180,7 +170,8 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
     }
   }
 
-  InputDecoration _inputDecoration({
+  InputDecoration _inputDecoration(
+    PulseThemeTokens tokens, {
     required String label,
     String? hint,
     Widget? prefixIcon,
@@ -190,7 +181,7 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
       hintText: hint,
       prefixIcon: prefixIcon,
       filled: true,
-      fillColor: AppTheme.background,
+      fillColor: tokens.surfaceInset,
       contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
@@ -202,30 +193,32 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppTheme.primary, width: 1.3),
+        borderSide: BorderSide(color: tokens.primary, width: 1.3),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppTheme.expense),
+        borderSide: BorderSide(color: tokens.expense),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppTheme.expense, width: 1.3),
+        borderSide: BorderSide(color: tokens.expense, width: 1.3),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
+
     // The inset dependency is isolated in the scroll view wrapper.
     // The form subtree keeps the same widget instance during keyboard animation.
     return Container(
       decoration: BoxDecoration(
-        color: AppTheme.surface,
+        color: tokens.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.shadowDark.withValues(alpha: 0.38),
+            color: tokens.shadowDark.withValues(alpha: 0.38),
             offset: const Offset(0, -5),
             blurRadius: 18,
           ),
@@ -246,7 +239,7 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
                     width: 42,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: AppTheme.line,
+                      color: tokens.line,
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
@@ -256,18 +249,18 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
 
                 Text(
                   _isEditing ? 'Edit Transfer' : 'New Transfer',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 21,
                     fontWeight: FontWeight.w500,
-                    color: AppTheme.ink,
+                    color: tokens.ink,
                   ),
                 ),
 
                 const SizedBox(height: 5),
 
-                const Text(
+                Text(
                   'Move money between your wallets.',
-                  style: TextStyle(fontSize: 12, color: AppTheme.muted),
+                  style: TextStyle(fontSize: 12, color: tokens.muted),
                 ),
 
                 const SizedBox(height: 25),
@@ -277,18 +270,20 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: AppTheme.primarySurface,
+                      color: tokens.primarySurface,
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: const Text(
+                    child: Text(
                       'You need at least two active wallets to make a transfer.',
-                      style: TextStyle(fontSize: 12, color: AppTheme.primary),
+                      style: TextStyle(fontSize: 12, color: tokens.primaryText),
                     ),
                   )
                 else ...[
                   DropdownButtonFormField<int>(
                     initialValue: _sourceWalletId,
+                    dropdownColor: tokens.surface,
                     decoration: _inputDecoration(
+                      tokens,
                       label: 'From Wallet',
                       prefixIcon: const Icon(
                         Icons.account_balance_wallet_outlined,
@@ -332,12 +327,12 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
                       width: 38,
                       height: 38,
                       decoration: BoxDecoration(
-                        color: AppTheme.primarySurface,
+                        color: tokens.primarySurface,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.south_rounded,
-                        color: AppTheme.primary,
+                        color: tokens.primaryText,
                       ),
                     ),
                   ),
@@ -346,7 +341,9 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
 
                   DropdownButtonFormField<int>(
                     initialValue: _destinationWalletId,
+                    dropdownColor: tokens.surface,
                     decoration: _inputDecoration(
+                      tokens,
                       label: 'To Wallet',
                       prefixIcon: const Icon(
                         Icons.account_balance_wallet_outlined,
@@ -389,6 +386,7 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
                     keyboardType: TextInputType.number,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     decoration: _inputDecoration(
+                      tokens,
                       label: 'Transfer Amount',
                       hint: 'Enter amount',
                       prefixIcon: const Icon(Icons.payments_outlined),
@@ -406,12 +404,12 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
 
                   const SizedBox(height: 16),
 
-                  const Text(
+                  Text(
                     'Transfer Date',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
-                      color: AppTheme.ink,
+                      color: tokens.ink,
                     ),
                   ),
 
@@ -427,15 +425,15 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
                         vertical: 16,
                       ),
                       decoration: BoxDecoration(
-                        color: AppTheme.background,
+                        color: tokens.surfaceInset,
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.calendar_today_outlined,
                             size: 19,
-                            color: AppTheme.muted,
+                            color: tokens.muted,
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -444,15 +442,12 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
                                 'dd MMMM yyyy',
                                 'en_US',
                               ).format(_transferDate),
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: AppTheme.ink,
-                              ),
+                              style: TextStyle(fontSize: 13, color: tokens.ink),
                             ),
                           ),
-                          const Icon(
+                          Icon(
                             Icons.keyboard_arrow_down_rounded,
-                            color: AppTheme.muted,
+                            color: tokens.muted,
                           ),
                         ],
                       ),
@@ -467,6 +462,7 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
                     maxLength: 200,
                     decoration:
                         _inputDecoration(
+                          tokens,
                           label: 'Note (Optional)',
                           hint: 'What is this transfer for?',
                           prefixIcon: const Icon(Icons.notes_rounded),
@@ -485,15 +481,12 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: AppTheme.expenseSurface,
+                        color: tokens.expenseSurface,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
                         _errorMessage!,
-                        style: const TextStyle(
-                          color: AppTheme.expense,
-                          fontSize: 12,
-                        ),
+                        style: TextStyle(color: tokens.expense, fontSize: 12),
                       ),
                     ),
                   ],
@@ -508,24 +501,23 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
                           ? null
                           : _saveTransfer,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primarySurface,
-                        foregroundColor: AppTheme.primary,
-                        disabledBackgroundColor: AppTheme.line,
+                        backgroundColor: tokens.primarySurface,
+                        foregroundColor: tokens.primaryText,
+                        disabledBackgroundColor: tokens.line,
+                        disabledForegroundColor: tokens.muted,
                         elevation: 2,
-                        shadowColor: AppTheme.shadowDark.withValues(
-                          alpha: 0.42,
-                        ),
+                        shadowColor: tokens.shadowDark.withValues(alpha: 0.42),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(15),
                         ),
                       ),
                       child: _isSaving
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 21,
                               height: 21,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: AppTheme.primary,
+                                color: tokens.primaryText,
                               ),
                             )
                           : Text(

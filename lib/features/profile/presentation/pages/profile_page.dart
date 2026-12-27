@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_theme.dart';
+import '../../../../app/theme/pulse_theme_provider.dart';
 import '../../../../core/notifications/mika_reminder_notification_service.dart';
 import '../../../backup/presentation/widgets/pulse_backup_card.dart';
 import '../../../backup/presentation/widgets/pulse_local_backup_card.dart';
@@ -12,6 +13,7 @@ import '../../../../shared/widgets/pulse_toast.dart';
 import '../../data/profile_provider.dart';
 import '../../data/profile_media_provider.dart';
 import '../../data/profile_media_image_service.dart';
+import 'appearance_page.dart';
 
 class _EditProfileNameDialog extends StatefulWidget {
   const _EditProfileNameDialog({required this.initialName});
@@ -135,59 +137,64 @@ class ProfilePage extends ConsumerWidget {
     WidgetRef ref,
     String currentName,
   ) async {
+    final tokens = context.pulseTheme;
     final action = await showModalBottomSheet<_ProfileEditAction>(
       context: context,
-      backgroundColor: AppTheme.surface,
+      backgroundColor: tokens.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 38,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppTheme.muted.withValues(alpha: 0.35),
-                    borderRadius: BorderRadius.circular(99),
+      builder: (sheetContext) {
+        final sheetTokens = sheetContext.pulseTheme;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 38,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: sheetTokens.muted.withValues(alpha: 0.35),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 18),
-              const Text('Edit profile', style: AppTheme.sectionTitleStyle),
-              const SizedBox(height: 10),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(
-                  Icons.photo_camera_back_outlined,
-                  color: AppTheme.primary,
+                const SizedBox(height: 18),
+                Text('Edit profile', style: sheetTokens.sectionTitleStyle),
+                const SizedBox(height: 10),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    Icons.photo_camera_back_outlined,
+                    color: sheetTokens.primaryText,
+                  ),
+                  title: const Text('Change profile photo'),
+                  subtitle: const Text('Choose and crop a photo'),
+                  onTap: () => Navigator.of(
+                    sheetContext,
+                  ).pop(_ProfileEditAction.changePhoto),
                 ),
-                title: const Text('Change profile photo'),
-                subtitle: const Text('Choose and crop a photo'),
-                onTap: () => Navigator.of(
-                  sheetContext,
-                ).pop(_ProfileEditAction.changePhoto),
-              ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(
-                  Icons.edit_outlined,
-                  color: AppTheme.primary,
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    Icons.edit_outlined,
+                    color: sheetTokens.primaryText,
+                  ),
+                  title: const Text('Edit display name'),
+                  subtitle: const Text('Change the name shown in PULSE'),
+                  onTap: () => Navigator.of(
+                    sheetContext,
+                  ).pop(_ProfileEditAction.editName),
                 ),
-                title: const Text('Edit display name'),
-                subtitle: const Text('Change the name shown in PULSE'),
-                onTap: () =>
-                    Navigator.of(sheetContext).pop(_ProfileEditAction.editName),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
 
     if (!context.mounted || action == null) return;
@@ -203,6 +210,7 @@ class ProfilePage extends ConsumerWidget {
   }
 
   Future<void> _changeProfilePhoto(BuildContext context, WidgetRef ref) async {
+    final tokens = context.pulseTheme;
     final service = ref.read(profileMediaImageServiceProvider);
     final oldPath = ref.read(profileMediaProvider).avatarPath;
     String? newPath;
@@ -214,6 +222,9 @@ class ProfilePage extends ConsumerWidget {
         toolbarTitle: 'Crop profile photo',
         aspectRatio: 1,
         circleCrop: true,
+        toolbarColor: tokens.background,
+        toolbarWidgetColor: tokens.primaryText,
+        backgroundColor: tokens.background,
       );
       if (newPath == null) return;
       if (!context.mounted) {
@@ -252,6 +263,7 @@ class ProfilePage extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
   ) async {
+    final tokens = context.pulseTheme;
     final service = ref.read(profileMediaImageServiceProvider);
     final oldPath = ref.read(profileMediaProvider).balanceBackgroundPath;
     String? newPath;
@@ -263,6 +275,9 @@ class ProfilePage extends ConsumerWidget {
         toolbarTitle: 'Adjust Total Balance background',
         aspectRatio: 2.08,
         circleCrop: false,
+        toolbarColor: tokens.background,
+        toolbarWidgetColor: tokens.primaryText,
+        backgroundColor: tokens.background,
       );
       if (newPath == null) return;
       if (!context.mounted) {
@@ -350,23 +365,32 @@ class ProfilePage extends ConsumerWidget {
     }
   }
 
+  void _openAppearancePage(BuildContext context) {
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const AppearancePage()));
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final tokens = context.pulseTheme;
     final profileAsync = ref.watch(appProfileProvider);
     final profileMedia = ref.watch(profileMediaProvider);
+    final activeThemeId = ref.watch(pulseThemeIdProvider);
+    final activeThemeName = PulseThemeCatalog.byId(activeThemeId).name;
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: AppTheme.background,
+      backgroundColor: tokens.background,
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 22, 20, 34),
+          padding: const EdgeInsets.fromLTRB(20, 22, 20, 100),
           children: [
-            const Text('Profile', style: AppTheme.pageTitleStyle),
+            Text('Profile', style: tokens.pageTitleStyle),
             const SizedBox(height: 5),
-            const Text(
+            Text(
               'Manage your profile and money settings.',
-              style: TextStyle(fontSize: 12, color: AppTheme.muted),
+              style: TextStyle(fontSize: 12, color: tokens.muted),
             ),
             const SizedBox(height: 24),
             profileAsync.when(
@@ -387,6 +411,13 @@ class ProfilePage extends ConsumerWidget {
             ),
             const SizedBox(height: 24),
             const _SectionLabel('Personalization'),
+            const SizedBox(height: 12),
+            _ProfileMenuItem(
+              icon: Icons.palette_outlined,
+              title: 'Appearance',
+              subtitle: activeThemeName,
+              onTap: () => _openAppearancePage(context),
+            ),
             const SizedBox(height: 12),
             _TotalBalanceBackgroundCard(
               imagePath: profileMedia.balanceBackgroundPath,
@@ -459,9 +490,10 @@ class _ProfileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
     return Container(
       padding: const EdgeInsets.all(18),
-      decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
+      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
       child: Row(
         children: [
           ClipRRect(
@@ -489,16 +521,16 @@ class _ProfileCard extends StatelessWidget {
                   name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w500,
-                    color: AppTheme.ink,
+                    color: tokens.ink,
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Personal Finance',
-                  style: TextStyle(fontSize: 11, color: AppTheme.muted),
+                  style: TextStyle(fontSize: 11, color: tokens.muted),
                 ),
               ],
             ),
@@ -507,7 +539,7 @@ class _ProfileCard extends StatelessWidget {
             IconButton(
               tooltip: 'Edit profile',
               onPressed: onEdit,
-              icon: const Icon(Icons.edit_outlined, color: AppTheme.primary),
+              icon: Icon(Icons.edit_outlined, color: tokens.primaryText),
             ),
         ],
       ),
@@ -522,15 +554,16 @@ class _ProfileInitial extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
     return Container(
       alignment: Alignment.center,
-      color: AppTheme.primarySurface,
+      color: tokens.primarySurface,
       child: Text(
         initial,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 22,
           fontWeight: FontWeight.w500,
-          color: AppTheme.primary,
+          color: tokens.primaryText,
         ),
       ),
     );
@@ -550,9 +583,10 @@ class _TotalBalanceBackgroundCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
     return Container(
       padding: const EdgeInsets.all(15),
-      decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
+      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -582,7 +616,7 @@ class _TotalBalanceBackgroundCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 13),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -591,13 +625,13 @@ class _TotalBalanceBackgroundCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: AppTheme.ink,
+                        color: tokens.ink,
                       ),
                     ),
-                    SizedBox(height: 4),
+                    const SizedBox(height: 4),
                     Text(
                       'Choose, crop, and position your photo.',
-                      style: TextStyle(fontSize: 10, color: AppTheme.muted),
+                      style: TextStyle(fontSize: 10, color: tokens.muted),
                     ),
                   ],
                 ),
@@ -641,24 +675,25 @@ class _TotalBalanceLayoutCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
     return Container(
       padding: const EdgeInsets.all(15),
-      decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
+      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Total Balance layout',
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: AppTheme.ink,
+              color: tokens.ink,
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Choose how the balance information is aligned.',
-            style: TextStyle(fontSize: 10, color: AppTheme.muted),
+            style: TextStyle(fontSize: 10, color: tokens.muted),
           ),
           const SizedBox(height: 13),
           Row(
@@ -706,13 +741,14 @@ class _BalanceLayoutOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
     return Expanded(
       child: Semantics(
         button: true,
         selected: selected,
         label: '$label alignment',
         child: Material(
-          color: selected ? AppTheme.primarySurface : AppTheme.surface,
+          color: selected ? tokens.primarySurface : tokens.surface,
           borderRadius: BorderRadius.circular(13),
           child: InkWell(
             onTap: onTap,
@@ -723,7 +759,7 @@ class _BalanceLayoutOption extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(13),
                 border: Border.all(
-                  color: selected ? AppTheme.primary : AppTheme.line,
+                  color: selected ? tokens.primaryText : tokens.line,
                   width: selected ? 1.3 : 0.8,
                 ),
               ),
@@ -733,7 +769,7 @@ class _BalanceLayoutOption extends StatelessWidget {
                   Icon(
                     icon,
                     size: 20,
-                    color: selected ? AppTheme.primary : AppTheme.muted,
+                    color: selected ? tokens.primaryText : tokens.muted,
                   ),
                   const SizedBox(height: 5),
                   Text(
@@ -741,7 +777,7 @@ class _BalanceLayoutOption extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                      color: selected ? AppTheme.primary : AppTheme.secondary,
+                      color: selected ? tokens.primaryText : tokens.secondary,
                     ),
                   ),
                 ],
@@ -762,10 +798,10 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       label,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 10,
         fontWeight: FontWeight.w500,
-        color: AppTheme.muted,
+        color: context.pulseTheme.muted,
       ),
     );
   }
@@ -786,21 +822,20 @@ class _ProfileMenuItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppTheme.surface,
-      elevation: 4,
-      shadowColor: AppTheme.shadowDark.withValues(alpha: 0.42),
-      borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-      child: InkWell(
-        onTap: onTap,
+    final tokens = context.pulseTheme;
+    return Container(
+      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
+      child: Material(
+        type: MaterialType.transparency,
         borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-        child: _ProfileItemContent(
-          icon: icon,
-          title: title,
-          subtitle: subtitle,
-          trailing: const Icon(
-            Icons.chevron_right_rounded,
-            color: AppTheme.muted,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+          child: _ProfileItemContent(
+            icon: icon,
+            title: title,
+            subtitle: subtitle,
+            trailing: Icon(Icons.chevron_right_rounded, color: tokens.muted),
           ),
         ),
       ),
@@ -821,11 +856,9 @@ class _ProfileInfoItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppTheme.surface,
-      elevation: 4,
-      shadowColor: AppTheme.shadowDark.withValues(alpha: 0.42),
-      borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+    final tokens = context.pulseTheme;
+    return Container(
+      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
       child: _ProfileItemContent(icon: icon, title: title, subtitle: subtitle),
     );
   }
@@ -846,6 +879,7 @@ class _ProfileItemContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
     return Padding(
       padding: const EdgeInsets.all(15),
       child: Row(
@@ -854,10 +888,10 @@ class _ProfileItemContent extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: AppTheme.primarySurface,
+              color: tokens.primarySurface,
               borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(icon, color: AppTheme.primary, size: 21),
+            child: Icon(icon, color: tokens.primaryText, size: 21),
           ),
           const SizedBox(width: 13),
           Expanded(
@@ -866,16 +900,16 @@ class _ProfileItemContent extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: AppTheme.ink,
+                    color: tokens.ink,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   subtitle,
-                  style: const TextStyle(fontSize: 10, color: AppTheme.muted),
+                  style: TextStyle(fontSize: 10, color: tokens.muted),
                 ),
               ],
             ),
@@ -1014,9 +1048,10 @@ class _MikaReminderCardState extends State<_MikaReminderCard>
         ? 'Mika will gently remind you to record your finances.'
         : 'Turn this on for gentle finance reminders from Mika.';
 
+    final tokens = context.pulseTheme;
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
+      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1026,17 +1061,17 @@ class _MikaReminderCardState extends State<_MikaReminderCard>
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: AppTheme.primarySurface,
+                  color: tokens.primarySurface,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.notifications_active_outlined,
-                  color: AppTheme.primary,
+                  color: tokens.primaryText,
                   size: 21,
                 ),
               ),
               const SizedBox(width: 13),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1045,13 +1080,13 @@ class _MikaReminderCardState extends State<_MikaReminderCard>
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
-                        color: AppTheme.ink,
+                        color: tokens.ink,
                       ),
                     ),
-                    SizedBox(height: 4),
+                    const SizedBox(height: 4),
                     Text(
                       'Daily finance reminders',
-                      style: TextStyle(fontSize: 10, color: AppTheme.muted),
+                      style: TextStyle(fontSize: 10, color: tokens.muted),
                     ),
                   ],
                 ),
@@ -1072,15 +1107,15 @@ class _MikaReminderCardState extends State<_MikaReminderCard>
           const SizedBox(height: 12),
           Text(
             description,
-            style: const TextStyle(fontSize: 11, color: AppTheme.muted),
+            style: TextStyle(fontSize: 11, color: tokens.muted),
           ),
           if (_isSupported && _isReady) ...[
             const SizedBox(height: 5),
-            const Text(
+            Text(
               '07:00 | 15:00 | 23:00 | Local device time',
               style: TextStyle(
                 fontSize: 10,
-                color: AppTheme.primary,
+                color: tokens.primaryText,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -1216,9 +1251,10 @@ class _MikaCornerNotificationCardState
         ? 'Mika mengirim 3-4 pesan kecil sepanjang hari.'
         : 'Aktifkan beberapa pesan kecil dari Mika setiap hari.';
 
+    final tokens = context.pulseTheme;
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
+      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1228,17 +1264,17 @@ class _MikaCornerNotificationCardState
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: AppTheme.primarySurface,
+                  color: tokens.primarySurface,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.auto_awesome_rounded,
-                  color: AppTheme.primary,
+                  color: tokens.primaryText,
                   size: 21,
                 ),
               ),
               const SizedBox(width: 13),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1247,13 +1283,13 @@ class _MikaCornerNotificationCardState
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
-                        color: AppTheme.ink,
+                        color: tokens.ink,
                       ),
                     ),
-                    SizedBox(height: 4),
+                    const SizedBox(height: 4),
                     Text(
                       'Pesan kecil dari Mika',
-                      style: TextStyle(fontSize: 10, color: AppTheme.muted),
+                      style: TextStyle(fontSize: 10, color: tokens.muted),
                     ),
                   ],
                 ),
@@ -1272,17 +1308,14 @@ class _MikaCornerNotificationCardState
             ],
           ),
           const SizedBox(height: 12),
-          Text(
-            subtitle,
-            style: const TextStyle(fontSize: 11, color: AppTheme.muted),
-          ),
+          Text(subtitle, style: TextStyle(fontSize: 11, color: tokens.muted)),
           if (_isSupported && _isReady) ...[
             const SizedBox(height: 5),
-            const Text(
+            Text(
               'Waktu acak: 08.00-21.00 | Jeda minimal 2,5 jam',
               style: TextStyle(
                 fontSize: 10,
-                color: AppTheme.primary,
+                color: tokens.primaryText,
                 fontWeight: FontWeight.w500,
               ),
             ),

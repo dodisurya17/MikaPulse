@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_theme.dart';
 
-// REUSABLE SUMMARY CARD
 class DashboardSummaryCard extends StatelessWidget {
   final String title;
   final String amount;
@@ -25,9 +24,11 @@ class DashboardSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
+
     return Container(
       padding: const EdgeInsets.all(15),
-      decoration: AppTheme.raisedDecoration(radius: 20),
+      decoration: tokens.raisedDecoration(radius: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -36,59 +37,51 @@ class DashboardSummaryCard extends StatelessWidget {
               Container(
                 width: 30,
                 height: 30,
-                decoration: AppTheme.raisedDecoration(
+                decoration: tokens.raisedDecoration(
                   radius: 10,
                   color: background,
                   depth: 0.34,
                 ),
                 child: Icon(icon, color: color, size: 17),
               ),
-
               const SizedBox(width: 8),
-
-              Text(
-                title,
-                style: const TextStyle(fontSize: 12, color: AppTheme.muted),
-              ),
+              Text(title, style: TextStyle(fontSize: 12, color: tokens.muted)),
             ],
           ),
-
           const SizedBox(height: 15),
-
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
               amount,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
-                color: AppTheme.ink,
+                color: tokens.ink,
               ),
             ),
           ),
           const SizedBox(height: 10),
-
-          _buildComparison(),
+          _buildComparison(tokens),
         ],
       ),
     );
   }
 
-  Widget _buildComparison() {
+  Widget _buildComparison(PulseThemeTokens tokens) {
     final percentage = changePercentage;
 
     if (percentage == null) {
-      return const Row(
+      return Row(
         children: [
-          Icon(Icons.info_outline_rounded, size: 12, color: AppTheme.muted),
-          SizedBox(width: 4),
+          Icon(Icons.info_outline_rounded, size: 12, color: tokens.muted),
+          const SizedBox(width: 4),
           Flexible(
             child: Text(
               'No previous data',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 9, color: AppTheme.muted),
+              style: TextStyle(fontSize: 9, color: tokens.muted),
             ),
           ),
         ],
@@ -97,14 +90,13 @@ class DashboardSummaryCard extends StatelessWidget {
 
     final isIncrease = percentage > 0;
     final isUnchanged = percentage == 0;
-
     final isFavorable = isUnchanged || (isExpense ? !isIncrease : isIncrease);
 
     final comparisonColor = isUnchanged
-        ? AppTheme.muted
+        ? tokens.muted
         : isFavorable
-        ? AppTheme.income
-        : AppTheme.expense;
+        ? tokens.income
+        : tokens.expense;
 
     final comparisonIcon = isUnchanged
         ? Icons.remove_rounded
@@ -136,7 +128,6 @@ class DashboardSummaryCard extends StatelessWidget {
   }
 }
 
-// REUSABLE TRANSACTION ITEM
 class DashboardTransactionTile extends StatelessWidget {
   final String title;
   final String category;
@@ -161,21 +152,21 @@ class DashboardTransactionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
+
     return Row(
       children: [
         Container(
           width: 46,
           height: 46,
-          decoration: AppTheme.raisedDecoration(
+          decoration: tokens.raisedDecoration(
             radius: 15,
             color: background,
             depth: 0.42,
           ),
           child: Icon(icon, color: color),
         ),
-
         const SizedBox(width: 12),
-
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -184,33 +175,29 @@ class DashboardTransactionTile extends StatelessWidget {
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
-                  color: AppTheme.ink,
+                  color: tokens.ink,
                 ),
               ),
-
               const SizedBox(height: 4),
-
               Text(
                 '$category • $walletName',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 11, color: AppTheme.muted),
+                style: TextStyle(fontSize: 11, color: tokens.muted),
               ),
             ],
           ),
         ),
-
         const SizedBox(width: 8),
-
         Text(
           amount,
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w500,
-            color: amountColor ?? AppTheme.ink,
+            color: amountColor ?? tokens.ink,
           ),
         ),
       ],

@@ -31,12 +31,13 @@ class PulseSegmentedControl<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppTheme.surfaceRaised,
+        color: tokens.surfaceInset,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.line, width: 0.8),
+        border: Border.all(color: tokens.line, width: 0.8),
       ),
       child: Row(
         children: [
@@ -72,7 +73,8 @@ class _PulseSegment<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final foreground = selected ? AppTheme.primary : AppTheme.secondary;
+    final tokens = context.pulseTheme;
+    final foreground = selected ? tokens.primaryText : tokens.secondary;
 
     return Semantics(
       button: true,
@@ -89,10 +91,10 @@ class _PulseSegment<T> extends StatelessWidget {
             height: height,
             padding: const EdgeInsets.symmetric(horizontal: 6),
             decoration: BoxDecoration(
-              color: selected ? AppTheme.surface : Colors.transparent,
+              color: selected ? tokens.surface : Colors.transparent,
               borderRadius: BorderRadius.circular(9),
               border: selected
-                  ? Border.all(color: AppTheme.line, width: 0.8)
+                  ? Border.all(color: tokens.line, width: 0.8)
                   : null,
             ),
             child: Row(

@@ -237,6 +237,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
     final transactionsAsync = ref.watch(transactionsProvider);
     final walletsAsync = ref.watch(walletsProvider);
     final walletNames = ref.watch(walletNamesByIdProvider);
@@ -244,7 +245,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: AppTheme.background,
+      backgroundColor: tokens.background,
       body: SafeArea(
         child: transactionsAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -269,10 +270,11 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
 
                 return Column(
                   children: [
-                    _buildHeader(allTransactions.length),
+                    _buildHeader(tokens, allTransactions.length),
 
                     Expanded(
                       child: _buildActivityList(
+                        tokens: tokens,
                         categories: categories,
                         wallets: wallets,
                         totalIncome: computed.totalIncome,
@@ -293,6 +295,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
   }
 
   Widget _buildActivityList({
+    required PulseThemeTokens tokens,
     required List<String> categories,
     required List<WalletEntry> wallets,
     required int totalIncome,
@@ -304,15 +307,15 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
     // Keep the filter/summary controls as a short fixed prefix, then build
     // date groups lazily so long histories do not construct every tile at once.
     final headerItems = <Widget>[
-      _buildSearchField(),
+      _buildSearchField(tokens),
       const SizedBox(height: 16),
       _buildTypeFilters(),
       const SizedBox(height: 12),
-      _buildHistoryScope(),
+      _buildHistoryScope(tokens),
       const SizedBox(height: 12),
-      _buildAdditionalFilters(categories, wallets),
+      _buildAdditionalFilters(tokens, categories, wallets),
       const SizedBox(height: 20),
-      _buildSummary(totalIncome, totalExpense, filteredCount),
+      _buildSummary(tokens, totalIncome, totalExpense, filteredCount),
       const SizedBox(height: 24),
     ];
     final groupEntries = groups.entries.toList(growable: false);
@@ -323,16 +326,16 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
       itemCount: headerItems.length + (hasGroups ? groupEntries.length : 1),
       itemBuilder: (context, index) {
         if (index < headerItems.length) return headerItems[index];
-        if (!hasGroups) return _buildEmptyState();
+        if (!hasGroups) return _buildEmptyState(tokens);
 
         final entry = groupEntries[index - headerItems.length];
-        return _buildDateGroup(entry.key, entry.value, walletNames);
+        return _buildDateGroup(tokens, entry.key, entry.value, walletNames);
       },
     );
   }
 
   // HEADER
-  Widget _buildHeader(int transactionCount) {
+  Widget _buildHeader(PulseThemeTokens tokens, int transactionCount) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
       child: Row(
@@ -341,13 +344,13 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Activity', style: AppTheme.pageTitleStyle),
+                Text('Activity', style: tokens.pageTitleStyle),
 
                 const SizedBox(height: 5),
 
                 Text(
                   '$transactionCount transactions recorded',
-                  style: const TextStyle(fontSize: 12, color: AppTheme.muted),
+                  style: TextStyle(fontSize: 12, color: tokens.muted),
                 ),
               ],
             ),
@@ -356,13 +359,8 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
           Container(
             width: 44,
             height: 44,
-            decoration: AppTheme.insetDecoration(
-              radius: AppTheme.radiusControl,
-            ),
-            child: const Icon(
-              Icons.receipt_long_rounded,
-              color: AppTheme.primary,
-            ),
+            decoration: tokens.insetDecoration(radius: AppTheme.radiusControl),
+            child: Icon(Icons.receipt_long_rounded, color: tokens.primaryText),
           ),
         ],
       ),
@@ -370,7 +368,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
   }
 
   // SEARCH
-  Widget _buildSearchField() {
+  Widget _buildSearchField(PulseThemeTokens tokens) {
     // Keep per-keystroke updates inside this small subtree. The parent page
     // only receives a debounced query update for the expensive result filter.
     return ValueListenableBuilder<TextEditingValue>(
@@ -381,8 +379,8 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
           onChanged: _handleSearchChanged,
           decoration: InputDecoration(
             hintText: 'Search transactions',
-            hintStyle: const TextStyle(color: AppTheme.muted, fontSize: 13),
-            prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.muted),
+            hintStyle: TextStyle(color: tokens.muted, fontSize: 13),
+            prefixIcon: Icon(Icons.search_rounded, color: tokens.muted),
             suffixIcon: value.text.isEmpty
                 ? null
                 : IconButton(
@@ -391,7 +389,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
                     icon: const Icon(Icons.close_rounded),
                   ),
             filled: true,
-            fillColor: AppTheme.surfaceInset,
+            fillColor: tokens.surfaceInset,
             contentPadding: const EdgeInsets.symmetric(vertical: 15),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppTheme.radiusControl),
@@ -403,7 +401,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppTheme.radiusControl),
-              borderSide: const BorderSide(color: AppTheme.primary, width: 1.2),
+              borderSide: BorderSide(color: tokens.primary, width: 1.2),
             ),
           ),
         );
@@ -427,7 +425,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
   }
 
   // HISTORY SCOPE
-  Widget _buildHistoryScope() {
+  Widget _buildHistoryScope(PulseThemeTokens tokens) {
     final dateLabel = _selectedDate == null
         ? 'Date'
         : DateFormat('dd MMM').format(_selectedDate!);
@@ -470,11 +468,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
           padding: const EdgeInsets.only(left: 4),
           child: Text(
             helperText,
-            style: const TextStyle(
-              fontSize: 11,
-              height: 1.35,
-              color: AppTheme.muted,
-            ),
+            style: TextStyle(fontSize: 11, height: 1.35, color: tokens.muted),
           ),
         ),
       ],
@@ -483,6 +477,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
 
   // CATEGORY AND WALLET FILTER
   Widget _buildAdditionalFilters(
+    PulseThemeTokens tokens,
     List<String> categories,
     List<WalletEntry> wallets,
   ) {
@@ -496,20 +491,21 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
             Expanded(
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: AppTheme.insetDecoration(
+                decoration: tokens.insetDecoration(
                   radius: AppTheme.radiusControl,
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
                     isExpanded: true,
+                    dropdownColor: tokens.surface,
                     value: categoryOptions.contains(selectedValue)
                         ? selectedValue
                         : 'All categories',
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.keyboard_arrow_down_rounded,
-                      color: AppTheme.muted,
+                      color: tokens.muted,
                     ),
-                    style: const TextStyle(color: AppTheme.ink, fontSize: 12),
+                    style: TextStyle(color: tokens.ink, fontSize: 12),
                     items: categoryOptions.map((category) {
                       return DropdownMenuItem(
                         value: category,
@@ -537,10 +533,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
               IconButton(
                 tooltip: 'Clear filters',
                 onPressed: _clearFilters,
-                icon: const Icon(
-                  Icons.filter_alt_off_rounded,
-                  color: AppTheme.muted,
-                ),
+                icon: Icon(Icons.filter_alt_off_rounded, color: tokens.muted),
               ),
           ],
         ),
@@ -551,28 +544,29 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
         Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 13),
-          decoration: AppTheme.insetDecoration(radius: AppTheme.radiusControl),
+          decoration: tokens.insetDecoration(radius: AppTheme.radiusControl),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<int>(
               value: _selectedWalletId,
               isExpanded: true,
-              icon: const Icon(
+              dropdownColor: tokens.surface,
+              icon: Icon(
                 Icons.keyboard_arrow_down_rounded,
-                color: AppTheme.muted,
+                color: tokens.muted,
               ),
-              style: const TextStyle(color: AppTheme.ink, fontSize: 12),
+              style: TextStyle(color: tokens.ink, fontSize: 12),
               items: [
-                const DropdownMenuItem<int>(
+                DropdownMenuItem<int>(
                   value: -1,
                   child: Row(
                     children: [
                       Icon(
                         Icons.account_balance_wallet_outlined,
                         size: 17,
-                        color: AppTheme.primary,
+                        color: tokens.primaryText,
                       ),
-                      SizedBox(width: 9),
-                      Text('All wallets'),
+                      const SizedBox(width: 9),
+                      const Text('All wallets'),
                     ],
                   ),
                 ),
@@ -581,10 +575,10 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
                     value: wallet.id,
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.wallet_outlined,
                           size: 17,
-                          color: AppTheme.muted,
+                          color: tokens.muted,
                         ),
                         const SizedBox(width: 9),
                         Expanded(
@@ -613,29 +607,34 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
   }
 
   // FILTERED SUMMARY
-  Widget _buildSummary(int income, int expense, int count) {
+  Widget _buildSummary(
+    PulseThemeTokens tokens,
+    int income,
+    int expense,
+    int count,
+  ) {
     return Container(
       padding: const EdgeInsets.all(17),
-      decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
+      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Filtered Summary',
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
-                    color: AppTheme.ink,
+                    color: tokens.ink,
                   ),
                 ),
               ),
 
               Text(
                 '$count items',
-                style: const TextStyle(fontSize: 11, color: AppTheme.muted),
+                style: TextStyle(fontSize: 11, color: tokens.muted),
               ),
             ],
           ),
@@ -648,7 +647,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
                 child: _SummaryValue(
                   label: 'Income',
                   value: _formatRupiah(income),
-                  color: AppTheme.income,
+                  color: tokens.income,
                   icon: Icons.arrow_downward_rounded,
                 ),
               ),
@@ -659,7 +658,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
                 child: _SummaryValue(
                   label: 'Expense',
                   value: _formatRupiah(expense),
-                  color: AppTheme.expense,
+                  color: tokens.expense,
                   icon: Icons.arrow_upward_rounded,
                 ),
               ),
@@ -672,6 +671,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
 
   // DATE GROUP
   Widget _buildDateGroup(
+    PulseThemeTokens tokens,
     DateTime date,
     List<TransactionEntry> transactions,
     Map<int, String> walletNames,
@@ -694,10 +694,10 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
               Expanded(
                 child: Text(
                   _dateGroupLabel(date),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: AppTheme.ink,
+                    color: tokens.ink,
                   ),
                 ),
               ),
@@ -705,9 +705,9 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
               if (dailyIncome > 0)
                 Text(
                   '+${_formatRupiah(dailyIncome)}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 10,
-                    color: AppTheme.income,
+                    color: tokens.income,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -717,9 +717,9 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
               if (dailyExpense > 0)
                 Text(
                   '-${_formatRupiah(dailyExpense)}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 10,
-                    color: AppTheme.expense,
+                    color: tokens.expense,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -730,7 +730,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
 
           Container(
             padding: const EdgeInsets.all(15),
-            decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
+            decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
             child: Column(
               children: [
                 for (int index = 0; index < transactions.length; index++) ...[
@@ -746,9 +746,9 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
                   ),
 
                   if (index != transactions.length - 1)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 12),
-                      child: Divider(height: 1, color: AppTheme.chartGrid),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Divider(height: 1, color: tokens.chartGrid),
                     ),
                 ],
               ],
@@ -760,7 +760,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
   }
 
   // EMPTY STATE
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState(PulseThemeTokens tokens) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 55),
       child: Column(
@@ -769,32 +769,32 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
             width: 76,
             height: 76,
             decoration: BoxDecoration(
-              color: AppTheme.primarySurface,
+              color: tokens.primarySurface,
               borderRadius: BorderRadius.circular(AppTheme.radiusCard),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.receipt_long_outlined,
               size: 34,
-              color: AppTheme.primary,
+              color: tokens.primaryText,
             ),
           ),
 
           const SizedBox(height: 16),
 
-          const Text(
+          Text(
             'No transactions found',
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w500,
-              color: AppTheme.ink,
+              color: tokens.ink,
             ),
           ),
 
           const SizedBox(height: 7),
 
-          const Text(
+          Text(
             'Try changing your search or filters.',
-            style: TextStyle(fontSize: 12, color: AppTheme.muted),
+            style: TextStyle(fontSize: 12, color: tokens.muted),
           ),
         ],
       ),
@@ -836,6 +836,8 @@ class _SummaryValue extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -845,10 +847,7 @@ class _SummaryValue extends StatelessWidget {
 
             const SizedBox(width: 5),
 
-            Text(
-              label,
-              style: const TextStyle(fontSize: 11, color: AppTheme.muted),
-            ),
+            Text(label, style: TextStyle(fontSize: 11, color: tokens.muted)),
           ],
         ),
 
@@ -892,21 +891,22 @@ class _ActivityTransactionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
     final isIncome = transaction.type == 'income';
 
     final note = transaction.note?.trim();
 
     final title = note != null && note.isNotEmpty ? note : transaction.title;
 
-    final color = isIncome ? AppTheme.income : AppTheme.expense;
+    final color = isIncome ? tokens.income : tokens.expense;
 
     final icon = isIncome
         ? Icons.arrow_downward_rounded
         : _categoryIcon(transaction.category);
 
     final background = isIncome
-        ? AppTheme.incomeSurface
-        : _categoryBackground(transaction.category);
+        ? tokens.incomeSurface
+        : tokens.categoryIconSurface(transaction.category);
 
     return InkWell(
       onTap: onTap,
@@ -916,7 +916,7 @@ class _ActivityTransactionTile extends StatelessWidget {
           Container(
             width: 44,
             height: 44,
-            decoration: AppTheme.raisedDecoration(
+            decoration: tokens.raisedDecoration(
               radius: 14,
               color: background,
               depth: 0.42,
@@ -924,8 +924,8 @@ class _ActivityTransactionTile extends StatelessWidget {
             child: Icon(
               icon,
               color: isIncome
-                  ? AppTheme.income
-                  : _categoryColor(transaction.category),
+                  ? tokens.income
+                  : tokens.categoryIconColor(transaction.category),
               size: 21,
             ),
           ),
@@ -940,10 +940,10 @@ class _ActivityTransactionTile extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: AppTheme.ink,
+                    color: tokens.ink,
                   ),
                 ),
 
@@ -952,7 +952,7 @@ class _ActivityTransactionTile extends StatelessWidget {
                 Text(
                   '${transaction.category} • $walletName • '
                   '${_ActivityTransactionTile._timeFormatter.format(transaction.transactionDate)}',
-                  style: const TextStyle(fontSize: 11, color: AppTheme.muted),
+                  style: TextStyle(fontSize: 11, color: tokens.muted),
                 ),
               ],
             ),
@@ -997,9 +997,4 @@ class _ActivityTransactionTile extends StatelessWidget {
         return Icons.category_rounded;
     }
   }
-
-  Color _categoryColor(String category) => AppTheme.categoryIconColor(category);
-
-  Color _categoryBackground(String category) =>
-      AppTheme.categoryIconSurface(category);
 }

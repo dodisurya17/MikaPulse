@@ -123,7 +123,7 @@ class _PulseLocalBackupCardState extends ConsumerState<PulseLocalBackupCard> {
 
     final selected = await showModalBottomSheet<PulseLocalBackupFileInfo>(
       context: context,
-      backgroundColor: AppTheme.surface,
+      backgroundColor: context.pulseTheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -143,7 +143,7 @@ class _PulseLocalBackupCardState extends ConsumerState<PulseLocalBackupCard> {
                 TextButton(
                   onPressed: () => Navigator.of(dialogContext).pop(true),
                   style: TextButton.styleFrom(
-                    foregroundColor: AppTheme.expense,
+                    foregroundColor: dialogContext.pulseTheme.expense,
                   ),
                   child: const Text('Delete'),
                 ),
@@ -276,11 +276,12 @@ class _PulseLocalBackupCardState extends ConsumerState<PulseLocalBackupCard> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
     final busy = _isLoading || _isBackingUp || _isRestoring;
 
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
+      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
       child: Material(
         type: MaterialType.transparency,
         child: Column(
@@ -292,17 +293,17 @@ class _PulseLocalBackupCardState extends ConsumerState<PulseLocalBackupCard> {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: AppTheme.primarySurface,
+                    color: tokens.primarySurface,
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.sd_storage_outlined,
-                    color: AppTheme.primary,
+                    color: tokens.primaryText,
                     size: 21,
                   ),
                 ),
                 const SizedBox(width: 13),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -311,15 +312,15 @@ class _PulseLocalBackupCardState extends ConsumerState<PulseLocalBackupCard> {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
-                          color: AppTheme.ink,
+                          color: tokens.ink,
                         ),
                       ),
-                      SizedBox(height: 4),
+                      const SizedBox(height: 4),
                       Text(
                         'Internal storage · AES-256-GCM encrypted',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 10, color: AppTheme.muted),
+                        style: TextStyle(fontSize: 10, color: tokens.muted),
                       ),
                     ],
                   ),
@@ -328,9 +329,9 @@ class _PulseLocalBackupCardState extends ConsumerState<PulseLocalBackupCard> {
                   onPressed: _showInfo,
                   tooltip: 'Local backup storage info',
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.info_outline_rounded,
-                    color: AppTheme.muted,
+                    color: tokens.muted,
                     size: 19,
                   ),
                 ),
@@ -344,15 +345,15 @@ class _PulseLocalBackupCardState extends ConsumerState<PulseLocalBackupCard> {
                 _lastBackupAt == null
                     ? 'No local backup created on this device yet.'
                     : 'Last local backup: ${_formatDateTime(_lastBackupAt!)}',
-                style: const TextStyle(fontSize: 11, color: AppTheme.muted),
+                style: TextStyle(fontSize: 11, color: tokens.muted),
               ),
               if (_files.isNotEmpty) ...[
                 const SizedBox(height: 4),
                 Text(
                   '${_files.length} backup ${_files.length == 1 ? 'file' : 'files'} stored on device',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 10,
-                    color: AppTheme.primary,
+                    color: tokens.primaryText,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -450,9 +451,9 @@ class _LocalPassphraseDialogState extends State<_LocalPassphraseDialog> {
             children: [
               Text(
                 widget.description,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
-                  color: AppTheme.secondary,
+                  color: context.pulseTheme.secondary,
                   height: 1.4,
                 ),
               ),
@@ -537,6 +538,7 @@ class _LocalBackupPickerSheetState extends State<_LocalBackupPickerSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
@@ -544,18 +546,15 @@ class _LocalBackupPickerSheetState extends State<_LocalBackupPickerSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Select a local backup',
-              style: AppTheme.sectionTitleStyle,
-            ),
+            Text('Select a local backup', style: tokens.sectionTitleStyle),
             const SizedBox(height: 12),
             if (_files.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 20),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 20),
                 child: Center(
                   child: Text(
                     'No local backup files found.',
-                    style: TextStyle(color: AppTheme.muted),
+                    style: TextStyle(color: tokens.muted),
                   ),
                 ),
               )
@@ -568,7 +567,7 @@ class _LocalBackupPickerSheetState extends State<_LocalBackupPickerSheet> {
                   itemBuilder: (context, index) {
                     final item = _files[index];
                     return Material(
-                      color: AppTheme.surfaceBright,
+                      color: tokens.surfaceBright,
                       borderRadius: BorderRadius.circular(14),
                       child: ListTile(
                         shape: RoundedRectangleBorder(
@@ -578,14 +577,14 @@ class _LocalBackupPickerSheetState extends State<_LocalBackupPickerSheet> {
                           width: 40,
                           height: 40,
                           decoration: BoxDecoration(
-                            color: AppTheme.primarySurface,
+                            color: tokens.primarySurface,
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Icon(
                             item.isEncrypted
                                 ? Icons.lock_outline_rounded
                                 : Icons.description_outlined,
-                            color: AppTheme.primary,
+                            color: tokens.primaryText,
                             size: 20,
                           ),
                         ),
@@ -593,18 +592,15 @@ class _LocalBackupPickerSheetState extends State<_LocalBackupPickerSheet> {
                           item.fileName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: AppTheme.ink,
+                            color: tokens.ink,
                           ),
                         ),
                         subtitle: Text(
                           '${_formatDateTime(item.modifiedAt)} · ${PulseFormatter.compactBytes(item.sizeBytes)}',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: AppTheme.muted,
-                          ),
+                          style: TextStyle(fontSize: 11, color: tokens.muted),
                         ),
                         trailing: IconButton(
                           tooltip: 'Delete backup',
@@ -618,10 +614,10 @@ class _LocalBackupPickerSheetState extends State<_LocalBackupPickerSheet> {
                               });
                             }
                           },
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.delete_outline_rounded,
                             size: 19,
-                            color: AppTheme.expense,
+                            color: tokens.expense,
                           ),
                         ),
                         onTap: () => Navigator.of(context).pop(item),

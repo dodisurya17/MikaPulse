@@ -10,20 +10,21 @@ class NotificationsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final tokens = context.pulseTheme;
     final notificationsAsync = ref.watch(notificationsProvider);
     final repository = ref.read(notificationRepositoryProvider);
 
     return Scaffold(
-      backgroundColor: AppTheme.background,
+      backgroundColor: tokens.background,
       appBar: AppBar(
-        backgroundColor: AppTheme.background,
+        backgroundColor: tokens.background,
         surfaceTintColor: Colors.transparent,
-        title: const Text(
+        title: Text(
           'Notifications',
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w600,
-            color: AppTheme.ink,
+            color: tokens.ink,
           ),
         ),
         actions: [
@@ -52,98 +53,103 @@ class NotificationsPage extends ConsumerWidget {
             separatorBuilder: (_, _) => const SizedBox(height: 10),
             itemBuilder: (context, index) {
               final item = items[index];
-              final color = _notificationColor(item.type);
+              final color = _notificationColor(item.type, tokens);
 
-              return Material(
-                color: item.isRead ? AppTheme.surface : AppTheme.primarySurface,
-                borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-                child: InkWell(
+              return Container(
+                decoration: tokens.raisedDecoration(
+                  radius: AppTheme.radiusCard,
+                  color: item.isRead ? tokens.surface : tokens.primarySurface,
+                  depth: 0.65,
+                ),
+                child: Material(
+                  type: MaterialType.transparency,
                   borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-                  onTap: item.isRead
-                      ? null
-                      : () => repository.markAsRead(item.id),
-                  child: Padding(
-                    padding: const EdgeInsets.all(15),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: color.withValues(alpha: 0.10),
-                            borderRadius: BorderRadius.circular(14),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+                    onTap: item.isRead
+                        ? null
+                        : () => repository.markAsRead(item.id),
+                    child: Padding(
+                      padding: const EdgeInsets.all(15),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              color: color.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Icon(
+                              _notificationIcon(item.type),
+                              color: color,
+                            ),
                           ),
-                          child: Icon(
-                            _notificationIcon(item.type),
-                            color: color,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      item.title,
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: item.isRead
-                                            ? FontWeight.w500
-                                            : FontWeight.w500,
-                                        color: AppTheme.ink,
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        item.title,
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w500,
+                                          color: tokens.ink,
+                                        ),
                                       ),
                                     ),
+                                    if (!item.isRead)
+                                      Container(
+                                        width: 7,
+                                        height: 7,
+                                        decoration: BoxDecoration(
+                                          color: tokens.primaryText,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                const SizedBox(height: 5),
+                                Text(
+                                  item.message,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    height: 1.4,
+                                    color: tokens.muted,
                                   ),
-                                  if (!item.isRead)
-                                    Container(
-                                      width: 7,
-                                      height: 7,
-                                      decoration: const BoxDecoration(
-                                        color: AppTheme.primary,
-                                        shape: BoxShape.circle,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(height: 5),
-                              Text(
-                                item.message,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  height: 1.4,
-                                  color: AppTheme.muted,
                                 ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                DateFormat(
-                                  'dd/MM/yyyy · HH:mm',
-                                ).format(item.createdAt),
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: AppTheme.muted,
+                                const SizedBox(height: 8),
+                                Text(
+                                  DateFormat(
+                                    'dd/MM/yyyy · HH:mm',
+                                  ).format(item.createdAt),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: tokens.muted,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 4),
-                        IconButton(
-                          tooltip: 'Delete notification',
-                          visualDensity: VisualDensity.compact,
-                          onPressed: () =>
-                              repository.deleteNotification(item.id),
-                          icon: const Icon(
-                            Icons.close_rounded,
-                            size: 17,
-                            color: AppTheme.muted,
+                          const SizedBox(width: 4),
+                          IconButton(
+                            tooltip: 'Delete notification',
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () =>
+                                repository.deleteNotification(item.id),
+                            icon: Icon(
+                              Icons.close_rounded,
+                              size: 17,
+                              color: tokens.muted,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -166,14 +172,14 @@ class NotificationsPage extends ConsumerWidget {
     }
   }
 
-  static Color _notificationColor(String type) {
+  static Color _notificationColor(String type, PulseThemeTokens tokens) {
     switch (type) {
       case 'budget':
-        return AppTheme.primary;
+        return tokens.warning;
       case 'system':
-        return AppTheme.muted;
+        return tokens.info;
       default:
-        return AppTheme.primary;
+        return tokens.primaryText;
     }
   }
 }
@@ -183,6 +189,7 @@ class _EmptyNotifications extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -193,29 +200,29 @@ class _EmptyNotifications extends StatelessWidget {
               width: 68,
               height: 68,
               decoration: BoxDecoration(
-                color: AppTheme.primarySurface,
+                color: tokens.primarySurface,
                 borderRadius: BorderRadius.circular(AppTheme.radiusCard),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.notifications_none_rounded,
-                color: AppTheme.primary,
+                color: tokens.primaryText,
                 size: 32,
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'No notifications yet',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
-                color: AppTheme.ink,
+                color: tokens.ink,
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Financial updates will appear here.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: AppTheme.muted),
+              style: TextStyle(fontSize: 12, color: tokens.muted),
             ),
           ],
         ),

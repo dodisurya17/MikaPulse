@@ -97,6 +97,31 @@ void main() {
     await unmountProfilePage(tester);
   });
 
+  testWidgets('profile includes Appearance entry showing active theme', (
+    tester,
+  ) async {
+    await pumpProfilePage(tester);
+
+    final appearanceTile = find.text('Appearance');
+    await tester.scrollUntilVisible(
+      appearanceTile,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+
+    expect(appearanceTile, findsOneWidget);
+    expect(find.text('Ocean Mist'), findsOneWidget);
+
+    await tester.tap(appearanceTile);
+    await pumpSheetTransition(tester);
+
+    expect(find.text('Theme'), findsOneWidget);
+    expect(find.text('Midnight'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await unmountProfilePage(tester);
+  });
+
   testWidgets('profile offers Total Balance background customization', (
     tester,
   ) async {

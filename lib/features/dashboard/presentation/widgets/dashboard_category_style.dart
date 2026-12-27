@@ -28,8 +28,9 @@ class DashboardCategoryStyle {
     }
   }
 
-  static Color color(String category) => AppTheme.categoryIconColor(category);
+  static Color color(String category, {PulseThemeTokens? tokens}) =>
+      (tokens ?? PulseThemeTokens.defaultTokens).categoryIconColor(category);
 
-  static Color background(String category) =>
-      AppTheme.categoryIconSurface(category);
+  static Color background(String category, {PulseThemeTokens? tokens}) =>
+      (tokens ?? PulseThemeTokens.defaultTokens).categoryIconSurface(category);
 }

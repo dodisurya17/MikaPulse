@@ -114,11 +114,10 @@ class _PulseToastOverlayState extends State<_PulseToastOverlay>
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
     final isError = widget.isError;
-    final accent = isError ? AppTheme.expense : AppTheme.income;
-    final softSurface = isError
-        ? AppTheme.expenseSurface
-        : AppTheme.incomeSurface;
+    final accent = isError ? tokens.expense : tokens.income;
+    final softSurface = isError ? tokens.expenseSurface : tokens.incomeSurface;
 
     return Positioned(
       top: MediaQuery.paddingOf(context).top + 12,
@@ -133,15 +132,15 @@ class _PulseToastOverlayState extends State<_PulseToastOverlay>
               child: FadeTransition(
                 opacity: _controller,
                 child: Material(
-                  color: AppTheme.surface,
+                  color: tokens.surface,
                   elevation: 5,
-                  shadowColor: AppTheme.ink.withValues(alpha: 0.12),
+                  shadowColor: tokens.shadowDark.withValues(alpha: 0.25),
                   borderRadius: BorderRadius.circular(AppTheme.radiusPanel),
                   child: Container(
                     padding: const EdgeInsets.fromLTRB(13, 12, 15, 12),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(AppTheme.radiusPanel),
-                      border: Border.all(color: AppTheme.line, width: 0.8),
+                      border: Border.all(color: tokens.line, width: 0.8),
                     ),
                     child: Row(
                       children: [
@@ -184,8 +183,8 @@ class _PulseToastOverlayState extends State<_PulseToastOverlay>
                                 widget.title,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AppTheme.ink,
+                                style: TextStyle(
+                                  color: tokens.ink,
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
                                   height: 1.2,
@@ -196,8 +195,8 @@ class _PulseToastOverlayState extends State<_PulseToastOverlay>
                                 widget.message,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AppTheme.secondary,
+                                style: TextStyle(
+                                  color: tokens.secondary,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w400,
                                   height: 1.35,

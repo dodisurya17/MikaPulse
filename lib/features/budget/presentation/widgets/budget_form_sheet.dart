@@ -125,10 +125,12 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
+
     return Container(
-      decoration: const BoxDecoration(
-        color: AppTheme.background,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      decoration: BoxDecoration(
+        color: tokens.background,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: SafeArea(
         top: false,
@@ -139,13 +141,12 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // DRAG HANDLE
                 Center(
                   child: Container(
                     width: 42,
                     height: 5,
                     decoration: BoxDecoration(
-                      color: AppTheme.line,
+                      color: tokens.line,
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
@@ -153,13 +154,12 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
 
                 const SizedBox(height: 24),
 
-                // TITLE
                 Text(
                   _isEditing ? 'Edit Budget' : 'Create Budget',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w500,
-                    color: AppTheme.ink,
+                    color: tokens.ink,
                   ),
                 ),
 
@@ -167,12 +167,11 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
 
                 Text(
                   'Set your spending limit for ${_monthLabel()}.',
-                  style: const TextStyle(fontSize: 12, color: AppTheme.muted),
+                  style: TextStyle(fontSize: 12, color: tokens.muted),
                 ),
 
                 const SizedBox(height: 24),
 
-                // CATEGORY
                 const Text(
                   'Category',
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
@@ -182,9 +181,10 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
 
                 DropdownButtonFormField<String>(
                   initialValue: _category,
+                  dropdownColor: tokens.surface,
                   decoration: InputDecoration(
                     filled: true,
-                    fillColor: AppTheme.surfaceInset,
+                    fillColor: tokens.surfaceInset,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
                       borderSide: BorderSide.none,
@@ -214,7 +214,6 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
 
                 const SizedBox(height: 20),
 
-                // AMOUNT
                 const Text(
                   'Monthly Limit',
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
@@ -228,14 +227,14 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   decoration: InputDecoration(
                     prefixText: 'Rp ',
-                    prefixStyle: const TextStyle(
+                    prefixStyle: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w500,
-                      color: AppTheme.ink,
+                      color: tokens.ink,
                     ),
                     hintText: '0',
                     filled: true,
-                    fillColor: AppTheme.surfaceInset,
+                    fillColor: tokens.surfaceInset,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
                       borderSide: BorderSide.none,
@@ -254,28 +253,27 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
 
                 const SizedBox(height: 24),
 
-                // SAVE BUTTON
                 SizedBox(
                   width: double.infinity,
                   height: 54,
                   child: ElevatedButton(
                     onPressed: _isSaving ? null : _saveBudget,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.primarySurface,
-                      foregroundColor: AppTheme.primary,
-                      elevation: 2,
-                      shadowColor: AppTheme.shadowDark.withValues(alpha: 0.42),
+                      backgroundColor: tokens.primarySurface,
+                      foregroundColor: tokens.primaryText,
+                      elevation: tokens.isDark ? 0 : 2,
+                      shadowColor: tokens.shadowDark.withValues(alpha: 0.42),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
                     ),
                     child: _isSaving
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 22,
                             height: 22,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: AppTheme.primary,
+                              color: tokens.primaryText,
                             ),
                           )
                         : Text(

@@ -16,48 +16,49 @@ class DashboardCategorySummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
     final categories = summary.categorySpending;
     final visibleCategories = categories.take(5).toList();
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
-      decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
+      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Expense by Category',
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w500,
-              color: AppTheme.ink,
+              color: tokens.ink,
             ),
           ),
           const SizedBox(height: 5),
-          const Text(
+          Text(
             'Where your money went in the selected period.',
-            style: TextStyle(fontSize: 12, color: AppTheme.muted),
+            style: TextStyle(fontSize: 12, color: tokens.muted),
           ),
           const SizedBox(height: 18),
           if (categories.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 18),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 18),
               child: Center(
                 child: Column(
                   children: [
                     Icon(
                       Icons.pie_chart_outline_rounded,
                       size: 30,
-                      color: AppTheme.chartMid,
+                      color: tokens.chartMid,
                     ),
-                    SizedBox(height: 8),
+                    const SizedBox(height: 8),
                     Text(
                       'No expenses in this period.',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
-                        color: AppTheme.ink,
+                        color: tokens.ink,
                       ),
                     ),
                   ],
@@ -69,6 +70,14 @@ class DashboardCategorySummary extends StatelessWidget {
               final progress = (item.percentage / 100)
                   .clamp(0.0, 1.0)
                   .toDouble();
+              final catColor = DashboardCategoryStyle.color(
+                item.category,
+                tokens: tokens,
+              );
+              final catBg = DashboardCategoryStyle.background(
+                item.category,
+                tokens: tokens,
+              );
 
               return Padding(
                 padding: const EdgeInsets.only(bottom: 16),
@@ -80,17 +89,15 @@ class DashboardCategorySummary extends StatelessWidget {
                         Container(
                           width: 34,
                           height: 34,
-                          decoration: AppTheme.raisedDecoration(
+                          decoration: tokens.raisedDecoration(
                             radius: 11,
-                            color: DashboardCategoryStyle.background(
-                              item.category,
-                            ),
+                            color: catBg,
                             depth: 0.42,
                           ),
                           child: Icon(
                             DashboardCategoryStyle.icon(item.category),
                             size: 17,
-                            color: DashboardCategoryStyle.color(item.category),
+                            color: catColor,
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -99,20 +106,20 @@ class DashboardCategorySummary extends StatelessWidget {
                             item.category,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
-                              color: AppTheme.ink,
+                              color: tokens.ink,
                             ),
                           ),
                         ),
                         const SizedBox(width: 8),
                         Text(
                           formatRupiah(item.amount),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w500,
-                            color: AppTheme.ink,
+                            color: tokens.ink,
                           ),
                         ),
                       ],
@@ -126,10 +133,8 @@ class DashboardCategorySummary extends StatelessWidget {
                             child: LinearProgressIndicator(
                               value: progress,
                               minHeight: 6,
-                              backgroundColor: AppTheme.primarySurface,
-                              valueColor: AlwaysStoppedAnimation(
-                                DashboardCategoryStyle.color(item.category),
-                              ),
+                              backgroundColor: tokens.primarySurface,
+                              valueColor: AlwaysStoppedAnimation(catColor),
                             ),
                           ),
                         ),
@@ -139,9 +144,9 @@ class DashboardCategorySummary extends StatelessWidget {
                           child: Text(
                             '${item.percentage.toStringAsFixed(1)}%',
                             textAlign: TextAlign.end,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 10,
-                              color: AppTheme.muted,
+                              color: tokens.muted,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -157,7 +162,7 @@ class DashboardCategorySummary extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: Text(
                   'Showing top ${visibleCategories.length} of ${categories.length} categories',
-                  style: const TextStyle(fontSize: 10, color: AppTheme.muted),
+                  style: TextStyle(fontSize: 10, color: tokens.muted),
                 ),
               ),
           ],

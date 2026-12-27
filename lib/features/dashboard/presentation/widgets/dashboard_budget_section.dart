@@ -25,12 +25,12 @@ class DashboardBudgetSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
+
     return Consumer(
       builder: (context, ref, child) {
         final month = DateTime(selectedMonth.year, selectedMonth.month);
-
         final budgetsAsync = ref.watch(monthlyBudgetsProvider(month));
-
         final expensesAsync = ref.watch(monthlyExpenseTotalsProvider(month));
 
         return Column(
@@ -38,40 +38,38 @@ class DashboardBudgetSection extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Monthly Budget',
                     style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w500,
-                      color: AppTheme.ink,
+                      color: tokens.ink,
                     ),
                   ),
                 ),
                 Text(
                   DateFormat('MMM yyyy', 'en_US').format(month),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 10,
-                    color: AppTheme.muted,
+                    color: tokens.muted,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
                 TextButton(
                   onPressed: () => _openBudgetPage(context),
-                  child: const Text(
+                  child: Text(
                     'Manage',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
-                      color: AppTheme.primary,
+                      color: tokens.primaryText,
                     ),
                   ),
                 ),
               ],
             ),
-
             const SizedBox(height: 10),
-
             budgetsAsync.when(
               loading: () => const Center(
                 child: Padding(
@@ -79,9 +77,9 @@ class DashboardBudgetSection extends StatelessWidget {
                   child: CircularProgressIndicator(),
                 ),
               ),
-              error: (error, stackTrace) => const Text(
+              error: (error, stackTrace) => Text(
                 'Unable to load budgets.',
-                style: TextStyle(color: AppTheme.muted),
+                style: TextStyle(color: tokens.muted),
               ),
               data: (budgets) {
                 if (budgets.isEmpty) {
@@ -91,17 +89,17 @@ class DashboardBudgetSection extends StatelessWidget {
                     child: Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(20),
-                      decoration: AppTheme.raisedDecoration(
+                      decoration: tokens.raisedDecoration(
                         radius: AppTheme.radiusCard,
                       ),
-                      child: const Row(
+                      child: Row(
                         children: [
                           Icon(
                             Icons.account_balance_wallet_outlined,
                             size: 32,
-                            color: AppTheme.primary,
+                            color: tokens.primaryText,
                           ),
-                          SizedBox(width: 14),
+                          const SizedBox(width: 14),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -110,15 +108,15 @@ class DashboardBudgetSection extends StatelessWidget {
                                   'No budgets yet',
                                   style: TextStyle(
                                     fontWeight: FontWeight.w500,
-                                    color: AppTheme.ink,
+                                    color: tokens.ink,
                                   ),
                                 ),
-                                SizedBox(height: 5),
+                                const SizedBox(height: 5),
                                 Text(
                                   'Create your first monthly budget.',
                                   style: TextStyle(
                                     fontSize: 11,
-                                    color: AppTheme.muted,
+                                    color: tokens.muted,
                                   ),
                                 ),
                               ],
@@ -127,7 +125,7 @@ class DashboardBudgetSection extends StatelessWidget {
                           Icon(
                             Icons.arrow_forward_ios_rounded,
                             size: 15,
-                            color: AppTheme.primary,
+                            color: tokens.primaryText,
                           ),
                         ],
                       ),
@@ -142,24 +140,21 @@ class DashboardBudgetSection extends StatelessWidget {
                       child: CircularProgressIndicator(),
                     ),
                   ),
-                  error: (error, stackTrace) => const Text(
+                  error: (error, stackTrace) => Text(
                     'Unable to calculate budget usage.',
-                    style: TextStyle(color: AppTheme.muted),
+                    style: TextStyle(color: tokens.muted),
                   ),
                   data: (expenseTotals) {
                     final totalBudget = budgets.fold<int>(
                       0,
                       (total, budget) => total + budget.amount,
                     );
-
                     final totalSpent = budgets.fold<int>(
                       0,
                       (total, budget) =>
                           total + (expenseTotals[budget.category] ?? 0),
                     );
-
                     final remaining = totalBudget - totalSpent;
-
                     final rawProgress = totalBudget <= 0
                         ? 0.0
                         : totalSpent / totalBudget;
@@ -173,7 +168,7 @@ class DashboardBudgetSection extends StatelessWidget {
                       child: Container(
                         width: double.infinity,
                         padding: const EdgeInsets.all(18),
-                        decoration: AppTheme.raisedDecoration(
+                        decoration: tokens.raisedDecoration(
                           radius: AppTheme.radiusCard,
                         ),
                         child: Column(
@@ -181,69 +176,59 @@ class DashboardBudgetSection extends StatelessWidget {
                           children: [
                             Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.account_balance_wallet_rounded,
-                                  color: AppTheme.primary,
+                                  color: tokens.primaryText,
                                   size: 20,
                                 ),
                                 const SizedBox(width: 9),
-                                const Expanded(
+                                Expanded(
                                   child: Text(
                                     'Total Monthly Budget',
                                     style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w500,
-                                      color: AppTheme.ink,
+                                      color: tokens.ink,
                                     ),
                                   ),
                                 ),
-                                const Icon(
+                                Icon(
                                   Icons.arrow_forward_ios_rounded,
                                   size: 13,
-                                  color: AppTheme.muted,
+                                  color: tokens.muted,
                                 ),
                               ],
                             ),
-
                             const SizedBox(height: 18),
-
                             Text(
                               formatRupiah(totalBudget),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 23,
                                 fontWeight: FontWeight.w500,
-                                color: AppTheme.ink,
+                                color: tokens.ink,
                               ),
                             ),
-
                             const SizedBox(height: 5),
-
                             Text(
                               'Spent ${formatRupiah(totalSpent)}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
-                                color: AppTheme.muted,
+                                color: tokens.muted,
                               ),
                             ),
-
                             const SizedBox(height: 17),
-
                             ClipRRect(
                               borderRadius: BorderRadius.circular(20),
                               child: LinearProgressIndicator(
                                 value: progress,
                                 minHeight: 8,
-                                backgroundColor: AppTheme.primarySurface,
+                                backgroundColor: tokens.primarySurface,
                                 valueColor: AlwaysStoppedAnimation(
-                                  isExceeded
-                                      ? AppTheme.expense
-                                      : AppTheme.primary,
+                                  isExceeded ? tokens.expense : tokens.primary,
                                 ),
                               ),
                             ),
-
                             const SizedBox(height: 12),
-
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
@@ -255,28 +240,26 @@ class DashboardBudgetSection extends StatelessWidget {
                                     fontSize: 11,
                                     fontWeight: FontWeight.w500,
                                     color: isExceeded
-                                        ? AppTheme.expense
-                                        : AppTheme.primary,
+                                        ? tokens.expense
+                                        : tokens.primaryText,
                                   ),
                                 ),
                                 Text(
                                   '${remaining < 0 ? 'Over budget' : 'Remaining'} '
                                   '${formatRupiah(remaining.abs())}',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 11,
-                                    color: AppTheme.muted,
+                                    color: tokens.muted,
                                   ),
                                 ),
                               ],
                             ),
-
                             const SizedBox(height: 12),
-
                             Text(
                               '${budgets.length} budget categories · expenses from budgeted categories',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 10,
-                                color: AppTheme.muted,
+                                color: tokens.muted,
                               ),
                             ),
                           ],

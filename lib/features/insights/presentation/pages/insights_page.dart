@@ -13,30 +13,28 @@ import '../../../../shared/widgets/pulse_segmented_control.dart';
 class InsightsPage extends ConsumerWidget {
   const InsightsPage({super.key});
 
-  static const Color primary = AppTheme.primary;
-  static const Color green = AppTheme.income;
-  static const Color red = AppTheme.expense;
-  static const Color background = AppTheme.background;
-  static const Color textDark = AppTheme.ink;
-  static const Color textGrey = AppTheme.muted;
   static final NumberFormat _rupiahFormatter = NumberFormat.currency(
     locale: 'id_ID',
     symbol: 'Rp ',
     decimalDigits: 0,
   );
 
-  Widget _buildCashFlowHeader(WidgetRef ref, int selectedPeriod) {
+  Widget _buildCashFlowHeader(
+    PulseThemeTokens tokens,
+    WidgetRef ref,
+    int selectedPeriod,
+  ) {
     const periods = [1, 3, 6, 12];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Monthly cash flow',
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w500,
-            color: textDark,
+            color: tokens.ink,
           ),
         ),
         const SizedBox(height: 12),
@@ -64,15 +62,16 @@ class InsightsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final tokens = context.pulseTheme;
     final insightsAsync = ref.watch(insightsProvider);
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: background,
+      backgroundColor: tokens.background,
       body: SafeArea(
         child: insightsAsync.when(
           loading: () =>
-              const Center(child: CircularProgressIndicator(color: primary)),
+              Center(child: CircularProgressIndicator(color: tokens.primary)),
           error: (error, stack) => Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
@@ -82,21 +81,22 @@ class InsightsPage extends ConsumerWidget {
               ),
             ),
           ),
-          data: (summary) => _buildContent(summary, ref),
+          data: (summary) => _buildContent(tokens, summary, ref),
         ),
       ),
     );
   }
 
   Widget _buildFinancialHealthCard(
+    PulseThemeTokens tokens,
     AsyncValue<FinancialHealthSummary> healthAsync,
   ) {
     return healthAsync.when(
       loading: () => Container(
         width: double.infinity,
         padding: const EdgeInsets.all(30),
-        decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
-        child: const Center(child: CircularProgressIndicator(color: primary)),
+        decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
+        child: Center(child: CircularProgressIndicator(color: tokens.primary)),
       ),
       error: (error, stackTrace) {
         debugPrint('Financial Health error: $error');
@@ -104,49 +104,53 @@ class InsightsPage extends ConsumerWidget {
         return Container(
           width: double.infinity,
           padding: const EdgeInsets.all(20),
-          decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
-          child: const Text(
+          decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
+          child: Text(
             'Unable to load financial health data.',
-            style: TextStyle(color: textGrey, fontSize: 12),
+            style: TextStyle(color: tokens.muted, fontSize: 12),
           ),
         );
       },
       data: (summary) {
         final savingsColor = summary.savingsRate == null
-            ? textGrey
+            ? tokens.muted
             : summary.savingsRate! < 0
-            ? red
-            : green;
+            ? tokens.expense
+            : tokens.income;
 
         final cashFlowColor = summary.netCashFlow > 0
-            ? green
+            ? tokens.income
             : summary.netCashFlow < 0
-            ? red
-            : textGrey;
+            ? tokens.expense
+            : tokens.muted;
 
         final budgetColor = summary.budgetUtilization == null
-            ? textGrey
+            ? tokens.muted
             : summary.isOverBudget
-            ? red
-            : primary;
+            ? tokens.expense
+            : tokens.primaryText;
 
         return Container(
           width: double.infinity,
           padding: const EdgeInsets.all(19),
-          decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
+          decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
           child: Column(
             children: [
               Row(
                 children: [
-                  const Icon(Icons.insights_rounded, color: primary, size: 21),
+                  Icon(
+                    Icons.insights_rounded,
+                    color: tokens.primaryText,
+                    size: 21,
+                  ),
                   const SizedBox(width: 9),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Your Financial Overview',
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
-                        color: textDark,
+                        color: tokens.ink,
                       ),
                     ),
                   ),
@@ -158,6 +162,7 @@ class InsightsPage extends ConsumerWidget {
               Row(
                 children: [
                   _healthMetricTile(
+                    tokens,
                     title: 'Savings Rate',
                     value: _formatPercentage(summary.savingsRate),
                     description: 'Income remaining after expenses',
@@ -166,11 +171,12 @@ class InsightsPage extends ConsumerWidget {
                   ),
                   const SizedBox(width: 10),
                   _healthMetricTile(
+                    tokens,
                     title: 'Expense Ratio',
                     value: _formatPercentage(summary.expenseRatio),
                     description: 'Share of income spent',
                     icon: Icons.pie_chart_outline_rounded,
-                    color: primary,
+                    color: tokens.primaryText,
                   ),
                 ],
               ),
@@ -180,6 +186,7 @@ class InsightsPage extends ConsumerWidget {
               Row(
                 children: [
                   _healthMetricTile(
+                    tokens,
                     title: 'Budget Utilization',
                     value: _formatPercentage(summary.budgetUtilization),
                     description: summary.hasBudget
@@ -190,6 +197,7 @@ class InsightsPage extends ConsumerWidget {
                   ),
                   const SizedBox(width: 10),
                   _healthMetricTile(
+                    tokens,
                     title: 'Net cash flow',
                     value: _formatRupiah(summary.netCashFlow),
                     description: 'Income minus total expenses',
@@ -205,21 +213,25 @@ class InsightsPage extends ConsumerWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppTheme.background,
+                  color: tokens.surfaceInset,
                   borderRadius: BorderRadius.circular(13),
                 ),
-                child: const Row(
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.info_outline_rounded, size: 17, color: textGrey),
-                    SizedBox(width: 9),
+                    Icon(
+                      Icons.info_outline_rounded,
+                      size: 17,
+                      color: tokens.muted,
+                    ),
+                    const SizedBox(width: 9),
                     Expanded(
                       child: Text(
                         'Metrics are calculated from this month’s recorded income, expenses, and budgets.',
                         style: TextStyle(
                           fontSize: 10,
                           height: 1.5,
-                          color: textGrey,
+                          color: tokens.muted,
                         ),
                       ),
                     ),
@@ -233,7 +245,8 @@ class InsightsPage extends ConsumerWidget {
     );
   }
 
-  Widget _healthMetricTile({
+  Widget _healthMetricTile(
+    PulseThemeTokens tokens, {
     required String title,
     required String value,
     required String description,
@@ -245,7 +258,7 @@ class InsightsPage extends ConsumerWidget {
         constraints: const BoxConstraints(minHeight: 142),
         padding: const EdgeInsets.all(13),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.07),
+          color: color.withValues(alpha: tokens.isDark ? 0.14 : 0.08),
           borderRadius: BorderRadius.circular(17),
         ),
         child: Column(
@@ -259,9 +272,9 @@ class InsightsPage extends ConsumerWidget {
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 10,
-                color: textGrey,
+                color: tokens.muted,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -290,11 +303,7 @@ class InsightsPage extends ConsumerWidget {
               description,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 11,
-                height: 1.4,
-                color: textGrey,
-              ),
+              style: TextStyle(fontSize: 11, height: 1.4, color: tokens.muted),
             ),
           ],
         ),
@@ -322,16 +331,19 @@ class InsightsPage extends ConsumerWidget {
     return '$startLabel–$endLabel';
   }
 
-  Widget _buildExpenseComparisonCard(InsightsSummary summary) {
+  Widget _buildExpenseComparisonCard(
+    PulseThemeTokens tokens,
+    InsightsSummary summary,
+  ) {
     final change = summary.expenseChangePercentage;
     final isIncrease = summary.totalExpense > summary.previousMonthExpense;
     final isDecrease = summary.totalExpense < summary.previousMonthExpense;
 
     final Color statusColor = isIncrease
-        ? red
+        ? tokens.expense
         : isDecrease
-        ? green
-        : textGrey;
+        ? tokens.income
+        : tokens.muted;
 
     final IconData statusIcon = isIncrease
         ? Icons.trending_up_rounded
@@ -365,34 +377,39 @@ class InsightsPage extends ConsumerWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(19),
-      decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
+      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Spending Comparison',
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w500,
-              color: textDark,
+              color: tokens.ink,
             ),
           ),
           const SizedBox(height: 5),
           Text(
             '$currentRange compared with $previousRange',
-            style: const TextStyle(fontSize: 11, color: textGrey),
+            style: TextStyle(fontSize: 11, color: tokens.muted),
           ),
           const SizedBox(height: 20),
           Row(
             children: [
               Expanded(
-                child: _comparisonValue('This period', summary.totalExpense),
+                child: _comparisonValue(
+                  tokens,
+                  'This period',
+                  summary.totalExpense,
+                ),
               ),
-              Container(width: 1, height: 45, color: AppTheme.line),
+              Container(width: 1, height: 45, color: tokens.line),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.only(left: 18),
                   child: _comparisonValue(
+                    tokens,
                     'Same period last month',
                     summary.previousMonthExpense,
                   ),
@@ -405,7 +422,7 @@ class InsightsPage extends ConsumerWidget {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
             decoration: BoxDecoration(
-              color: statusColor.withValues(alpha: 0.08),
+              color: statusColor.withValues(alpha: tokens.isDark ? 0.14 : 0.08),
               borderRadius: BorderRadius.circular(13),
             ),
             child: Row(
@@ -430,11 +447,11 @@ class InsightsPage extends ConsumerWidget {
     );
   }
 
-  Widget _comparisonValue(String label, int amount) {
+  Widget _comparisonValue(PulseThemeTokens tokens, String label, int amount) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontSize: 11, color: textGrey)),
+        Text(label, style: TextStyle(fontSize: 11, color: tokens.muted)),
 
         const SizedBox(height: 7),
 
@@ -443,10 +460,10 @@ class InsightsPage extends ConsumerWidget {
           alignment: Alignment.centerLeft,
           child: Text(
             _formatRupiah(amount),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w500,
-              color: textDark,
+              color: tokens.ink,
             ),
           ),
         ),
@@ -454,7 +471,11 @@ class InsightsPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildContent(InsightsSummary summary, WidgetRef ref) {
+  Widget _buildContent(
+    PulseThemeTokens tokens,
+    InsightsSummary summary,
+    WidgetRef ref,
+  ) {
     final now = DateTime.now();
     final selectedPeriod = ref.watch(insightsPeriodProvider);
     final financialHealthAsync = ref.watch(financialHealthProvider);
@@ -464,81 +485,81 @@ class InsightsPage extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildHeader(now),
+          _buildHeader(tokens, now),
           const SizedBox(height: 28),
-          _buildSummaryCard(summary),
+          _buildSummaryCard(tokens, summary),
           const SizedBox(height: 28),
 
-          _buildSectionTitle('Financial Health', 'This month'),
+          _buildSectionTitle(tokens, 'Financial Health', 'This month'),
           const SizedBox(height: 14),
-          _buildFinancialHealthCard(financialHealthAsync),
+          _buildFinancialHealthCard(tokens, financialHealthAsync),
 
           const SizedBox(height: 28),
 
-          _buildExpenseComparisonCard(summary),
+          _buildExpenseComparisonCard(tokens, summary),
           const SizedBox(height: 28),
 
-          _buildCashFlowHeader(ref, selectedPeriod),
+          _buildCashFlowHeader(tokens, ref, selectedPeriod),
           const SizedBox(height: 14),
-          _buildCashFlowCard(summary),
+          _buildCashFlowCard(tokens, summary),
 
           const SizedBox(height: 28),
-          _buildSectionTitle('Expense Breakdown', 'This month'),
+          _buildSectionTitle(tokens, 'Expense Breakdown', 'This month'),
           const SizedBox(height: 14),
-          _buildExpenseCard(summary),
+          _buildExpenseCard(tokens, summary),
 
           const SizedBox(height: 28),
-          _buildSectionTitle('Top Spending Categories', 'This month'),
+          _buildSectionTitle(tokens, 'Top Spending Categories', 'This month'),
           const SizedBox(height: 14),
-          _buildCategoryList(summary),
+          _buildCategoryList(tokens, summary),
         ],
       ),
     );
   }
 
-  Widget _buildHeader(DateTime now) {
+  Widget _buildHeader(PulseThemeTokens tokens, DateTime now) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Financial Insights',
           style: TextStyle(
             fontSize: 30,
             fontWeight: FontWeight.w600,
-            color: textDark,
+            color: tokens.ink,
           ),
         ),
         const SizedBox(height: 8),
         Text(
           DateFormat('MMMM yyyy', 'en_US').format(now),
-          style: const TextStyle(fontSize: 15, color: textGrey),
+          style: TextStyle(fontSize: 15, color: tokens.muted),
         ),
       ],
     );
   }
 
-  Widget _buildSummaryCard(InsightsSummary summary) {
+  Widget _buildSummaryCard(PulseThemeTokens tokens, InsightsSummary summary) {
     final netCashFlowColor = summary.netCashFlow > 0
-        ? AppTheme.income
+        ? tokens.income
         : summary.netCashFlow < 0
-        ? AppTheme.expense
-        : AppTheme.heroMuted;
+        ? tokens.expense
+        : tokens.heroMuted;
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(22),
-      decoration: AppTheme.raisedDecoration(
+      decoration: tokens.raisedDecoration(
         radius: AppTheme.radiusPanel,
-        color: AppTheme.heroSurface,
+        color: tokens.heroSurface,
         depth: 1.08,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Closing balance',
             style: TextStyle(
-              color: AppTheme.heroMuted,
+              color: tokens.heroMuted,
               fontSize: 13,
               fontWeight: FontWeight.w500,
             ),
@@ -549,32 +570,31 @@ class InsightsPage extends ConsumerWidget {
             alignment: Alignment.centerLeft,
             child: Text(
               _formatRupiah(summary.closingBalance),
-              style: const TextStyle(
-                color: AppTheme.heroText,
+              style: TextStyle(
+                color: tokens.heroText,
                 fontSize: 30,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
           const SizedBox(height: 18),
-          const PulseRule(
-            color: AppTheme.heroLine,
-            accent: AppTheme.heroAccent,
-          ),
+          PulseRule(color: tokens.heroLine, accent: tokens.heroAccent),
           const SizedBox(height: 14),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: _balanceDetail(
+                  tokens,
                   'Opening balance',
                   summary.openingBalance,
-                  color: AppTheme.heroText,
+                  color: tokens.heroText,
                 ),
               ),
               const SizedBox(width: 14),
               Expanded(
                 child: _balanceDetail(
+                  tokens,
                   'Net cash flow',
                   summary.netCashFlow,
                   color: netCashFlowColor,
@@ -583,16 +603,22 @@ class InsightsPage extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 18),
-          Container(height: 1, color: AppTheme.heroLine),
+          Container(height: 1, color: tokens.heroLine),
           const SizedBox(height: 14),
           Row(
             children: [
               Expanded(
-                child: _summaryItem('Income', summary.totalIncome, green: true),
+                child: _summaryItem(
+                  tokens,
+                  'Income',
+                  summary.totalIncome,
+                  green: true,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: _summaryItem(
+                  tokens,
                   'Expenses',
                   summary.totalExpense,
                   green: false,
@@ -603,21 +629,23 @@ class InsightsPage extends ConsumerWidget {
           const SizedBox(height: 18),
           Text(
             '${summary.transactionCount} transactions this month',
-            style: const TextStyle(color: AppTheme.heroMuted, fontSize: 13),
+            style: TextStyle(color: tokens.heroMuted, fontSize: 13),
           ),
         ],
       ),
     );
   }
 
-  Widget _balanceDetail(String label, int amount, {required Color color}) {
+  Widget _balanceDetail(
+    PulseThemeTokens tokens,
+    String label,
+    int amount, {
+    required Color color,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: const TextStyle(color: AppTheme.heroMuted, fontSize: 12),
-        ),
+        Text(label, style: TextStyle(color: tokens.heroMuted, fontSize: 12)),
         const SizedBox(height: 7),
         FittedBox(
           fit: BoxFit.scaleDown,
@@ -635,19 +663,21 @@ class InsightsPage extends ConsumerWidget {
     );
   }
 
-  Widget _summaryItem(String label, int amount, {required bool green}) {
+  Widget _summaryItem(
+    PulseThemeTokens tokens,
+    String label,
+    int amount, {
+    required bool green,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: const TextStyle(color: AppTheme.heroMuted, fontSize: 13),
-        ),
+        Text(label, style: TextStyle(color: tokens.heroMuted, fontSize: 13)),
         const SizedBox(height: 8),
         Text(
           _formatRupiah(amount),
           style: TextStyle(
-            color: green ? AppTheme.income : AppTheme.expense,
+            color: green ? tokens.income : tokens.expense,
             fontSize: 16,
             fontWeight: FontWeight.w500,
           ),
@@ -656,26 +686,30 @@ class InsightsPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildSectionTitle(String title, String subtitle) {
+  Widget _buildSectionTitle(
+    PulseThemeTokens tokens,
+    String title,
+    String subtitle,
+  ) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w500,
-              color: textDark,
+              color: tokens.ink,
             ),
           ),
         ),
-        Text(subtitle, style: const TextStyle(fontSize: 12, color: textGrey)),
+        Text(subtitle, style: TextStyle(fontSize: 12, color: tokens.muted)),
       ],
     );
   }
 
-  Widget _buildCashFlowCard(InsightsSummary summary) {
+  Widget _buildCashFlowCard(PulseThemeTokens tokens, InsightsSummary summary) {
     final maxAmount = summary.monthlyCashFlow.fold<int>(0, (max, item) {
       final itemMax = item.income > item.expense ? item.income : item.expense;
       return itemMax > max ? itemMax : max;
@@ -686,15 +720,15 @@ class InsightsPage extends ConsumerWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 22, 16, 16),
-      decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
+      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              _legend(green, 'Income'),
+              _legend(tokens, tokens.income, 'Income'),
               const SizedBox(width: 20),
-              _legend(red, 'Expenses'),
+              _legend(tokens, tokens.expense, 'Expenses'),
             ],
           ),
           const SizedBox(height: 24),
@@ -710,7 +744,7 @@ class InsightsPage extends ConsumerWidget {
                     drawVerticalLine: false,
                     horizontalInterval: chartMax / 4,
                     getDrawingHorizontalLine: (value) =>
-                        FlLine(color: AppTheme.chartGrid, strokeWidth: 1),
+                        FlLine(color: tokens.chartGrid, strokeWidth: 1),
                   ),
                   borderData: FlBorderData(show: false),
                   titlesData: FlTitlesData(
@@ -741,8 +775,8 @@ class InsightsPage extends ConsumerWidget {
                             padding: const EdgeInsets.only(top: 8),
                             child: Text(
                               DateFormat('MMM', 'en_US').format(month),
-                              style: const TextStyle(
-                                color: textGrey,
+                              style: TextStyle(
+                                color: tokens.muted,
                                 fontSize: 11,
                               ),
                             ),
@@ -754,13 +788,14 @@ class InsightsPage extends ConsumerWidget {
                   barTouchData: BarTouchData(
                     enabled: true,
                     touchTooltipData: BarTouchTooltipData(
+                      getTooltipColor: (_) => tokens.heroSurface,
                       getTooltipItem: (group, groupIndex, rod, rodIndex) {
                         final label = rodIndex == 0 ? 'Income' : 'Expenses';
 
                         return BarTooltipItem(
                           '$label\n${_formatRupiah(rod.toY.round())}',
-                          const TextStyle(
-                            color: AppTheme.heroText,
+                          TextStyle(
+                            color: tokens.heroText,
                             fontSize: 11,
                             fontWeight: FontWeight.w500,
                           ),
@@ -779,13 +814,13 @@ class InsightsPage extends ConsumerWidget {
                       barRods: [
                         BarChartRodData(
                           toY: item.income.toDouble(),
-                          color: green,
+                          color: tokens.income,
                           width: 9,
                           borderRadius: BorderRadius.circular(5),
                         ),
                         BarChartRodData(
                           toY: item.expense.toDouble(),
-                          color: red,
+                          color: tokens.expense,
                           width: 9,
                           borderRadius: BorderRadius.circular(5),
                         ),
@@ -801,15 +836,16 @@ class InsightsPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildExpenseCard(InsightsSummary summary) {
+  Widget _buildExpenseCard(PulseThemeTokens tokens, InsightsSummary summary) {
     final categories = summary.categorySpending;
+    final categoryColors = tokens.categoryChartColors;
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
-      decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
+      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
       child: categories.isEmpty
-          ? _emptyState('No expenses recorded this month.')
+          ? _emptyState(tokens, 'No expenses recorded this month.')
           : Column(
               children: [
                 RepaintBoundary(
@@ -821,8 +857,8 @@ class InsightsPage extends ConsumerWidget {
                         centerSpaceRadius: 48,
                         sections: List.generate(categories.length, (index) {
                           final item = categories[index];
-                          final colors = _categoryColors;
-                          final color = colors[index % colors.length];
+                          final color =
+                              categoryColors[index % categoryColors.length];
 
                           return PieChartSectionData(
                             value: item.amount.toDouble(),
@@ -838,7 +874,7 @@ class InsightsPage extends ConsumerWidget {
                 const SizedBox(height: 20),
                 ...List.generate(categories.length, (index) {
                   final item = categories[index];
-                  final color = _categoryColors[index % _categoryColors.length];
+                  final color = categoryColors[index % categoryColors.length];
 
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 14),
@@ -856,16 +892,16 @@ class InsightsPage extends ConsumerWidget {
                         Expanded(
                           child: Text(
                             item.category,
-                            style: const TextStyle(
-                              color: textDark,
+                            style: TextStyle(
+                              color: tokens.ink,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
                         ),
                         Text(
                           '${item.percentage.toStringAsFixed(1)}%',
-                          style: const TextStyle(
-                            color: textGrey,
+                          style: TextStyle(
+                            color: tokens.muted,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -878,26 +914,30 @@ class InsightsPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildCategoryList(InsightsSummary summary) {
+  Widget _buildCategoryList(PulseThemeTokens tokens, InsightsSummary summary) {
     final categories = summary.categorySpending.take(5).toList();
+    final categoryColors = tokens.categoryChartColors;
 
     if (categories.isEmpty) {
       return Container(
         width: double.infinity,
         padding: const EdgeInsets.all(20),
-        decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
-        child: _emptyState('Your spending categories will appear here.'),
+        decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
+        child: _emptyState(
+          tokens,
+          'Your spending categories will appear here.',
+        ),
       );
     }
 
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
+      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
       child: Column(
         children: List.generate(categories.length, (index) {
           final item = categories[index];
           final percentage = item.percentage / 100;
-          final color = _categoryColors[index % _categoryColors.length];
+          final color = categoryColors[index % categoryColors.length];
 
           return Padding(
             padding: EdgeInsets.only(
@@ -911,8 +951,8 @@ class InsightsPage extends ConsumerWidget {
                     Expanded(
                       child: Text(
                         item.category,
-                        style: const TextStyle(
-                          color: textDark,
+                        style: TextStyle(
+                          color: tokens.ink,
                           fontSize: 15,
                           fontWeight: FontWeight.w500,
                         ),
@@ -920,8 +960,8 @@ class InsightsPage extends ConsumerWidget {
                     ),
                     Text(
                       _formatRupiah(item.amount),
-                      style: const TextStyle(
-                        color: textDark,
+                      style: TextStyle(
+                        color: tokens.ink,
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
                       ),
@@ -934,14 +974,14 @@ class InsightsPage extends ConsumerWidget {
                   child: LinearProgressIndicator(
                     value: percentage.clamp(0.0, 1.0),
                     minHeight: 8,
-                    backgroundColor: AppTheme.primarySurface,
+                    backgroundColor: tokens.primarySurface,
                     valueColor: AlwaysStoppedAnimation<Color>(color),
                   ),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   '${item.percentage.toStringAsFixed(1)}% of monthly expenses',
-                  style: const TextStyle(color: textGrey, fontSize: 12),
+                  style: TextStyle(color: tokens.muted, fontSize: 12),
                 ),
               ],
             ),
@@ -951,7 +991,7 @@ class InsightsPage extends ConsumerWidget {
     );
   }
 
-  Widget _legend(Color color, String label) {
+  Widget _legend(PulseThemeTokens tokens, Color color, String label) {
     return Row(
       children: [
         Container(
@@ -962,8 +1002,8 @@ class InsightsPage extends ConsumerWidget {
         const SizedBox(width: 7),
         Text(
           label,
-          style: const TextStyle(
-            color: textGrey,
+          style: TextStyle(
+            color: tokens.muted,
             fontSize: 12,
             fontWeight: FontWeight.w500,
           ),
@@ -972,18 +1012,16 @@ class InsightsPage extends ConsumerWidget {
     );
   }
 
-  Widget _emptyState(String message) {
+  Widget _emptyState(PulseThemeTokens tokens, String message) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 24),
       child: Center(
         child: Text(
           message,
           textAlign: TextAlign.center,
-          style: const TextStyle(color: textGrey, fontSize: 13),
+          style: TextStyle(color: tokens.muted, fontSize: 13),
         ),
       ),
     );
   }
-
-  static const List<Color> _categoryColors = AppTheme.categoryChartColors;
 }

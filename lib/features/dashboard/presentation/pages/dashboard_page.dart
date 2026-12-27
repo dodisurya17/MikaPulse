@@ -26,12 +26,13 @@ class DashboardPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final tokens = context.pulseTheme;
     final summaryAsync = ref.watch(dashboardSummaryProvider);
     final selectedMonth = ref.watch(dashboardSelectedMonthProvider);
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: AppTheme.background,
+      backgroundColor: tokens.background,
       body: summaryAsync.when(
         data: (summary) => SafeArea(
           child: SingleChildScrollView(
@@ -45,7 +46,7 @@ class DashboardPage extends ConsumerWidget {
                 const SizedBox(height: 20),
                 _DashboardBalanceSection(totalBalance: summary.totalBalance),
                 const SizedBox(height: 20),
-                _buildFinancialSummary(summary),
+                _buildFinancialSummary(summary, tokens),
                 const SizedBox(height: 22),
                 const MikaCornerCard(),
                 const SizedBox(height: 28),
@@ -76,10 +77,10 @@ class DashboardPage extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stackTrace) {
           debugPrint('Dashboard error: $error');
-          return const Center(
+          return Center(
             child: Text(
               'Unable to load financial data.',
-              style: TextStyle(color: AppTheme.muted),
+              style: TextStyle(color: tokens.muted),
             ),
           );
         },
@@ -87,7 +88,10 @@ class DashboardPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildFinancialSummary(DashboardSummary summary) {
+  Widget _buildFinancialSummary(
+    DashboardSummary summary,
+    PulseThemeTokens tokens,
+  ) {
     return Row(
       children: [
         Expanded(
@@ -95,8 +99,8 @@ class DashboardPage extends ConsumerWidget {
             title: 'Income',
             amount: _formatRupiah(summary.totalIncome),
             icon: Icons.arrow_downward_rounded,
-            color: AppTheme.income,
-            background: AppTheme.incomeSurface,
+            color: tokens.income,
+            background: tokens.incomeSurface,
             changePercentage: summary.incomeChangePercentage,
             isExpense: false,
           ),
@@ -107,8 +111,8 @@ class DashboardPage extends ConsumerWidget {
             title: 'Expenses',
             amount: _formatRupiah(summary.totalExpense),
             icon: Icons.arrow_upward_rounded,
-            color: AppTheme.expense,
-            background: AppTheme.expenseSurface,
+            color: tokens.expense,
+            background: tokens.expenseSurface,
             changePercentage: summary.expenseChangePercentage,
             isExpense: true,
           ),

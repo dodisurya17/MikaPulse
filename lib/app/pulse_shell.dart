@@ -140,9 +140,11 @@ class _PulseShellState extends State<PulseShell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
+
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: AppTheme.background,
+      backgroundColor: tokens.background,
       body: IndexedStack(
         index: _selectedIndex,
         children: [
@@ -170,7 +172,7 @@ class _PulseShellState extends State<PulseShell> with WidgetsBindingObserver {
         maintainSize: true,
         child: BottomAppBar(
           height: 72,
-          color: AppTheme.background,
+          color: tokens.background,
           elevation: 0,
           notchMargin: 6,
           shape: const CircularNotchedRectangle(),
@@ -224,7 +226,8 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppTheme.primary : AppTheme.muted;
+    final tokens = context.pulseTheme;
+    final color = selected ? tokens.primaryText : tokens.muted;
 
     return Expanded(
       child: InkWell(
@@ -237,11 +240,11 @@ class _NavItem extends StatelessWidget {
             AnimatedContainer(
               duration: AppTheme.motionFast,
               curve: Curves.easeOutCubic,
-              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 3),
               decoration: selected
-                  ? AppTheme.raisedDecoration(
+                  ? tokens.raisedDecoration(
                       radius: 13,
-                      color: AppTheme.primarySurface,
+                      color: tokens.primarySurface,
                       depth: 0.5,
                     )
                   : BoxDecoration(borderRadius: BorderRadius.circular(13)),
@@ -286,6 +289,7 @@ class _NeumorphicAddButtonState extends State<_NeumorphicAddButton> {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
     const radius = 22.0;
 
     return Tooltip(
@@ -301,8 +305,8 @@ class _NeumorphicAddButtonState extends State<_NeumorphicAddButton> {
             duration: AppTheme.motionFast,
             curve: Curves.easeOutCubic,
             decoration: _isPressed
-                ? AppTheme.fabPressedDecoration(radius: radius)
-                : AppTheme.fabRaisedDecoration(radius: radius),
+                ? tokens.fabPressedDecoration(radius: radius)
+                : tokens.fabRaisedDecoration(radius: radius),
             child: Material(
               color: Colors.transparent,
               borderRadius: BorderRadius.circular(radius),
@@ -310,13 +314,13 @@ class _NeumorphicAddButtonState extends State<_NeumorphicAddButton> {
                 onTap: widget.onPressed,
                 onHighlightChanged: _setPressed,
                 borderRadius: BorderRadius.circular(radius),
-                splashColor: AppTheme.primary.withValues(alpha: 0.12),
+                splashColor: tokens.primary.withValues(alpha: 0.14),
                 highlightColor: Colors.transparent,
-                child: const Center(
+                child: Center(
                   child: Icon(
                     Icons.add_rounded,
                     size: 36,
-                    color: AppTheme.primary,
+                    color: tokens.primaryText,
                   ),
                 ),
               ),
