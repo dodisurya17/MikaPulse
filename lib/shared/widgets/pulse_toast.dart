@@ -3,12 +3,9 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/app_theme.dart';
-import 'mika_avatar.dart';
 
-/// One global, replace-in-place feedback surface for success and failure.
-///
-/// The toast is intentionally brief (2 seconds by default), uses the same
-/// visual language everywhere, and never blocks interaction with the page.
+/// Global, replace-in-place feedback toast using clean vector icons matching
+/// Finance Pulse's neumorphic pastel theme.
 class PulseToast {
   PulseToast._();
 
@@ -138,7 +135,7 @@ class _PulseToastOverlayState extends State<_PulseToastOverlay>
                   shadowColor: AppTheme.ink.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(AppTheme.radiusPanel),
                   child: Container(
-                    padding: const EdgeInsets.fromLTRB(13, 12, 15, 12),
+                    padding: const EdgeInsets.fromLTRB(14, 12, 16, 12),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(AppTheme.radiusPanel),
                       border: Border.all(color: AppTheme.line, width: 0.8),
@@ -146,31 +143,19 @@ class _PulseToastOverlayState extends State<_PulseToastOverlay>
                     child: Row(
                       children: [
                         Container(
-                          width: 58,
-                          height: 58,
+                          width: 44,
+                          height: 44,
                           decoration: BoxDecoration(
                             color: softSurface,
-                            borderRadius: BorderRadius.circular(15),
+                            borderRadius: BorderRadius.circular(14),
                           ),
-                          clipBehavior: Clip.antiAlias,
-                          child: isError
-                              ? const MikaAvatar(
-                                  expression: MikaExpression.thinking,
-                                  width: 58,
-                                  height: 58,
-                                )
-                              : Image.asset(
-                                  'assets/images/mika/notification_success.png',
-                                  width: 58,
-                                  height: 58,
-                                  fit: BoxFit.contain,
-                                  errorBuilder: (context, error, stackTrace) =>
-                                      const MikaAvatar(
-                                        expression: MikaExpression.cheerful,
-                                        width: 58,
-                                        height: 58,
-                                      ),
-                                ),
+                          child: Icon(
+                            isError
+                                ? Icons.error_outline_rounded
+                                : Icons.check_circle_outline_rounded,
+                            color: accent,
+                            size: 24,
+                          ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -202,20 +187,6 @@ class _PulseToastOverlayState extends State<_PulseToastOverlay>
                                 ),
                               ),
                             ],
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Container(
-                          width: 30,
-                          height: 30,
-                          decoration: BoxDecoration(
-                            color: softSurface,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            isError ? Icons.close_rounded : Icons.check_rounded,
-                            color: accent,
-                            size: 19,
                           ),
                         ),
                       ],

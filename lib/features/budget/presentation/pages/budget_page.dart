@@ -1,10 +1,12 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_theme.dart';
-import '../../../../shared/widgets/pulse_toast.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/localization/app_locale_provider.dart';
+import '../../../../core/localization/app_strings.dart';
+import '../../../../core/utils/currency_formatter.dart';
+import '../../../../shared/widgets/pulse_toast.dart';
 import '../../data/budget_provider.dart';
 import '../widgets/budget_form_sheet.dart';
 
@@ -16,17 +18,7 @@ class BudgetPage extends ConsumerStatefulWidget {
 }
 
 class _BudgetPageState extends ConsumerState<BudgetPage> {
-  static final NumberFormat _rupiahFormatter = NumberFormat.currency(
-    locale: 'id_ID',
-    symbol: 'Rp ',
-    decimalDigits: 0,
-  );
-
   DateTime _selectedMonth = DateTime(DateTime.now().year, DateTime.now().month);
-
-  String _formatMonth(DateTime date) {
-    return DateFormat('MMMM yyyy', 'en_US').format(date);
-  }
 
   void _changeMonth(int offset) {
     setState(() {
@@ -42,49 +34,46 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) {
-        return BudgetFormSheet(month: _selectedMonth, budget: budget);
-      },
+      builder: (_) => BudgetFormSheet(month: _selectedMonth, budget: budget),
     );
 
-    if (!mounted) return;
+    if (!mounted || result != true) return;
+    final strings = ref.read(appStringsProvider);
 
-    if (result == true) {
-      PulseToast.show(
-        context,
-        budget == null
-            ? 'Budget created successfully.'
-            : 'Budget updated successfully.',
-        title: budget == null ? 'Budget created' : 'Budget updated',
-      );
-    }
+    PulseToast.show(
+      context,
+      budget == null ? strings.budgetCreatedMsg : strings.budgetUpdatedMsg,
+      title: budget == null
+          ? strings.budgetCreatedTitle
+          : strings.budgetUpdatedTitle,
+    );
   }
 
   Future<void> _deleteBudget(BudgetEntry budget) async {
+    final strings = ref.read(appStringsProvider);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Delete Budget?'),
+          title: Text(strings.deleteBudgetQuestion),
           content: Text(
-            'Delete the ${budget.category} budget for ${_formatMonth(_selectedMonth)}?',
+            strings.deleteBudgetConfirm(
+              strings.categoryLabel(budget.category),
+              strings.formatMonthYear(_selectedMonth),
+            ),
           ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, false);
-              },
-              child: const Text('Cancel'),
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(strings.cancel),
             ),
             TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, true);
-              },
+              onPressed: () => Navigator.pop(dialogContext, true),
               style: TextButton.styleFrom(foregroundColor: AppTheme.expense),
-              child: const Text('Delete'),
+              child: Text(strings.delete),
             ),
           ],
         );
@@ -95,32 +84,28 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
 
     try {
       await ref.read(budgetRepositoryProvider).deleteBudget(budget.id);
-
       if (!mounted) return;
-
       PulseToast.show(
         context,
-        'Budget deleted successfully.',
-        title: 'Budget deleted',
+        strings.budgetDeletedMsg,
+        title: strings.budgetDeletedTitle,
       );
     } catch (error) {
       debugPrint('Delete budget error: $error');
-
       if (!mounted) return;
-
       PulseToast.show(
         context,
-        'Failed to delete budget.',
+        strings.budgetDeleteFailedMsg,
         isError: true,
-        title: 'Budget could not be deleted',
+        title: strings.budgetDeleteFailedTitle,
       );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final strings = ref.watch(appStringsProvider);
     final budgetsAsync = ref.watch(monthlyBudgetsProvider(_selectedMonth));
-
     final expensesAsync = ref.watch(
       monthlyExpenseTotalsProvider(_selectedMonth),
     );
@@ -131,15 +116,13 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
       body: SafeArea(
         child: Column(
           children: [
-            _buildHeader(),
-
+            _buildHeader(strings),
             Expanded(
               child: budgetsAsync.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (error, stackTrace) {
                   debugPrint('Budget loading error: $error');
-
-                  return const Center(child: Text('Unable to load budgets.'));
+                  return Center(child: Text(strings.unableToLoadBudgets));
                 },
                 data: (budgets) {
                   return expensesAsync.when(
@@ -147,14 +130,12 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
                         const Center(child: CircularProgressIndicator()),
                     error: (error, stackTrace) {
                       debugPrint('Expense totals error: $error');
-
-                      return const Center(
-                        child: Text('Unable to calculate expenses.'),
+                      return Center(
+                        child: Text(strings.unableToCalculateExpenses),
                       );
                     },
-                    data: (expenseTotals) {
-                      return _buildContent(budgets, expenseTotals);
-                    },
+                    data: (expenseTotals) =>
+                        _buildContent(budgets, expenseTotals, strings),
                   );
                 },
               ),
@@ -173,20 +154,28 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
     );
   }
 
-  // HEADER
-  Widget _buildHeader() {
+  Widget _buildHeader(AppStrings strings) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
       child: Row(
         children: [
+          if (Navigator.of(context).canPop()) ...[
+            IconButton(
+              onPressed: () => Navigator.of(context).pop(),
+              icon: const Icon(Icons.arrow_back_rounded, color: AppTheme.ink),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            ),
+            const SizedBox(width: 8),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Monthly Budget', style: AppTheme.pageTitleStyle),
+                Text(strings.monthlyBudget, style: AppTheme.pageTitleStyle),
                 const SizedBox(height: 5),
                 Text(
-                  'Manage your monthly spending limits.',
+                  strings.manageBudgetSubtitle,
                   style: const TextStyle(fontSize: 12, color: AppTheme.muted),
                 ),
               ],
@@ -206,16 +195,15 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
     );
   }
 
-  // MAIN CONTENT
   Widget _buildContent(
     List<BudgetEntry> budgets,
     Map<String, int> expenseTotals,
+    AppStrings strings,
   ) {
     final totalBudget = budgets.fold<int>(
       0,
       (total, budget) => total + budget.amount,
     );
-
     final totalSpent = budgets.fold<int>(
       0,
       (total, budget) => total + (expenseTotals[budget.category] ?? 0),
@@ -224,20 +212,16 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 100),
       children: [
-        _buildMonthSelector(),
-
+        _buildMonthSelector(strings),
         const SizedBox(height: 20),
-
-        _buildOverviewCard(totalBudget, totalSpent, budgets.length),
-
+        _buildOverviewCard(totalBudget, totalSpent, budgets.length, strings),
         const SizedBox(height: 26),
-
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
-                'Category Budgets',
-                style: TextStyle(
+                strings.categoryBudgets,
+                style: const TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w500,
                   color: AppTheme.ink,
@@ -245,35 +229,32 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
               ),
             ),
             Text(
-              '${budgets.length} categories',
+              strings.categoriesCount(budgets.length),
               style: const TextStyle(fontSize: 11, color: AppTheme.muted),
             ),
           ],
         ),
-
         const SizedBox(height: 14),
-
         if (budgets.isEmpty)
-          _buildEmptyState()
+          _buildEmptyState(strings)
         else
-          ...budgets.map((budget) {
-            return Padding(
+          ...budgets.map(
+            (budget) => Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: _buildBudgetCard(
                 budget,
                 expenseTotals[budget.category] ?? 0,
+                strings,
               ),
-            );
-          }),
+            ),
+          ),
       ],
     );
   }
 
-  // MONTH SELECTOR
-  Widget _buildMonthSelector() {
+  Widget _buildMonthSelector(AppStrings strings) {
     final now = DateTime.now();
     final currentMonth = DateTime(now.year, now.month);
-
     final isCurrentMonth =
         _selectedMonth.year == currentMonth.year &&
         _selectedMonth.month == currentMonth.month;
@@ -287,12 +268,11 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
             onPressed: () => _changeMonth(-1),
             icon: const Icon(Icons.chevron_left_rounded, color: AppTheme.ink),
           ),
-
           Expanded(
             child: Column(
               children: [
                 Text(
-                  _formatMonth(_selectedMonth),
+                  strings.formatMonthYear(_selectedMonth),
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w500,
@@ -300,14 +280,16 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
                   ),
                 ),
                 if (isCurrentMonth)
-                  const Text(
-                    'Current month',
-                    style: TextStyle(fontSize: 10, color: AppTheme.primary),
+                  Text(
+                    strings.currentMonth,
+                    style: const TextStyle(
+                      fontSize: 10,
+                      color: AppTheme.primary,
+                    ),
                   ),
               ],
             ),
           ),
-
           IconButton(
             onPressed: isCurrentMonth ? null : () => _changeMonth(1),
             icon: Icon(
@@ -320,18 +302,16 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
     );
   }
 
-  // OVERVIEW CARD
   Widget _buildOverviewCard(
     int totalBudget,
     int totalSpent,
     int categoryCount,
+    AppStrings strings,
   ) {
     final remaining = totalBudget - totalSpent;
-
     final progress = totalBudget <= 0
         ? 0.0
         : (totalSpent / totalBudget).clamp(0.0, 1.0).toDouble();
-
     final overBudget = totalSpent > totalBudget && totalBudget > 0;
 
     return Container(
@@ -345,47 +325,41 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Total budget',
-            style: TextStyle(
+          Text(
+            strings.totalMonthlyBudget,
+            style: const TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w500,
               color: AppTheme.heroMuted,
             ),
           ),
-
           const SizedBox(height: 9),
-
           Text(
-            _formatRupiah(totalBudget),
+            FinanceFormatter.rupiah(totalBudget),
             style: const TextStyle(
               fontSize: 27,
               fontWeight: FontWeight.w500,
               color: AppTheme.heroText,
             ),
           ),
-
           const SizedBox(height: 22),
-
           Row(
             children: [
               Expanded(
                 child: _OverviewValue(
-                  label: 'Total Spent',
-                  value: _formatRupiah(totalSpent),
+                  label: strings.isId ? 'Total Terpakai' : 'Total Spent',
+                  value: FinanceFormatter.rupiah(totalSpent),
                 ),
               ),
               Expanded(
                 child: _OverviewValue(
-                  label: 'Remaining',
-                  value: _formatRupiah(remaining),
+                  label: strings.remaining,
+                  value: FinanceFormatter.rupiah(remaining),
                 ),
               ),
             ],
           ),
-
           const SizedBox(height: 19),
-
           ClipRRect(
             borderRadius: BorderRadius.circular(20),
             child: LinearProgressIndicator(
@@ -397,16 +371,14 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
               ),
             ),
           ),
-
           const SizedBox(height: 11),
-
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
                 overBudget
-                    ? 'Budget exceeded'
-                    : '${(progress * 100).round()}% used',
+                    ? strings.budgetExceeded
+                    : strings.percentUsed((progress * 100).round()),
                 style: const TextStyle(
                   fontSize: 11,
                   color: AppTheme.heroMuted,
@@ -414,7 +386,7 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
                 ),
               ),
               Text(
-                '$categoryCount categories',
+                strings.categoriesCount(categoryCount),
                 style: const TextStyle(fontSize: 11, color: AppTheme.heroMuted),
               ),
             ],
@@ -424,21 +396,16 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
     );
   }
 
-  // BUDGET CARD
-  Widget _buildBudgetCard(BudgetEntry budget, int spent) {
+  Widget _buildBudgetCard(BudgetEntry budget, int spent, AppStrings strings) {
     final progress = budget.amount <= 0 ? 0.0 : spent / budget.amount;
-
     final safeProgress = progress.clamp(0.0, 1.0).toDouble();
-
     final isExceeded = spent > budget.amount;
     final isWarning = progress >= 0.8 && !isExceeded;
-
     final statusColor = isExceeded
         ? AppTheme.expense
         : isWarning
         ? const Color(0xFFE69A42)
         : AppTheme.income;
-
     final remaining = budget.amount - spent;
 
     return Container(
@@ -453,24 +420,22 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
                 height: 43,
                 decoration: AppTheme.raisedDecoration(
                   radius: 14,
-                  color: _categoryBackground(budget.category),
+                  color: AppTheme.categoryIconSurface(budget.category),
                   depth: 0.42,
                 ),
                 child: Icon(
                   _categoryIcon(budget.category),
-                  color: _categoryColor(budget.category),
+                  color: AppTheme.categoryIconColor(budget.category),
                   size: 21,
                 ),
               ),
-
               const SizedBox(width: 12),
-
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      budget.category,
+                      strings.categoryLabel(budget.category),
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
@@ -480,10 +445,12 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
                     const SizedBox(height: 4),
                     Text(
                       isExceeded
-                          ? 'Budget exceeded'
+                          ? strings.budgetExceeded
                           : isWarning
-                          ? 'Almost at limit'
-                          : 'Within budget',
+                          ? (strings.isId
+                                ? 'Hampir mencapai batas'
+                                : 'Almost at limit')
+                          : (strings.isId ? 'Dalam anggaran' : 'Within budget'),
                       style: TextStyle(
                         fontSize: 10,
                         color: statusColor,
@@ -493,7 +460,6 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
                   ],
                 ),
               ),
-
               Text(
                 '${(progress * 100).round()}%',
                 style: TextStyle(
@@ -502,7 +468,6 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
                   color: statusColor,
                 ),
               ),
-
               PopupMenuButton<String>(
                 icon: const Icon(
                   Icons.more_vert_rounded,
@@ -515,14 +480,14 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
                     _deleteBudget(budget);
                   }
                 },
-                itemBuilder: (context) => const [
+                itemBuilder: (context) => [
                   PopupMenuItem(
                     value: 'edit',
                     child: Row(
                       children: [
-                        Icon(Icons.edit_outlined, size: 18),
-                        SizedBox(width: 10),
-                        Text('Edit'),
+                        const Icon(Icons.edit_outlined, size: 18),
+                        const SizedBox(width: 10),
+                        Text(strings.edit),
                       ],
                     ),
                   ),
@@ -530,13 +495,13 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
                     value: 'delete',
                     child: Row(
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.delete_outline_rounded,
                           size: 18,
-                          color: Colors.red,
+                          color: AppTheme.expense,
                         ),
-                        SizedBox(width: 10),
-                        Text('Delete'),
+                        const SizedBox(width: 10),
+                        Text(strings.delete),
                       ],
                     ),
                   ),
@@ -544,9 +509,7 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
               ),
             ],
           ),
-
           const SizedBox(height: 18),
-
           ClipRRect(
             borderRadius: BorderRadius.circular(20),
             child: LinearProgressIndicator(
@@ -556,22 +519,20 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
               valueColor: AlwaysStoppedAnimation(statusColor),
             ),
           ),
-
           const SizedBox(height: 13),
-
           Row(
             children: [
               Expanded(
                 child: _BudgetAmount(
-                  label: 'Spent',
-                  value: _formatRupiah(spent),
+                  label: strings.isId ? 'Terpakai' : 'Spent',
+                  value: FinanceFormatter.rupiah(spent),
                   color: AppTheme.ink,
                 ),
               ),
               Expanded(
                 child: _BudgetAmount(
-                  label: isExceeded ? 'Over budget' : 'Remaining',
-                  value: _formatRupiah(
+                  label: isExceeded ? strings.overBudget : strings.remaining,
+                  value: FinanceFormatter.rupiah(
                     remaining < 0 ? remaining.abs() : remaining,
                   ),
                   color: isExceeded ? AppTheme.expense : AppTheme.income,
@@ -580,13 +541,11 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
               ),
             ],
           ),
-
           const SizedBox(height: 6),
-
           Align(
             alignment: Alignment.centerLeft,
             child: Text(
-              'Limit: ${_formatRupiah(budget.amount)}',
+              '${strings.isId ? 'Batas' : 'Limit'}: ${FinanceFormatter.rupiah(budget.amount)}',
               style: const TextStyle(fontSize: 10, color: AppTheme.muted),
             ),
           ),
@@ -595,8 +554,7 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
     );
   }
 
-  // EMPTY STATE
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState(AppStrings strings) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 38),
@@ -616,39 +574,32 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
               size: 32,
             ),
           ),
-
           const SizedBox(height: 16),
-
-          const Text(
-            'No budgets yet',
-            style: TextStyle(
+          Text(
+            strings.noBudgetsYet,
+            style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w500,
               color: AppTheme.ink,
             ),
           ),
-
           const SizedBox(height: 7),
-
-          const Text(
-            'Create a category budget to start tracking your spending.',
+          Text(
+            strings.noBudgetsEmptySubtitle,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: AppTheme.muted),
+            style: const TextStyle(fontSize: 12, color: AppTheme.muted),
           ),
-
           const SizedBox(height: 18),
-
           OutlinedButton.icon(
             onPressed: () => _openBudgetForm(),
             icon: const Icon(Icons.add_rounded),
-            label: const Text('Create Budget'),
+            label: Text(strings.createBudget),
           ),
         ],
       ),
     );
   }
 
-  // CATEGORY ICON
   IconData _categoryIcon(String category) {
     switch (category) {
       case 'Food & Drink':
@@ -668,17 +619,6 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
       default:
         return Icons.category_rounded;
     }
-  }
-
-  // CATEGORY COLOR
-  Color _categoryColor(String category) => AppTheme.categoryIconColor(category);
-
-  Color _categoryBackground(String category) =>
-      AppTheme.categoryIconSurface(category);
-
-  // CURRENCY FORMATTER
-  String _formatRupiah(int amount) {
-    return _rupiahFormatter.format(amount);
   }
 }
 

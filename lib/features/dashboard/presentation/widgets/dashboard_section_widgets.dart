@@ -1,9 +1,11 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_theme.dart';
+import '../../../../core/localization/app_locale_provider.dart';
+import '../../../../core/localization/app_strings.dart';
 
-// REUSABLE SUMMARY CARD
-class DashboardSummaryCard extends StatelessWidget {
+class DashboardSummaryCard extends ConsumerWidget {
   final String title;
   final String amount;
   final IconData icon;
@@ -24,7 +26,9 @@ class DashboardSummaryCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(appStringsProvider);
+
     return Container(
       padding: const EdgeInsets.all(15),
       decoration: AppTheme.raisedDecoration(radius: 20),
@@ -43,18 +47,18 @@ class DashboardSummaryCard extends StatelessWidget {
                 ),
                 child: Icon(icon, color: color, size: 17),
               ),
-
               const SizedBox(width: 8),
-
-              Text(
-                title,
-                style: const TextStyle(fontSize: 12, color: AppTheme.muted),
+              Flexible(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, color: AppTheme.muted),
+                ),
               ),
             ],
           ),
-
           const SizedBox(height: 15),
-
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
@@ -68,27 +72,30 @@ class DashboardSummaryCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-
-          _buildComparison(),
+          _buildComparison(strings),
         ],
       ),
     );
   }
 
-  Widget _buildComparison() {
+  Widget _buildComparison(AppStrings strings) {
     final percentage = changePercentage;
 
     if (percentage == null) {
-      return const Row(
+      return Row(
         children: [
-          Icon(Icons.info_outline_rounded, size: 12, color: AppTheme.muted),
-          SizedBox(width: 4),
+          const Icon(
+            Icons.info_outline_rounded,
+            size: 12,
+            color: AppTheme.muted,
+          ),
+          const SizedBox(width: 4),
           Flexible(
             child: Text(
-              'No previous data',
+              strings.newThisPeriod,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 9, color: AppTheme.muted),
+              style: const TextStyle(fontSize: 9, color: AppTheme.muted),
             ),
           ),
         ],
@@ -97,7 +104,6 @@ class DashboardSummaryCard extends StatelessWidget {
 
     final isIncrease = percentage > 0;
     final isUnchanged = percentage == 0;
-
     final isFavorable = isUnchanged || (isExpense ? !isIncrease : isIncrease);
 
     final comparisonColor = isUnchanged
@@ -121,7 +127,9 @@ class DashboardSummaryCard extends StatelessWidget {
         const SizedBox(width: 4),
         Flexible(
           child: Text(
-            '$formattedPercentage vs previous period',
+            isUnchanged
+                ? strings.noChangeVsLastMonth
+                : strings.vsLastMonthChange(formattedPercentage),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -136,7 +144,6 @@ class DashboardSummaryCard extends StatelessWidget {
   }
 }
 
-// REUSABLE TRANSACTION ITEM
 class DashboardTransactionTile extends StatelessWidget {
   final String title;
   final String category;
@@ -173,9 +180,7 @@ class DashboardTransactionTile extends StatelessWidget {
           ),
           child: Icon(icon, color: color),
         ),
-
         const SizedBox(width: 12),
-
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -190,9 +195,7 @@ class DashboardTransactionTile extends StatelessWidget {
                   color: AppTheme.ink,
                 ),
               ),
-
               const SizedBox(height: 4),
-
               Text(
                 '$category • $walletName',
                 maxLines: 1,
@@ -202,9 +205,7 @@ class DashboardTransactionTile extends StatelessWidget {
             ],
           ),
         ),
-
         const SizedBox(width: 8),
-
         Text(
           amount,
           style: TextStyle(

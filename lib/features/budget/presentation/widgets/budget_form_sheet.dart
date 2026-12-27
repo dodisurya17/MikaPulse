@@ -1,10 +1,11 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_theme.dart';
-import '../../../../shared/widgets/pulse_toast.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/localization/app_locale_provider.dart';
+import '../../../../shared/widgets/pulse_toast.dart';
 import '../../data/budget_provider.dart';
 
 class BudgetFormSheet extends ConsumerStatefulWidget {
@@ -40,9 +41,7 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
   @override
   void initState() {
     super.initState();
-
     _category = widget.budget?.category ?? _categories.first;
-
     if (widget.budget != null) {
       _amountController.text = widget.budget!.amount.toString();
     }
@@ -54,34 +53,10 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
     super.dispose();
   }
 
-  String _monthLabel() {
-    return '${_monthName(widget.month.month)} ${widget.month.year}';
-  }
-
-  String _monthName(int month) {
-    const months = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
-    ];
-
-    return months[month - 1];
-  }
-
   Future<void> _saveBudget() async {
     if (!_formKey.currentState!.validate()) return;
 
     final amount = int.tryParse(_amountController.text.trim());
-
     if (amount == null || amount <= 0) return;
 
     setState(() => _isSaving = true);
@@ -105,26 +80,27 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
       }
 
       if (!mounted) return;
-
       Navigator.pop(context, true);
     } catch (error) {
       debugPrint('Budget save error: $error');
-
       if (!mounted) return;
-
       setState(() => _isSaving = false);
-
+      final strings = ref.read(appStringsProvider);
       PulseToast.show(
         context,
-        'Unable to save budget. This category may already have a budget for this month.',
+        strings.isId
+            ? 'Gagal menyimpan anggaran. Kategori ini mungkin sudah memiliki anggaran di bulan ini.'
+            : 'Unable to save budget. This category may already have a budget for this month.',
         isError: true,
-        title: 'Budget could not be saved',
+        title: strings.budgetSaveFailedTitle,
       );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final strings = ref.watch(appStringsProvider);
+
     return Container(
       decoration: const BoxDecoration(
         color: AppTheme.background,
@@ -139,7 +115,6 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // DRAG HANDLE
                 Center(
                   child: Container(
                     width: 42,
@@ -150,36 +125,31 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
                     ),
                   ),
                 ),
-
                 const SizedBox(height: 24),
-
-                // TITLE
                 Text(
-                  _isEditing ? 'Edit Budget' : 'Create Budget',
+                  _isEditing ? strings.editBudget : strings.createBudget,
                   style: const TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w500,
                     color: AppTheme.ink,
                   ),
                 ),
-
                 const SizedBox(height: 7),
-
                 Text(
-                  'Set your spending limit for ${_monthLabel()}.',
+                  strings.isId
+                      ? 'Atur batas pengeluaran untuk ${strings.formatMonthYear(widget.month)}.'
+                      : 'Set your spending limit for ${strings.formatMonthYear(widget.month)}.',
                   style: const TextStyle(fontSize: 12, color: AppTheme.muted),
                 ),
-
                 const SizedBox(height: 24),
-
-                // CATEGORY
-                const Text(
-                  'Category',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                Text(
+                  strings.category,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
-
                 const SizedBox(height: 9),
-
                 DropdownButtonFormField<String>(
                   initialValue: _category,
                   decoration: InputDecoration(
@@ -193,7 +163,7 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
                   items: _categories.map((category) {
                     return DropdownMenuItem(
                       value: category,
-                      child: Text(category),
+                      child: Text(strings.categoryLabel(category)),
                     );
                   }).toList(),
                   onChanged: _isSaving
@@ -205,23 +175,22 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
                         },
                   validator: (value) {
                     if (value == null || value.isEmpty) {
-                      return 'Please select a category';
+                      return strings.isId
+                          ? 'Silakan pilih kategori.'
+                          : 'Please select a category.';
                     }
-
                     return null;
                   },
                 ),
-
                 const SizedBox(height: 20),
-
-                // AMOUNT
-                const Text(
-                  'Monthly Limit',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                Text(
+                  strings.budgetAmountLabel,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
-
                 const SizedBox(height: 9),
-
                 TextFormField(
                   controller: _amountController,
                   keyboardType: TextInputType.number,
@@ -243,18 +212,13 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
                   ),
                   validator: (value) {
                     final amount = int.tryParse(value?.trim() ?? '');
-
                     if (amount == null || amount <= 0) {
-                      return 'Enter a valid budget amount';
+                      return strings.amountRequiredError;
                     }
-
                     return null;
                   },
                 ),
-
                 const SizedBox(height: 24),
-
-                // SAVE BUTTON
                 SizedBox(
                   width: double.infinity,
                   height: 54,
@@ -279,7 +243,9 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
                             ),
                           )
                         : Text(
-                            _isEditing ? 'Save Changes' : 'Create Budget',
+                            _isEditing
+                                ? strings.updateBudget
+                                : strings.saveBudget,
                             style: const TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w500,
@@ -296,7 +262,6 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
   }
 }
 
-/// Limits keyboard-inset rebuilds to the scroll viewport, not the entire form.
 class _BudgetKeyboardInsetScrollView extends StatelessWidget {
   const _BudgetKeyboardInsetScrollView({
     required this.padding,
@@ -309,7 +274,6 @@ class _BudgetKeyboardInsetScrollView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
-
     return SingleChildScrollView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: padding.copyWith(bottom: padding.bottom + bottomInset),

@@ -1,7 +1,7 @@
-import 'package:flutter_test/flutter_test.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
 
-import 'package:myfinance/core/database/app_database.dart';
-import 'package:myfinance/features/insights/domain/financial_health_calculator.dart';
+import 'package:finance_pulse/core/database/app_database.dart';
+import 'package:finance_pulse/features/insights/domain/financial_health_calculator.dart';
 
 TransactionEntry createTransaction({
   required int id,

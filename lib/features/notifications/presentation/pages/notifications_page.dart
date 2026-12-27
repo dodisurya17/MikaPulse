@@ -1,8 +1,8 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_theme.dart';
+import '../../../../core/localization/app_locale_provider.dart';
 import '../../data/notification_provider.dart';
 
 class NotificationsPage extends ConsumerWidget {
@@ -10,6 +10,7 @@ class NotificationsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(appStringsProvider);
     final notificationsAsync = ref.watch(notificationsProvider);
     final repository = ref.read(notificationRepositoryProvider);
 
@@ -18,9 +19,9 @@ class NotificationsPage extends ConsumerWidget {
       appBar: AppBar(
         backgroundColor: AppTheme.background,
         surfaceTintColor: Colors.transparent,
-        title: const Text(
-          'Notifications',
-          style: TextStyle(
+        title: Text(
+          strings.notificationsTitle,
+          style: const TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w600,
             color: AppTheme.ink,
@@ -32,7 +33,7 @@ class NotificationsPage extends ConsumerWidget {
               onPressed: items.any((item) => !item.isRead)
                   ? () => repository.markAllAsRead()
                   : null,
-              child: const Text('Mark all read'),
+              child: Text(strings.markAllRead),
             ),
             loading: () => const SizedBox.shrink(),
             error: (error, stackTrace) => const SizedBox.shrink(),
@@ -42,9 +43,14 @@ class NotificationsPage extends ConsumerWidget {
       body: notificationsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stackTrace) =>
-            const Center(child: Text('Unable to load notifications.')),
+            Center(child: Text(strings.unableToLoadNotifications)),
         data: (items) {
-          if (items.isEmpty) return const _EmptyNotifications();
+          if (items.isEmpty) {
+            return _EmptyNotifications(
+              title: strings.noNotificationsYet,
+              subtitle: strings.financialUpdatesAppearHere,
+            );
+          }
 
           return ListView.separated(
             padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
@@ -89,11 +95,9 @@ class NotificationsPage extends ConsumerWidget {
                                   Expanded(
                                     child: Text(
                                       item.title,
-                                      style: TextStyle(
+                                      style: const TextStyle(
                                         fontSize: 13,
-                                        fontWeight: item.isRead
-                                            ? FontWeight.w500
-                                            : FontWeight.w500,
+                                        fontWeight: FontWeight.w500,
                                         color: AppTheme.ink,
                                       ),
                                     ),
@@ -120,9 +124,7 @@ class NotificationsPage extends ConsumerWidget {
                               ),
                               const SizedBox(height: 8),
                               Text(
-                                DateFormat(
-                                  'dd/MM/yyyy · HH:mm',
-                                ).format(item.createdAt),
+                                strings.formatDateTime(item.createdAt),
                                 style: const TextStyle(
                                   fontSize: 11,
                                   color: AppTheme.muted,
@@ -133,7 +135,7 @@ class NotificationsPage extends ConsumerWidget {
                         ),
                         const SizedBox(width: 4),
                         IconButton(
-                          tooltip: 'Delete notification',
+                          tooltip: strings.deleteNotificationTooltip,
                           visualDensity: VisualDensity.compact,
                           onPressed: () =>
                               repository.deleteNotification(item.id),
@@ -179,7 +181,10 @@ class NotificationsPage extends ConsumerWidget {
 }
 
 class _EmptyNotifications extends StatelessWidget {
-  const _EmptyNotifications();
+  const _EmptyNotifications({required this.title, required this.subtitle});
+
+  final String title;
+  final String subtitle;
 
   @override
   Widget build(BuildContext context) {
@@ -203,19 +208,19 @@ class _EmptyNotifications extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
-              'No notifications yet',
-              style: TextStyle(
+            Text(
+              title,
+              style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
                 color: AppTheme.ink,
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
-              'Financial updates will appear here.',
+            Text(
+              subtitle,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: AppTheme.muted),
+              style: const TextStyle(fontSize: 12, color: AppTheme.muted),
             ),
           ],
         ),

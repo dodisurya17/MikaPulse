@@ -1,51 +1,34 @@
-# PULSE code structure
+# Finance Pulse — Architecture
 
-PULSE uses a feature-first structure. New work should remain inside the feature it belongs to instead of being grouped by file type across the whole application.
+Finance Pulse is a 100% offline personal finance manager built with Flutter, Riverpod, and Drift (SQLite). It uses a feature-first layout and keeps all financial data on the device.
 
 ```text
 lib/
-  app/                  App bootstrap, routing, shell, and theme
-  core/                 Shared infrastructure (database, notifications, platform services)
+  app/                  App bootstrap, routing, lazy tabbed shell, and neumorphic theme
+  core/
+    database/           Indexed SQLite tables and Drift database lifecycle
+    localization/       EN / ID language state provider and AppStrings
+    notifications/      Daily Android finance reminders (Finance Pulse)
+    utils/              Shared currency & compact size formatters
   features/
-    dashboard/
-      data/             Providers and data composition for dashboard summaries
-      domain/           Dashboard-only business rules and value objects
-      presentation/
-        pages/          Screen-level composition and navigation
-        widgets/        Small reusable dashboard sections and cards
-    transactions/       Transaction feature
-    wallets/            Wallets and transfers feature
-    budget/             Budget feature
-    insights/           Reports and financial calculations
-    mika_corner/        Offline Mika content and companion card
-  shared/               UI primitives reused by multiple features
+    backup/             AES-256-GCM local encrypted backup, restore, and daily scheduler
+    budget/             Monthly category budgets and tracking
+    dashboard/          Summary provider (single-pass O(N)) and modular dashboard sections
+    insights/           Cash-flow charts, spending comparison, and financial health metrics
+    notifications/      In-app transaction & budget threshold notifications
+    profile/            Modular profile editor, personalization, language toggle, reminders
+    transactions/       Activity feed (single-pass filter/group), add/edit & detail sheets
+    wallets/            Wallets, memoized name lookup, balances, and inter-wallet transfers
+  shared/               Reusable UI primitives (segmented control, rule, toast)
 ```
 
-## Boundaries
+## Key design & performance principles
 
-- `app/` coordinates the app; it should not contain feature-specific business rules.
-- `core/` is for infrastructure used by multiple features, not dashboard-specific widgets.
-- `features/<name>/data/` owns repositories, providers, and persistence coordination.
-- `features/<name>/domain/` owns calculations and business rules that can be tested without UI.
-- `features/<name>/presentation/pages/` composes a screen; keep large visual sections in `presentation/widgets/`.
-- `shared/` is reserved for components that genuinely serve more than one feature.
-
-## Performance rules
-
-1. Keep local UI state in the smallest widget that owns it. For example, hiding the total balance should rebuild only `TotalBalanceCard`, not the whole dashboard.
-2. Use `const` widgets where possible and avoid moving database or aggregate work into `build()` methods.
-3. Keep image assets close to their intended display size. Use compressed WebP for photographic UI backgrounds and decode images near their rendered pixel width.
-4. Do not load the full transaction list again from inside individual dashboard sections. Reuse the feature providers and keep calculations in providers or domain services.
-5. Avoid broad refactors of the Drift schema or database lifecycle for presentation-only changes.
-6. Profile before optimizing. Moving code between files improves maintenance, but it does not automatically make runtime execution faster.
-
-## Current dashboard refactor scope
-
-- `DashboardPage` is a screen composer; header, month selector, balance card, charts, category summary, budget section, and recent transactions live in separate dashboard widgets.
-- `DashboardPage` no longer owns local UI state.
-- Total Balance visibility state is isolated inside `TotalBalanceCard`, so tapping the eye does not rebuild the entire dashboard.
-- Reusable summary and transaction row components are separated into the dashboard widget layer.
-- The photo background is stored as compressed WebP and decoded at an appropriate display width.
-- The app asset list is explicit; legacy source images and animation files that are not referenced by Dart code are no longer bundled as Flutter assets.
-
-This is an incremental refactor. Other large screens should be split in separate, test-backed changes rather than moving every file at once.
+1. **Offline-first & private**: Zero network permissions (`INTERNET` removed from AndroidManifest). Backups are encrypted locally with AES-256-GCM (PBKDF2-HMAC-SHA256) and stored on internal device storage.
+2. **Indexed SQLite queries**: Tables declare `@TableIndex` on date, wallet, category, and deduplication columns so history queries and budget checks stay fast as records grow.
+3. **Single-pass linear aggregations**: `walletBalancesProvider`, `dashboardSummaryProvider`, and `ActivityPage` compute balances, summaries, and grouped slices in O(N) without secondary sorting or repeated list scans.
+4. **Isolated rebuilds & lazy tabs**:
+   - `PulseShell` lazily mounts Activity, Insights, and Profile only on first visit.
+   - `TotalBalanceCard` isolates visibility state and media preference selectors so toggling the eye or updating profile photos does not rebuild the whole dashboard.
+   - `fl_chart` canvases are wrapped in `RepaintBoundary` to keep scrolling smooth.
+5. **Bilingual EN / ID**: Database rows store canonical English category keys while the UI renders localized labels dynamically according to `appLanguageProvider`.

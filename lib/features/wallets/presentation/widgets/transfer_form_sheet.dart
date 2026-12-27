@@ -1,11 +1,11 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_theme.dart';
-import '../../../../shared/widgets/pulse_toast.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/localization/app_locale_provider.dart';
+import '../../../../shared/widgets/pulse_toast.dart';
 import '../../data/wallet_provider.dart';
 
 class TransferFormSheet extends ConsumerStatefulWidget {
@@ -25,9 +25,7 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
 
   int? _sourceWalletId;
   int? _destinationWalletId;
-
   late DateTime _transferDate;
-
   bool _isSaving = false;
   String? _errorMessage;
 
@@ -36,13 +34,10 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
   @override
   void initState() {
     super.initState();
-
     final transfer = widget.transfer;
-
     _sourceWalletId =
         transfer?.sourceWalletId ??
         (widget.wallets.isNotEmpty ? widget.wallets.first.id : null);
-
     _destinationWalletId =
         transfer?.destinationWalletId ??
         (widget.wallets.length > 1 ? widget.wallets[1].id : null);
@@ -61,19 +56,6 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
     _amountController.dispose();
     _noteController.dispose();
     super.dispose();
-  }
-
-  String _walletTypeLabel(String type) {
-    switch (type) {
-      case 'cash':
-        return 'Cash';
-      case 'bank':
-        return 'Bank Account';
-      case 'e_wallet':
-        return 'E-Wallet';
-      default:
-        return 'Other';
-    }
   }
 
   Future<void> _selectDate() async {
@@ -95,35 +77,35 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
     );
 
     if (selectedDate != null && mounted) {
-      setState(() {
-        _transferDate = selectedDate;
-      });
+      setState(() => _transferDate = selectedDate);
     }
   }
 
   Future<void> _saveTransfer() async {
     if (!_formKey.currentState!.validate()) return;
+    final strings = ref.read(appStringsProvider);
 
     if (_sourceWalletId == null || _destinationWalletId == null) {
       setState(() {
-        _errorMessage = 'Please select both wallets.';
+        _errorMessage = strings.isId
+            ? 'Silakan pilih kedua dompet.'
+            : 'Please select both wallets.';
       });
       return;
     }
 
     if (_sourceWalletId == _destinationWalletId) {
       setState(() {
-        _errorMessage = 'Source and destination must be different.';
+        _errorMessage = strings.isId
+            ? 'Dompet asal dan tujuan harus berbeda.'
+            : 'Source and destination must be different.';
       });
       return;
     }
 
     final amount = int.tryParse(_amountController.text.trim());
-
     if (amount == null || amount <= 0) {
-      setState(() {
-        _errorMessage = 'Enter a valid transfer amount.';
-      });
+      setState(() => _errorMessage = strings.amountRequiredError);
       return;
     }
 
@@ -156,27 +138,19 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
       }
 
       if (!mounted) return;
-
       Navigator.of(context).pop(true);
     } catch (error) {
       if (!mounted) return;
-
       final message = error.toString().replaceFirst('Exception: ', '');
-      setState(() {
-        _errorMessage = message;
-      });
+      setState(() => _errorMessage = message);
       PulseToast.show(
         context,
         message,
         isError: true,
-        title: 'Transfer could not be saved',
+        title: strings.actionFailedTitle,
       );
     } finally {
-      if (mounted) {
-        setState(() {
-          _isSaving = false;
-        });
-      }
+      if (mounted) setState(() => _isSaving = false);
     }
   }
 
@@ -217,8 +191,8 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
 
   @override
   Widget build(BuildContext context) {
-    // The inset dependency is isolated in the scroll view wrapper.
-    // The form subtree keeps the same widget instance during keyboard animation.
+    final strings = ref.watch(appStringsProvider);
+
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.surface,
@@ -251,27 +225,25 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
                     ),
                   ),
                 ),
-
                 const SizedBox(height: 22),
-
                 Text(
-                  _isEditing ? 'Edit Transfer' : 'New Transfer',
+                  _isEditing
+                      ? (strings.isId ? 'Ubah Transfer' : 'Edit Transfer')
+                      : strings.transferMoney,
                   style: const TextStyle(
                     fontSize: 21,
                     fontWeight: FontWeight.w500,
                     color: AppTheme.ink,
                   ),
                 ),
-
                 const SizedBox(height: 5),
-
-                const Text(
-                  'Move money between your wallets.',
-                  style: TextStyle(fontSize: 12, color: AppTheme.muted),
+                Text(
+                  strings.isId
+                      ? 'Pindahkan saldo antar dompet Anda.'
+                      : 'Move money between your wallets.',
+                  style: const TextStyle(fontSize: 12, color: AppTheme.muted),
                 ),
-
                 const SizedBox(height: 25),
-
                 if (widget.wallets.length < 2)
                   Container(
                     width: double.infinity,
@@ -280,16 +252,21 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
                       color: AppTheme.primarySurface,
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: const Text(
-                      'You need at least two active wallets to make a transfer.',
-                      style: TextStyle(fontSize: 12, color: AppTheme.primary),
+                    child: Text(
+                      strings.isId
+                          ? 'Anda membutuhkan minimal dua dompet aktif untuk melakukan transfer.'
+                          : 'You need at least two active wallets to make a transfer.',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.primary,
+                      ),
                     ),
                   )
                 else ...[
                   DropdownButtonFormField<int>(
                     initialValue: _sourceWalletId,
                     decoration: _inputDecoration(
-                      label: 'From Wallet',
+                      label: strings.sourceWallet,
                       prefixIcon: const Icon(
                         Icons.account_balance_wallet_outlined,
                       ),
@@ -298,7 +275,7 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
                       return DropdownMenuItem<int>(
                         value: wallet.id,
                         child: Text(
-                          '${wallet.name} · ${_walletTypeLabel(wallet.type)}',
+                          '${wallet.name} · ${strings.walletTypeLabel(wallet.type)}',
                           overflow: TextOverflow.ellipsis,
                         ),
                       );
@@ -308,7 +285,6 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
                         : (value) {
                             setState(() {
                               _sourceWalletId = value;
-
                               if (_destinationWalletId == value) {
                                 _destinationWalletId = widget.wallets
                                     .where((wallet) => wallet.id != value)
@@ -318,15 +294,11 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
                             });
                           },
                     validator: (value) {
-                      if (value == null) {
-                        return 'Select a source wallet.';
-                      }
+                      if (value == null) return strings.walletRequiredError;
                       return null;
                     },
                   ),
-
                   const SizedBox(height: 13),
-
                   Center(
                     child: Container(
                       width: 38,
@@ -341,13 +313,11 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
                       ),
                     ),
                   ),
-
                   const SizedBox(height: 13),
-
                   DropdownButtonFormField<int>(
                     initialValue: _destinationWalletId,
                     decoration: _inputDecoration(
-                      label: 'To Wallet',
+                      label: strings.destinationWallet,
                       prefixIcon: const Icon(
                         Icons.account_balance_wallet_outlined,
                       ),
@@ -358,7 +328,7 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
                           return DropdownMenuItem<int>(
                             value: wallet.id,
                             child: Text(
-                              '${wallet.name} · ${_walletTypeLabel(wallet.type)}',
+                              '${wallet.name} · ${strings.walletTypeLabel(wallet.type)}',
                               overflow: TextOverflow.ellipsis,
                             ),
                           );
@@ -366,57 +336,46 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
                         .toList(),
                     onChanged: _isSaving
                         ? null
-                        : (value) {
-                            setState(() {
-                              _destinationWalletId = value;
-                            });
-                          },
+                        : (value) =>
+                              setState(() => _destinationWalletId = value),
                     validator: (value) {
-                      if (value == null) {
-                        return 'Select a destination wallet.';
-                      }
+                      if (value == null) return strings.walletRequiredError;
                       if (value == _sourceWalletId) {
-                        return 'Choose a different wallet.';
+                        return strings.isId
+                            ? 'Pilih dompet tujuan yang berbeda.'
+                            : 'Choose a different wallet.';
                       }
                       return null;
                     },
                   ),
-
                   const SizedBox(height: 20),
-
                   TextFormField(
                     controller: _amountController,
                     keyboardType: TextInputType.number,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     decoration: _inputDecoration(
-                      label: 'Transfer Amount',
-                      hint: 'Enter amount',
+                      label: strings.amountLabel,
+                      hint: strings.amountHint,
                       prefixIcon: const Icon(Icons.payments_outlined),
                     ),
                     validator: (value) {
                       final amount = int.tryParse(value?.trim() ?? '');
-
                       if (amount == null || amount <= 0) {
-                        return 'Enter an amount greater than zero.';
+                        return strings.amountRequiredError;
                       }
-
                       return null;
                     },
                   ),
-
                   const SizedBox(height: 16),
-
-                  const Text(
-                    'Transfer Date',
-                    style: TextStyle(
+                  Text(
+                    strings.isId ? 'Tanggal Transfer' : 'Transfer Date',
+                    style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
                       color: AppTheme.ink,
                     ),
                   ),
-
                   const SizedBox(height: 8),
-
                   InkWell(
                     onTap: _isSaving ? null : _selectDate,
                     borderRadius: BorderRadius.circular(14),
@@ -440,10 +399,7 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              DateFormat(
-                                'dd MMMM yyyy',
-                                'en_US',
-                              ).format(_transferDate),
+                              strings.formatShortDate(_transferDate),
                               style: const TextStyle(
                                 fontSize: 13,
                                 color: AppTheme.ink,
@@ -458,17 +414,15 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
                       ),
                     ),
                   ),
-
                   const SizedBox(height: 16),
-
                   TextFormField(
                     controller: _noteController,
                     maxLines: 3,
                     maxLength: 200,
                     decoration:
                         _inputDecoration(
-                          label: 'Note (Optional)',
-                          hint: 'What is this transfer for?',
+                          label: strings.noteOptionalLabel,
+                          hint: strings.noteHint,
                           prefixIcon: const Icon(Icons.notes_rounded),
                         ).copyWith(
                           prefixIcon: const Padding(
@@ -478,7 +432,6 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
                           alignLabelWithHint: true,
                         ),
                   ),
-
                   if (_errorMessage != null) ...[
                     const SizedBox(height: 8),
                     Container(
@@ -497,9 +450,7 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
                       ),
                     ),
                   ],
-
                   const SizedBox(height: 20),
-
                   SizedBox(
                     width: double.infinity,
                     height: 52,
@@ -529,7 +480,7 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
                               ),
                             )
                           : Text(
-                              _isEditing ? 'Save Changes' : 'Confirm Transfer',
+                              _isEditing ? strings.save : strings.confirm,
                               style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w500,
@@ -547,8 +498,6 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
   }
 }
 
-/// Rebuilds only the scroll view when keyboard insets change.
-/// The Form child is kept as the same widget configuration.
 class _TransferKeyboardInsetScrollView extends StatelessWidget {
   const _TransferKeyboardInsetScrollView({
     required this.padding,
@@ -561,7 +510,6 @@ class _TransferKeyboardInsetScrollView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
-
     return SingleChildScrollView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: padding.copyWith(bottom: padding.bottom + bottomInset),

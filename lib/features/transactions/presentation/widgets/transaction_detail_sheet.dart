@@ -1,87 +1,70 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_theme.dart';
-import '../../../../shared/widgets/pulse_toast.dart';
 import '../../../../core/database/app_database.dart';
-import '../../data/transaction_provider.dart';
+import '../../../../core/localization/app_locale_provider.dart';
+import '../../../../core/localization/app_strings.dart';
+import '../../../../core/utils/currency_formatter.dart';
+import '../../../../shared/widgets/pulse_toast.dart';
 import '../../../wallets/data/wallet_provider.dart';
+import '../../data/transaction_provider.dart';
 
 class TransactionDetailSheet extends ConsumerWidget {
   final TransactionEntry transaction;
 
   const TransactionDetailSheet({super.key, required this.transaction});
 
-  String get _title {
+  static final DateFormat _timeFormatter = DateFormat('HH:mm');
+
+  String _resolveTitle(AppStrings strings) {
     final note = transaction.note?.trim();
-
-    return note != null && note.isNotEmpty ? note : transaction.title;
-  }
-
-  String _formatRupiah(int amount) {
-    return NumberFormat.currency(
-      locale: 'id_ID',
-      symbol: 'Rp ',
-      decimalDigits: 0,
-    ).format(amount);
+    return note != null && note.isNotEmpty
+        ? note
+        : strings.categoryLabel(transaction.title);
   }
 
   Future<void> _deleteTransaction(BuildContext context, WidgetRef ref) async {
+    final strings = ref.read(appStringsProvider);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          icon: SizedBox(
-            width: 112,
-            height: 112,
-            child: Image.asset(
-              'assets/images/mika/notification_delete.png',
-              fit: BoxFit.contain,
-              errorBuilder: (context, error, stackTrace) => Icon(
-                Icons.delete_outline_rounded,
-                size: 64,
-                color: AppTheme.expense,
-              ),
+          icon: Container(
+            width: 60,
+            height: 60,
+            decoration: const BoxDecoration(
+              color: AppTheme.expenseSurface,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.delete_outline_rounded,
+              size: 30,
+              color: AppTheme.expense,
             ),
           ),
           iconPadding: const EdgeInsets.only(top: 20, bottom: 4),
-          title: const Text('Delete Transaction?', textAlign: TextAlign.center),
-          content: const Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Mika just wants to double-check.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: AppTheme.ink,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              SizedBox(height: 10),
-              Text(
-                'This transaction will be permanently deleted. '
-                'This action cannot be undone.',
-                textAlign: TextAlign.center,
-              ),
-            ],
+          title: Text(
+            strings.deleteTransactionQuestion,
+            textAlign: TextAlign.center,
+          ),
+          content: Text(
+            strings.deleteTransactionConfirmBody,
+            textAlign: TextAlign.center,
           ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, false);
-              },
-              child: const Text('Cancel'),
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(strings.cancel),
             ),
             TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, true);
-              },
+              onPressed: () => Navigator.pop(dialogContext, true),
               style: TextButton.styleFrom(foregroundColor: AppTheme.expense),
-              child: const Text('Delete'),
+              child: Text(strings.delete),
             ),
           ],
         );
@@ -96,24 +79,23 @@ class TransactionDetailSheet extends ConsumerWidget {
           .deleteTransaction(transaction.id);
 
       if (!context.mounted) return;
-
       Navigator.pop(context, 'deleted');
     } catch (error) {
       debugPrint('Delete transaction error: $error');
 
       if (!context.mounted) return;
-
       PulseToast.show(
         context,
-        'Failed to delete transaction.',
+        strings.transactionDeleteFailedMsg,
         isError: true,
-        title: 'Transaction could not be deleted',
+        title: strings.transactionDeleteFailedTitle,
       );
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(appStringsProvider);
     final isIncome = transaction.type == 'income';
     final walletsAsync = ref.watch(walletsProvider);
 
@@ -121,14 +103,12 @@ class TransactionDetailSheet extends ConsumerWidget {
     final transactionIconColor = isIncome
         ? AppTheme.income
         : AppTheme.categoryIconColor(transaction.category);
-
     final transactionIcon = isIncome
         ? Icons.arrow_downward_rounded
         : _categoryIcon(transaction.category);
-
     final iconBackground = isIncome
         ? AppTheme.incomeSurface
-        : _categoryBackground(transaction.category);
+        : AppTheme.categoryIconSurface(transaction.category);
 
     return Container(
       decoration: const BoxDecoration(
@@ -142,7 +122,6 @@ class TransactionDetailSheet extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // DRAG HANDLE
               Center(
                 child: Container(
                   width: 42,
@@ -153,16 +132,13 @@ class TransactionDetailSheet extends ConsumerWidget {
                   ),
                 ),
               ),
-
               const SizedBox(height: 25),
-
-              // HEADER
               Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Transaction Details',
-                      style: TextStyle(
+                      strings.transactionDetail,
+                      style: const TextStyle(
                         fontSize: 21,
                         fontWeight: FontWeight.w500,
                         color: AppTheme.ink,
@@ -175,10 +151,7 @@ class TransactionDetailSheet extends ConsumerWidget {
                   ),
                 ],
               ),
-
               const SizedBox(height: 22),
-
-              // AMOUNT CARD
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(
@@ -202,11 +175,9 @@ class TransactionDetailSheet extends ConsumerWidget {
                         size: 27,
                       ),
                     ),
-
                     const SizedBox(height: 14),
-
                     Text(
-                      _title,
+                      _resolveTitle(strings),
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 17,
@@ -214,20 +185,19 @@ class TransactionDetailSheet extends ConsumerWidget {
                         color: AppTheme.ink,
                       ),
                     ),
-
                     const SizedBox(height: 8),
-
                     Text(
-                      '${isIncome ? '+' : '-'} ${_formatRupiah(transaction.amount)}',
+                      FinanceFormatter.signedRupiah(
+                        transaction.amount,
+                        isIncome: isIncome,
+                      ),
                       style: TextStyle(
                         fontSize: 26,
                         fontWeight: FontWeight.w500,
                         color: primaryColor,
                       ),
                     ),
-
                     const SizedBox(height: 10),
-
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 13,
@@ -238,7 +208,7 @@ class TransactionDetailSheet extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
-                        isIncome ? 'Income' : 'Expense',
+                        isIncome ? strings.income : strings.expense,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w500,
@@ -249,10 +219,7 @@ class TransactionDetailSheet extends ConsumerWidget {
                   ],
                 ),
               ),
-
               const SizedBox(height: 20),
-
-              // INFORMATION
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(18),
@@ -260,27 +227,22 @@ class TransactionDetailSheet extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Information',
-                      style: TextStyle(
+                    Text(
+                      strings.isId ? 'Informasi' : 'Information',
+                      style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w500,
                         color: AppTheme.ink,
                       ),
                     ),
-
                     const SizedBox(height: 18),
-
                     _DetailRow(
-                      label: 'Category',
-                      value: transaction.category,
+                      label: strings.category,
+                      value: strings.categoryLabel(transaction.category),
                       icon: Icons.category_outlined,
                     ),
-
                     const Divider(height: 25, color: AppTheme.line),
-
-                    _buildWalletRow(walletsAsync),
-
+                    _buildWalletRow(walletsAsync, strings),
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 12),
                       child: Divider(
@@ -289,31 +251,25 @@ class TransactionDetailSheet extends ConsumerWidget {
                         color: AppTheme.line,
                       ),
                     ),
-
                     _DetailRow(
-                      label: 'Date',
+                      label: strings.date,
                       value: DateFormat(
                         'dd MMMM yyyy',
+                        strings.intlLocale,
                       ).format(transaction.transactionDate),
                       icon: Icons.calendar_today_outlined,
                     ),
-
                     const Divider(height: 25, color: AppTheme.line),
-
                     _DetailRow(
-                      label: 'Time',
-                      value: DateFormat(
-                        'HH:mm',
-                      ).format(transaction.transactionDate),
+                      label: strings.isId ? 'Waktu' : 'Time',
+                      value: _timeFormatter.format(transaction.transactionDate),
                       icon: Icons.access_time_rounded,
                     ),
-
                     if (transaction.note != null &&
                         transaction.note!.trim().isNotEmpty) ...[
                       const Divider(height: 25, color: AppTheme.line),
-
                       _DetailRow(
-                        label: 'Note',
+                        label: strings.note,
                         value: transaction.note!.trim(),
                         icon: Icons.notes_rounded,
                       ),
@@ -321,19 +277,14 @@ class TransactionDetailSheet extends ConsumerWidget {
                   ],
                 ),
               ),
-
               const SizedBox(height: 24),
-
-              // ACTION BUTTONS
               Row(
                 children: [
                   Expanded(
                     child: OutlinedButton.icon(
-                      onPressed: () {
-                        Navigator.pop(context, 'edit');
-                      },
+                      onPressed: () => Navigator.pop(context, 'edit'),
                       icon: const Icon(Icons.edit_rounded),
-                      label: const Text('Edit'),
+                      label: Text(strings.edit),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppTheme.primary,
                         side: const BorderSide(color: AppTheme.primary),
@@ -344,16 +295,12 @@ class TransactionDetailSheet extends ConsumerWidget {
                       ),
                     ),
                   ),
-
                   const SizedBox(width: 12),
-
                   Expanded(
                     child: ElevatedButton.icon(
-                      onPressed: () {
-                        _deleteTransaction(context, ref);
-                      },
+                      onPressed: () => _deleteTransaction(context, ref),
                       icon: const Icon(Icons.delete_outline_rounded),
-                      label: const Text('Delete'),
+                      label: Text(strings.delete),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.expenseSurface,
                         foregroundColor: AppTheme.expense,
@@ -374,29 +321,31 @@ class TransactionDetailSheet extends ConsumerWidget {
     );
   }
 
-  Widget _buildWalletRow(AsyncValue<List<WalletEntry>> walletsAsync) {
+  Widget _buildWalletRow(
+    AsyncValue<List<WalletEntry>> walletsAsync,
+    AppStrings strings,
+  ) {
     if (transaction.walletId == null) {
-      return const _DetailRow(
-        label: 'Wallet',
-        value: 'Unassigned',
+      return _DetailRow(
+        label: strings.wallet,
+        value: strings.unassigned,
         icon: Icons.account_balance_wallet_outlined,
       );
     }
 
     return walletsAsync.when(
-      loading: () => const _DetailRow(
-        label: 'Wallet',
-        value: 'Loading wallet...',
+      loading: () => _DetailRow(
+        label: strings.wallet,
+        value: strings.isId ? 'Memuat dompet...' : 'Loading wallet...',
         icon: Icons.account_balance_wallet_outlined,
       ),
-      error: (error, stackTrace) => const _DetailRow(
-        label: 'Wallet',
-        value: 'Unable to load wallet',
+      error: (error, stackTrace) => _DetailRow(
+        label: strings.wallet,
+        value: strings.unableToLoadWallets,
         icon: Icons.account_balance_wallet_outlined,
       ),
       data: (wallets) {
         WalletEntry? selectedWallet;
-
         for (final wallet in wallets) {
           if (wallet.id == transaction.walletId) {
             selectedWallet = wallet;
@@ -405,24 +354,20 @@ class TransactionDetailSheet extends ConsumerWidget {
         }
 
         if (selectedWallet == null) {
-          return const _DetailRow(
-            label: 'Wallet',
-            value: 'Unknown wallet',
+          return _DetailRow(
+            label: strings.wallet,
+            value: strings.unknownWallet,
             icon: Icons.account_balance_wallet_outlined,
           );
         }
 
-        final walletType = switch (selectedWallet.type) {
-          'cash' => 'Cash',
-          'bank' => 'Bank Account',
-          'e_wallet' => 'E-Wallet',
-          _ => 'Other',
-        };
-
-        final archivedLabel = selectedWallet.isArchived ? ' • Archived' : '';
+        final walletType = strings.walletTypeLabel(selectedWallet.type);
+        final archivedLabel = selectedWallet.isArchived
+            ? (strings.isId ? ' • Diarsipkan' : ' • Archived')
+            : '';
 
         return _DetailRow(
-          label: 'Wallet',
+          label: strings.wallet,
           value: '${selectedWallet.name} • $walletType$archivedLabel',
           icon: Icons.account_balance_wallet_outlined,
         );
@@ -450,9 +395,6 @@ class TransactionDetailSheet extends ConsumerWidget {
         return Icons.category_rounded;
     }
   }
-
-  Color _categoryBackground(String category) =>
-      AppTheme.categoryIconSurface(category);
 }
 
 class _DetailRow extends StatelessWidget {
@@ -472,9 +414,7 @@ class _DetailRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Icon(icon, size: 19, color: AppTheme.muted),
-
         const SizedBox(width: 12),
-
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -483,9 +423,7 @@ class _DetailRow extends StatelessWidget {
                 label,
                 style: const TextStyle(fontSize: 11, color: AppTheme.muted),
               ),
-
               const SizedBox(height: 4),
-
               Text(
                 value,
                 style: const TextStyle(

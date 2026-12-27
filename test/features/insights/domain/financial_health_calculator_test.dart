@@ -1,6 +1,6 @@
-import 'package:flutter_test/flutter_test.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
 
-import 'package:myfinance/features/insights/domain/financial_health_calculator.dart';
+import 'package:finance_pulse/features/insights/domain/financial_health_calculator.dart';
 
 void main() {
   group('FinancialHealthCalculator', () {

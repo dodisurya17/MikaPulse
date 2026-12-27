@@ -3,6 +3,12 @@ import 'package:drift/drift.dart';
 import 'wallets.dart';
 
 @DataClassName('TransactionEntry')
+@TableIndex(name: 'idx_transactions_date', columns: {#transactionDate})
+@TableIndex(name: 'idx_transactions_wallet', columns: {#walletId})
+@TableIndex(
+  name: 'idx_transactions_type_category_date',
+  columns: {#type, #category, #transactionDate},
+)
 class Transactions extends Table {
   IntColumn get id => integer().autoIncrement()();
 
@@ -10,7 +16,7 @@ class Transactions extends Table {
 
   IntColumn get amount => integer()();
 
-  // income atau expense
+  // 'income' or 'expense'
   TextColumn get type => text().withLength(min: 1, max: 10)();
 
   TextColumn get category => text().withLength(min: 1, max: 50)();
@@ -19,8 +25,6 @@ class Transactions extends Table {
 
   TextColumn get note => text().nullable()();
 
-  // Wallet associated with this transaction.
-  // Nullable to support existing records during migration.
   IntColumn get walletId => integer().nullable().references(Wallets, #id)();
 
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();

@@ -1,9 +1,9 @@
-import 'package:drift/drift.dart';
+﻿import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:myfinance/core/database/app_database.dart';
-import 'package:myfinance/features/wallets/data/transfer_repository.dart';
+import 'package:finance_pulse/core/database/app_database.dart';
+import 'package:finance_pulse/features/wallets/data/transfer_repository.dart';
 
 Future<int> calculateWalletBalance(AppDatabase database, int walletId) async {
   final wallet = await (database.select(

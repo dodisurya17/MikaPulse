@@ -1,20 +1,24 @@
 import 'dart:io';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_theme.dart';
-import '../../../profile/data/profile_media_provider.dart';
+import '../../../../core/localization/app_locale_provider.dart';
+import '../../../../core/localization/app_strings.dart';
+import '../../../../core/utils/currency_formatter.dart';
 import '../../../../shared/widgets/pulse_rule.dart';
+import '../../../profile/data/profile_media_provider.dart';
 
-/// Photo-backed balance card. Visibility is intentionally local to this widget
-/// so toggling the eye does not rebuild the whole dashboard.
-class TotalBalanceCard extends StatefulWidget {
+/// Balance hero card with default Finance Pulse gradient backdrop and optional
+/// user-chosen background image. Visibility state stays local to avoid
+/// rebuilding the rest of the dashboard when toggling the eye icon.
+class TotalBalanceCard extends ConsumerStatefulWidget {
   const TotalBalanceCard({
     super.key,
     required this.totalBalance,
     this.backgroundImagePath,
-    this.contentAlignment = TotalBalanceContentAlignment.right,
+    this.contentAlignment = TotalBalanceContentAlignment.left,
   });
 
   final int totalBalance;
@@ -22,17 +26,11 @@ class TotalBalanceCard extends StatefulWidget {
   final TotalBalanceContentAlignment contentAlignment;
 
   @override
-  State<TotalBalanceCard> createState() => _TotalBalanceCardState();
+  ConsumerState<TotalBalanceCard> createState() => _TotalBalanceCardState();
 }
 
-class _TotalBalanceCardState extends State<TotalBalanceCard> {
-  static final NumberFormat _rupiahFormatter = NumberFormat.currency(
-    locale: 'id_ID',
-    symbol: 'Rp ',
-    decimalDigits: 0,
-  );
-
-  // Privacy-first: every newly created card starts with the balance hidden.
+class _TotalBalanceCardState extends ConsumerState<TotalBalanceCard> {
+  // Privacy-first: starts hidden until tapped.
   bool _isBalanceHidden = true;
 
   Alignment get _contentAlignment => switch (widget.contentAlignment) {
@@ -62,7 +60,11 @@ class _TotalBalanceCardState extends State<TotalBalanceCard> {
 
   @override
   Widget build(BuildContext context) {
+    final strings = ref.watch(appStringsProvider);
     final borderRadius = BorderRadius.circular(AppTheme.radiusCard);
+    final hasCustomImage =
+        widget.backgroundImagePath != null &&
+        widget.backgroundImagePath!.isNotEmpty;
 
     return Container(
       width: double.infinity,
@@ -92,12 +94,16 @@ class _TotalBalanceCardState extends State<TotalBalanceCard> {
               return Stack(
                 fit: StackFit.expand,
                 children: [
-                  _buildBackgroundImage(pixelWidth),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: _buildAlignmentGradient(),
+                  if (hasCustomImage)
+                    _buildCustomBackgroundImage(pixelWidth)
+                  else
+                    const _DefaultFinanceCardBackdrop(),
+                  if (hasCustomImage)
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: _buildAlignmentGradient(),
+                      ),
                     ),
-                  ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(18, 13, 18, 13),
                     child: SizedBox.expand(
@@ -108,7 +114,7 @@ class _TotalBalanceCardState extends State<TotalBalanceCard> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         crossAxisAlignment: _crossAxisAlignment,
                         children: [
-                          _buildHeader(),
+                          _buildHeader(strings),
                           AnimatedSwitcher(
                             duration: AppTheme.motionStandard,
                             child: SizedBox(
@@ -129,16 +135,16 @@ class _TotalBalanceCardState extends State<TotalBalanceCard> {
                             width: double.infinity,
                             child: Row(
                               mainAxisAlignment: _mainAxisAlignment,
-                              children: const [
-                                Icon(
+                              children: [
+                                const Icon(
                                   Icons.account_balance_wallet_outlined,
                                   color: Colors.white,
                                   size: 17,
                                 ),
-                                SizedBox(width: 8),
+                                const SizedBox(width: 8),
                                 Text(
-                                  'Across wallets',
-                                  style: TextStyle(
+                                  strings.acrossWallets,
+                                  style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
@@ -162,22 +168,18 @@ class _TotalBalanceCardState extends State<TotalBalanceCard> {
 
   LinearGradient _buildAlignmentGradient() {
     return switch (widget.contentAlignment) {
-      // When the content moves left, move the dark readability zone with it.
       TotalBalanceContentAlignment.left => const LinearGradient(
         begin: Alignment.centerLeft,
         end: Alignment.centerRight,
         colors: [Color(0xE8203653), Color(0x80304460), Color(0x10111F33)],
         stops: [0.0, 0.48, 1.0],
       ),
-      // Center alignment gets a darker center band while retaining the
-      // portrait at both outer edges.
       TotalBalanceContentAlignment.center => const LinearGradient(
         begin: Alignment.centerLeft,
         end: Alignment.centerRight,
         colors: [Color(0x30111F33), Color(0xC8203653), Color(0x30111F33)],
         stops: [0.0, 0.5, 1.0],
       ),
-      // Preserve the existing right-side contrast for the default layout.
       TotalBalanceContentAlignment.right => const LinearGradient(
         begin: Alignment.centerLeft,
         end: Alignment.centerRight,
@@ -187,9 +189,9 @@ class _TotalBalanceCardState extends State<TotalBalanceCard> {
     };
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(AppStrings strings) {
     final title = Text(
-      'Total balance',
+      strings.totalBalance,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       textAlign: _textAlign,
@@ -204,7 +206,7 @@ class _TotalBalanceCardState extends State<TotalBalanceCard> {
       width: 34,
       height: 34,
       child: IconButton(
-        tooltip: _isBalanceHidden ? 'Show balance' : 'Hide balance',
+        tooltip: _isBalanceHidden ? strings.showBalance : strings.hideBalance,
         onPressed: () {
           setState(() {
             _isBalanceHidden = !_isBalanceHidden;
@@ -222,9 +224,6 @@ class _TotalBalanceCardState extends State<TotalBalanceCard> {
       ),
     );
 
-    // The eye control is anchored to the card's right edge independently of
-    // the selected content alignment. Reserve its width only for a right-
-    // aligned title so the label can never overlap the control.
     final titleRightInset =
         widget.contentAlignment == TotalBalanceContentAlignment.right
         ? 42.0
@@ -246,41 +245,23 @@ class _TotalBalanceCardState extends State<TotalBalanceCard> {
     );
   }
 
-  Widget _buildBackgroundImage(int pixelWidth) {
-    final imagePath = widget.backgroundImagePath;
-    if (imagePath == null || imagePath.isEmpty) {
-      return _buildDefaultBackgroundImage(pixelWidth);
-    }
-
+  Widget _buildCustomBackgroundImage(int pixelWidth) {
     return Image.file(
-      File(imagePath),
+      File(widget.backgroundImagePath!),
       fit: BoxFit.cover,
       alignment: Alignment.center,
       cacheWidth: pixelWidth,
       filterQuality: FilterQuality.medium,
       excludeFromSemantics: true,
       errorBuilder: (context, error, stackTrace) =>
-          _buildDefaultBackgroundImage(pixelWidth),
-    );
-  }
-
-  Widget _buildDefaultBackgroundImage(int pixelWidth) {
-    return Image.asset(
-      pulseDefaultBalanceBackgroundAsset,
-      fit: BoxFit.cover,
-      alignment: Alignment.centerLeft,
-      cacheWidth: pixelWidth,
-      filterQuality: FilterQuality.medium,
-      excludeFromSemantics: true,
-      errorBuilder: (context, error, stackTrace) =>
-          const ColoredBox(color: AppTheme.heroText),
+          const _DefaultFinanceCardBackdrop(),
     );
   }
 
   Widget _buildBalanceText() {
     if (!_isBalanceHidden) {
       return Text(
-        _rupiahFormatter.format(widget.totalBalance),
+        FinanceFormatter.rupiah(widget.totalBalance),
         maxLines: 1,
         style: const TextStyle(
           color: Colors.white,
@@ -311,6 +292,53 @@ class _TotalBalanceCardState extends State<TotalBalanceCard> {
         fontSize: 28,
         fontWeight: FontWeight.w700,
         height: 1.05,
+      ),
+    );
+  }
+}
+
+/// Lightweight vector/gradient default backdrop matching Finance Pulse blue.
+class _DefaultFinanceCardBackdrop extends StatelessWidget {
+  const _DefaultFinanceCardBackdrop();
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF1D4ED8), Color(0xFF2563EB), Color(0xFF1E3A5F)],
+          stops: [0.0, 0.52, 1.0],
+        ),
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            top: -36,
+            right: -24,
+            child: Container(
+              width: 140,
+              height: 140,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: 0.09),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: -48,
+            left: -20,
+            child: Container(
+              width: 120,
+              height: 120,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xFF82AEFF).withValues(alpha: 0.14),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

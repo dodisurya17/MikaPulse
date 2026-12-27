@@ -1,10 +1,11 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_theme.dart';
-import '../../../../shared/widgets/pulse_toast.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/localization/app_locale_provider.dart';
+import '../../../../shared/widgets/pulse_toast.dart';
 import '../../data/wallet_provider.dart';
 
 class WalletFormSheet extends ConsumerStatefulWidget {
@@ -22,9 +23,7 @@ class _WalletFormSheetState extends ConsumerState<WalletFormSheet> {
 
   late final TextEditingController _nameController;
   late final TextEditingController _balanceController;
-
   late String _selectedType;
-
   bool _isSaving = false;
 
   bool get _isEditing => widget.wallet != null;
@@ -32,18 +31,14 @@ class _WalletFormSheetState extends ConsumerState<WalletFormSheet> {
   @override
   void initState() {
     super.initState();
-
     final wallet = widget.wallet;
-
     _nameController = TextEditingController(text: wallet?.name ?? '');
-
     _balanceController = TextEditingController(
       text: _isEditing
           ? widget.currentBalance?.toString() ??
                 wallet!.initialBalance.toString()
           : '0',
     );
-
     _selectedType = wallet?.type ?? 'cash';
   }
 
@@ -59,14 +54,12 @@ class _WalletFormSheetState extends ConsumerState<WalletFormSheet> {
 
     final name = _nameController.text.trim();
     final balance = int.tryParse(_balanceController.text.trim());
-
     if (balance == null) return;
 
     setState(() => _isSaving = true);
 
     try {
       final repository = ref.read(walletRepositoryProvider);
-
       if (_isEditing) {
         await repository.updateWallet(
           id: widget.wallet!.id,
@@ -83,29 +76,25 @@ class _WalletFormSheetState extends ConsumerState<WalletFormSheet> {
       }
 
       if (!mounted) return;
-
       Navigator.of(context).pop(true);
     } catch (error) {
       if (!mounted) return;
-
+      final strings = ref.read(appStringsProvider);
       PulseToast.show(
         context,
         error.toString().replaceFirst('Exception: ', ''),
         isError: true,
-        title: 'Wallet could not be saved',
+        title: strings.walletActionFailedTitle,
       );
     } finally {
-      if (mounted) {
-        setState(() => _isSaving = false);
-      }
+      if (mounted) setState(() => _isSaving = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    // The keyboard inset dependency is isolated in
-    // _WalletKeyboardInsetPadding.
-    // The form itself is not rebuilt for every inset animation update.
+    final strings = ref.watch(appStringsProvider);
+
     return _WalletKeyboardInsetPadding(
       child: Container(
         decoration: const BoxDecoration(
@@ -131,14 +120,12 @@ class _WalletFormSheetState extends ConsumerState<WalletFormSheet> {
                     ),
                   ),
                 ),
-
                 const SizedBox(height: 22),
-
                 Row(
                   children: [
                     Expanded(
                       child: Text(
-                        _isEditing ? 'Edit Wallet' : 'Add Wallet',
+                        _isEditing ? strings.editWallet : strings.addWallet,
                         style: const TextStyle(
                           fontSize: 21,
                           fontWeight: FontWeight.w500,
@@ -155,62 +142,65 @@ class _WalletFormSheetState extends ConsumerState<WalletFormSheet> {
                     ),
                   ],
                 ),
-
                 const SizedBox(height: 5),
-
                 Text(
                   _isEditing
-                      ? 'Update your wallet information and balance.'
-                      : 'Add a new account to manage your money.',
+                      ? (strings.isId
+                            ? 'Perbarui informasi dan saldo dompet Anda.'
+                            : 'Update your wallet information and balance.')
+                      : (strings.isId
+                            ? 'Tambahkan akun baru untuk mengelola uang Anda.'
+                            : 'Add a new account to manage your money.'),
                   style: const TextStyle(fontSize: 12, color: AppTheme.muted),
                 ),
-
                 const SizedBox(height: 24),
-
-                _buildLabel('Wallet Name'),
-
+                _buildLabel(strings.walletNameLabel),
                 const SizedBox(height: 8),
-
                 TextFormField(
                   controller: _nameController,
                   textCapitalization: TextCapitalization.words,
                   maxLength: 50,
                   decoration: _inputDecoration(
-                    hint: 'Example: BCA, GoPay, Daily Cash',
+                    hint: strings.isId
+                        ? 'Contoh: BCA, GoPay, Tunai Harian'
+                        : 'Example: BCA, GoPay, Daily Cash',
                     prefixIcon: Icons.account_balance_wallet_outlined,
                   ).copyWith(counterText: ''),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
-                      return 'Wallet name is required.';
+                      return strings.isId
+                          ? 'Nama dompet wajib diisi.'
+                          : 'Wallet name is required.';
                     }
-
                     return null;
                   },
                 ),
-
                 const SizedBox(height: 18),
-
-                _buildLabel('Wallet Type'),
-
+                _buildLabel(strings.walletType),
                 const SizedBox(height: 8),
-
                 DropdownButtonFormField<String>(
                   initialValue: _selectedType,
                   decoration: _inputDecoration(
-                    hint: 'Select wallet type',
+                    hint: strings.walletType,
                     prefixIcon: Icons.category_outlined,
                   ),
-                  items: const [
-                    DropdownMenuItem(value: 'cash', child: Text('Cash')),
+                  items: [
+                    DropdownMenuItem(
+                      value: 'cash',
+                      child: Text(strings.walletTypeLabel('cash')),
+                    ),
                     DropdownMenuItem(
                       value: 'bank',
-                      child: Text('Bank Account'),
+                      child: Text(strings.walletTypeLabel('bank')),
                     ),
                     DropdownMenuItem(
                       value: 'e_wallet',
-                      child: Text('E-Wallet'),
+                      child: Text(strings.walletTypeLabel('ewallet')),
                     ),
-                    DropdownMenuItem(value: 'other', child: Text('Other')),
+                    DropdownMenuItem(
+                      value: 'other',
+                      child: Text(strings.walletTypeLabel('other')),
+                    ),
                   ],
                   onChanged: _isSaving
                       ? null
@@ -220,13 +210,11 @@ class _WalletFormSheetState extends ConsumerState<WalletFormSheet> {
                           }
                         },
                 ),
-
                 const SizedBox(height: 18),
-
-                _buildLabel(_isEditing ? 'Current Balance' : 'Opening Balance'),
-
+                _buildLabel(
+                  _isEditing ? strings.currentBalance : strings.initialBalance,
+                ),
                 const SizedBox(height: 8),
-
                 TextFormField(
                   controller: _balanceController,
                   keyboardType: TextInputType.number,
@@ -237,31 +225,29 @@ class _WalletFormSheetState extends ConsumerState<WalletFormSheet> {
                   ).copyWith(prefixText: 'Rp '),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
-                      return _isEditing
-                          ? 'Current balance is required.'
-                          : 'Opening balance is required.';
+                      return strings.isId
+                          ? 'Nominal saldo wajib diisi.'
+                          : 'Balance is required.';
                     }
-
                     final amount = int.tryParse(value.trim());
-
                     if (amount == null || amount < 0) {
-                      return 'Enter a valid amount.';
+                      return strings.isId
+                          ? 'Masukkan nominal yang valid.'
+                          : 'Enter a valid amount.';
                     }
-
                     return null;
                   },
                 ),
-
                 if (_isEditing) ...[
                   const SizedBox(height: 8),
-                  const Text(
-                    'Changing this value adjusts the wallet balance while preserving existing transaction history.',
-                    style: TextStyle(fontSize: 10, color: AppTheme.muted),
+                  Text(
+                    strings.isId
+                        ? 'Mengubah nilai ini menyesuaikan saldo dompet tanpa menghapus riwayat transaksi.'
+                        : 'Changing this value adjusts the wallet balance while preserving existing transaction history.',
+                    style: const TextStyle(fontSize: 10, color: AppTheme.muted),
                   ),
                 ],
-
                 const SizedBox(height: 28),
-
                 SizedBox(
                   width: double.infinity,
                   height: 52,
@@ -286,7 +272,7 @@ class _WalletFormSheetState extends ConsumerState<WalletFormSheet> {
                             ),
                           )
                         : Text(
-                            _isEditing ? 'Save Changes' : 'Create Wallet',
+                            _isEditing ? strings.save : strings.addWallet,
                             style: const TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w500,
@@ -348,7 +334,6 @@ class _WalletFormSheetState extends ConsumerState<WalletFormSheet> {
   }
 }
 
-/// Keeps keyboard inset updates local to this widget.
 class _WalletKeyboardInsetPadding extends StatelessWidget {
   const _WalletKeyboardInsetPadding({required this.child});
 
@@ -357,7 +342,6 @@ class _WalletKeyboardInsetPadding extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
-
     return Padding(
       padding: EdgeInsets.only(bottom: keyboardInset),
       child: child,

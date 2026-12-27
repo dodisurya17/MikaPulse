@@ -1,36 +1,43 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/localization/app_locale_provider.dart';
+import '../core/notifications/finance_reminder_notification_service.dart';
 import '../features/dashboard/presentation/pages/dashboard_page.dart';
-import '../features/transactions/presentation/widgets/add_transaction_sheet.dart';
-import '../features/transactions/presentation/pages/activity_page.dart';
 import '../features/insights/presentation/pages/insights_page.dart';
-import '../features/wallets/presentation/pages/wallets_page.dart';
-import '../features/profile/presentation/pages/profile_page.dart';
 import '../features/notifications/presentation/pages/notifications_page.dart';
-import '../core/notifications/mika_reminder_notification_service.dart';
-import 'theme/app_theme.dart';
+import '../features/profile/presentation/pages/profile_page.dart';
+import '../features/transactions/presentation/pages/activity_page.dart';
+import '../features/transactions/presentation/widgets/add_transaction_sheet.dart';
+import '../features/wallets/presentation/pages/wallets_page.dart';
 import '../shared/widgets/pulse_toast.dart';
+import 'theme/app_theme.dart';
 
-class PulseShell extends StatefulWidget {
+/// Main tabbed application shell with lazy tab initialization.
+///
+/// Only the Home tab is constructed at startup; Activity, Insights, and Profile
+/// are mounted on first visit and kept alive inside an IndexedStack thereafter.
+class PulseShell extends ConsumerStatefulWidget {
   const PulseShell({super.key});
 
   @override
-  State<PulseShell> createState() => _PulseShellState();
+  ConsumerState<PulseShell> createState() => _PulseShellState();
 }
 
-class _PulseShellState extends State<PulseShell> with WidgetsBindingObserver {
+class _PulseShellState extends ConsumerState<PulseShell>
+    with WidgetsBindingObserver {
   int _selectedIndex = 0;
   bool _keyboardVisible = false;
+  final Set<int> _mountedTabs = <int>{0};
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    final reminderService = MikaReminderNotificationService.instance;
+    final reminderService = FinanceReminderNotificationService.instance;
     reminderService.setOnReminderTap(_openAddTransactionFromReminder);
-    reminderService.setOnCornerNotificationTap(_openMikaCorner);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       unawaited(() async {
@@ -38,7 +45,7 @@ class _PulseShellState extends State<PulseShell> with WidgetsBindingObserver {
           final granted = await reminderService.requestPermission();
           if (granted) await reminderService.syncEnabledSchedules();
         } catch (error, stackTrace) {
-          debugPrint('Mika notification schedule sync failed: $error');
+          debugPrint('Finance Pulse notification schedule sync failed: $error');
           debugPrintStack(stackTrace: stackTrace);
         }
       }());
@@ -50,8 +57,6 @@ class _PulseShellState extends State<PulseShell> with WidgetsBindingObserver {
     final views = WidgetsBinding.instance.platformDispatcher.views;
     if (views.isEmpty) return;
 
-    // Android sends multiple metrics updates while the IME animates. Update
-    // shell state only when the keyboard crosses the open/closed boundary.
     final keyboardVisible = views.first.viewInsets.bottom > 0;
     if (keyboardVisible == _keyboardVisible || !mounted) return;
 
@@ -63,15 +68,27 @@ class _PulseShellState extends State<PulseShell> with WidgetsBindingObserver {
     unawaited(_openAddTransaction());
   }
 
-  late final List<Widget> _pages = [
+  late final List<Widget?> _pages = <Widget?>[
     DashboardPage(
       onSeeAll: () => _selectPage(1),
       onOpenNotifications: _openNotificationsPage,
     ),
-    const ActivityPage(),
-    const InsightsPage(),
-    ProfilePage(onOpenWallets: _openWalletsPage),
+    null,
+    null,
+    null,
   ];
+
+  Widget _pageForIndex(int index) {
+    if (!_mountedTabs.contains(index)) {
+      return const SizedBox.shrink();
+    }
+    return _pages[index] ??= switch (index) {
+      1 => const ActivityPage(),
+      2 => const InsightsPage(),
+      3 => ProfilePage(onOpenWallets: _openWalletsPage),
+      _ => _pages[0]!,
+    };
+  }
 
   void _openWalletsPage() {
     Navigator.of(
@@ -85,11 +102,6 @@ class _PulseShellState extends State<PulseShell> with WidgetsBindingObserver {
     ).push<void>(MaterialPageRoute(builder: (_) => const NotificationsPage()));
   }
 
-  void _openMikaCorner() {
-    if (!mounted) return;
-    _selectPage(0);
-  }
-
   Future<void> _openAddTransaction() async {
     final result = await showModalBottomSheet<bool>(
       context: context,
@@ -101,16 +113,19 @@ class _PulseShellState extends State<PulseShell> with WidgetsBindingObserver {
     if (!mounted) return;
 
     if (result == true) {
+      final strings = ref.read(appStringsProvider);
       PulseToast.show(
         context,
-        'Transaction saved successfully.',
-        title: 'Transaction successful',
+        strings.transactionSavedMsg,
+        title: strings.transactionSavedTitle,
       );
     }
   }
 
   void _selectPage(int index) {
+    if (_selectedIndex == index && _mountedTabs.contains(index)) return;
     setState(() {
+      _mountedTabs.add(index);
       _selectedIndex = index;
     });
   }
@@ -118,28 +133,37 @@ class _PulseShellState extends State<PulseShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    MikaReminderNotificationService.instance.setOnReminderTap(null);
-    MikaReminderNotificationService.instance.setOnCornerNotificationTap(null);
+    FinanceReminderNotificationService.instance.setOnReminderTap(null);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final strings = ref.watch(appStringsProvider);
+
     return Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: AppTheme.background,
-      body: IndexedStack(index: _selectedIndex, children: _pages),
-
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: [
+          _pageForIndex(0),
+          _pageForIndex(1),
+          _pageForIndex(2),
+          _pageForIndex(3),
+        ],
+      ),
       floatingActionButton: Visibility(
         visible: !_keyboardVisible,
         maintainState: true,
         maintainAnimation: true,
         maintainSize: true,
-        child: _NeumorphicAddButton(onPressed: _openAddTransaction),
+        child: _NeumorphicAddButton(
+          tooltip: strings.addTransactionTooltip,
+          onPressed: _openAddTransaction,
+        ),
       ),
-
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-
       bottomNavigationBar: Visibility(
         visible: !_keyboardVisible,
         maintainState: true,
@@ -155,26 +179,26 @@ class _PulseShellState extends State<PulseShell> with WidgetsBindingObserver {
             children: [
               _NavItem(
                 icon: Icons.home_rounded,
-                label: 'Home',
+                label: strings.navHome,
                 selected: _selectedIndex == 0,
                 onTap: () => _selectPage(0),
               ),
               _NavItem(
                 icon: Icons.receipt_long_rounded,
-                label: 'Activity',
+                label: strings.navActivity,
                 selected: _selectedIndex == 1,
                 onTap: () => _selectPage(1),
               ),
               const Expanded(child: SizedBox()),
               _NavItem(
                 icon: Icons.analytics_outlined,
-                label: 'Insights',
+                label: strings.navInsights,
                 selected: _selectedIndex == 2,
                 onTap: () => _selectPage(2),
               ),
               _NavItem(
                 icon: Icons.person_outline_rounded,
-                label: 'Profile',
+                label: strings.navProfile,
                 selected: _selectedIndex == 3,
                 onTap: () => _selectPage(3),
               ),
@@ -227,6 +251,8 @@ class _NavItem extends StatelessWidget {
             const SizedBox(height: 3),
             Text(
               label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 10,
                 fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
@@ -240,13 +266,10 @@ class _NavItem extends StatelessWidget {
   }
 }
 
-/// Primary Add Transaction action, styled as a raised neumorphic surface.
-///
-/// The surface changes to an inset treatment while pressed. Its 64 logical
-/// pixel hit target remains stable so the navigation layout does not shift.
 class _NeumorphicAddButton extends StatefulWidget {
-  const _NeumorphicAddButton({required this.onPressed});
+  const _NeumorphicAddButton({required this.tooltip, required this.onPressed});
 
+  final String tooltip;
   final VoidCallback onPressed;
 
   @override
@@ -266,11 +289,11 @@ class _NeumorphicAddButtonState extends State<_NeumorphicAddButton> {
     const radius = 22.0;
 
     return Tooltip(
-      message: 'Add transaction',
+      message: widget.tooltip,
       child: Semantics(
         key: const ValueKey('pulse-add-transaction-fab'),
         button: true,
-        label: 'Add transaction',
+        label: widget.tooltip,
         child: SizedBox(
           width: 64,
           height: 64,

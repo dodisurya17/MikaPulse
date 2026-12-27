@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
@@ -6,9 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/misc.dart';
 
-import 'package:myfinance/core/database/app_database.dart';
-import 'package:myfinance/core/database/database_provider.dart';
-import 'package:myfinance/features/wallets/data/wallet_provider.dart';
+import 'package:finance_pulse/core/database/app_database.dart';
+import 'package:finance_pulse/core/database/database_provider.dart';
+import 'package:finance_pulse/features/wallets/data/wallet_provider.dart';
 
 // Menunggu provider menghasilkan data yang memenuhi kondisi tertentu.
 Future<T> waitForProviderData<T>({

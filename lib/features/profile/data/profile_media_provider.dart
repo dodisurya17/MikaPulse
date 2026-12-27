@@ -5,13 +5,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const String pulseDefaultBalanceBackgroundAsset =
-    'assets/images/mika/mika_balance_background.webp';
-
-const String _avatarPathPreferenceKey = 'pulse_profile_avatar_path';
+const String _avatarPathPreferenceKey = 'fp_profile_avatar_path';
 const String _balanceBackgroundPathPreferenceKey =
-    'pulse_total_balance_background_path';
-const String _balanceAlignmentPreferenceKey = 'pulse_total_balance_alignment';
+    'fp_total_balance_background_path';
+const String _balanceAlignmentPreferenceKey = 'fp_total_balance_alignment';
 
 enum TotalBalanceContentAlignment { left, center, right }
 
@@ -19,12 +16,25 @@ class ProfileMediaState {
   const ProfileMediaState({
     this.avatarPath,
     this.balanceBackgroundPath,
-    this.balanceAlignment = TotalBalanceContentAlignment.right,
+    this.balanceAlignment = TotalBalanceContentAlignment.left,
   });
 
   final String? avatarPath;
   final String? balanceBackgroundPath;
   final TotalBalanceContentAlignment balanceAlignment;
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other is ProfileMediaState &&
+            other.avatarPath == avatarPath &&
+            other.balanceBackgroundPath == balanceBackgroundPath &&
+            other.balanceAlignment == balanceAlignment);
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(avatarPath, balanceBackgroundPath, balanceAlignment);
 }
 
 final profileMediaProvider =
@@ -57,7 +67,7 @@ class ProfileMediaNotifier extends Notifier<ProfileMediaState> {
       );
       final balanceAlignment = TotalBalanceContentAlignment.values.firstWhere(
         (value) => value.name == storedAlignment,
-        orElse: () => TotalBalanceContentAlignment.right,
+        orElse: () => TotalBalanceContentAlignment.left,
       );
 
       if (_disposed || loadVersion != _mutationVersion) return;
@@ -69,9 +79,7 @@ class ProfileMediaNotifier extends Notifier<ProfileMediaState> {
             : state.balanceAlignment,
       );
     } catch (error, stackTrace) {
-      // Keep the default assets available if local preference loading fails.
-      // The failure is logged for diagnostics and does not block the dashboard.
-      debugPrint('Loading PULSE profile media failed: $error');
+      debugPrint('Loading Finance Pulse profile media failed: $error');
       debugPrintStack(stackTrace: stackTrace);
     }
   }

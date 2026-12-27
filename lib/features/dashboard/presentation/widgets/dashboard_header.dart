@@ -1,8 +1,8 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_theme.dart';
+import '../../../../core/localization/app_locale_provider.dart';
 import '../../../notifications/data/notification_provider.dart';
 
 class DashboardHeader extends ConsumerWidget {
@@ -12,6 +12,7 @@ class DashboardHeader extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(appStringsProvider);
     final unreadCount = ref
         .watch(unreadNotificationsCountProvider)
         .when(
@@ -28,10 +29,10 @@ class DashboardHeader extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Your money', style: AppTheme.pageTitleStyle),
+              Text(strings.dashboardTitle, style: AppTheme.pageTitleStyle),
               const SizedBox(height: 6),
               Text(
-                DateFormat('EEEE, dd MMMM yyyy', 'en_US').format(now),
+                strings.formatFullDate(now),
                 style: const TextStyle(fontSize: 13, color: AppTheme.muted),
               ),
             ],

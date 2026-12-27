@@ -1,66 +1,28 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_theme.dart';
-import '../../data/dashboard_summary_provider.dart';
+import '../../../../core/localization/app_locale_provider.dart';
+import '../../../../core/utils/currency_formatter.dart';
 import '../../../wallets/data/wallet_provider.dart';
+import '../../data/dashboard_summary_provider.dart';
 import 'dashboard_category_style.dart';
 import 'dashboard_section_widgets.dart';
 
-class DashboardRecentTransactions extends StatelessWidget {
+class DashboardRecentTransactions extends ConsumerWidget {
   const DashboardRecentTransactions({
     super.key,
     required this.summary,
-    required this.formatRupiah,
     this.onSeeAll,
   });
 
   final DashboardSummary summary;
-  final String Function(int) formatRupiah;
   final VoidCallback? onSeeAll;
 
   @override
-  Widget build(BuildContext context) {
-    return Consumer(
-      builder: (context, ref, child) {
-        final walletsAsync = ref.watch(walletsProvider);
-
-        return walletsAsync.when(
-          data: (wallets) {
-            final walletNames = {
-              for (final wallet in wallets) wallet.id: wallet.name,
-            };
-
-            return _buildRecentTransactionsContent(
-              summary,
-              walletNames,
-              onSeeAll: onSeeAll,
-            );
-          },
-          loading: () => _buildRecentTransactionsContent(
-            summary,
-            const {},
-            onSeeAll: onSeeAll,
-          ),
-          error: (error, stackTrace) {
-            debugPrint('Dashboard wallet loading error: $error');
-
-            return _buildRecentTransactionsContent(
-              summary,
-              const {},
-              onSeeAll: onSeeAll,
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Widget _buildRecentTransactionsContent(
-    DashboardSummary summary,
-    Map<int, String> walletNames, {
-    VoidCallback? onSeeAll,
-  }) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(appStringsProvider);
+    final walletNames = ref.watch(walletNamesByIdProvider);
     final transactions = summary.recentTransactions;
 
     return Column(
@@ -69,9 +31,9 @@ class DashboardRecentTransactions extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              'Recent Transactions',
-              style: TextStyle(
+            Text(
+              strings.recentTransactions,
+              style: const TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w500,
                 color: AppTheme.ink,
@@ -86,41 +48,39 @@ class DashboardRecentTransactions extends StatelessWidget {
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 visualDensity: VisualDensity.compact,
               ),
-              child: const Text(
-                'See all',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+              child: Text(
+                strings.seeAll,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
           ],
         ),
-
         const SizedBox(height: 14),
-
         if (transactions.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 24),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
             child: Center(
               child: Text(
-                'No transactions in this period.',
-                style: TextStyle(fontSize: 13, color: AppTheme.muted),
+                strings.noTransactionsInPeriod,
+                style: const TextStyle(fontSize: 13, color: AppTheme.muted),
               ),
             ),
           )
         else
           ...List.generate(transactions.length, (index) {
             final transaction = transactions[index];
-
             final isIncome = transaction.type == 'income';
-
             final note = transaction.note?.trim();
-
             final title = note != null && note.isNotEmpty
                 ? note
-                : transaction.title;
+                : strings.categoryLabel(transaction.title);
 
             final walletName = transaction.walletId == null
-                ? 'Unassigned'
-                : walletNames[transaction.walletId] ?? 'Unknown wallet';
+                ? strings.unassigned
+                : walletNames[transaction.walletId] ?? strings.unknownWallet;
 
             return Padding(
               padding: EdgeInsets.only(
@@ -128,10 +88,12 @@ class DashboardRecentTransactions extends StatelessWidget {
               ),
               child: DashboardTransactionTile(
                 title: title,
-                category: transaction.category,
+                category: strings.categoryLabel(transaction.category),
                 walletName: walletName,
-                amount:
-                    '${isIncome ? '+' : '-'} ${formatRupiah(transaction.amount)}',
+                amount: FinanceFormatter.signedRupiah(
+                  transaction.amount,
+                  isIncome: isIncome,
+                ),
                 icon: isIncome
                     ? Icons.arrow_downward_rounded
                     : DashboardCategoryStyle.icon(transaction.category),

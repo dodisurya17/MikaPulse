@@ -3,10 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/database_provider.dart';
 import '../../transactions/data/transaction_provider.dart';
-import 'wallet_repository.dart';
 import 'transfer_repository.dart';
+import 'wallet_repository.dart';
 
-// Wallet balance model.
 class WalletBalance {
   final WalletEntry wallet;
   final int totalIncome;
@@ -22,7 +21,6 @@ class WalletBalance {
     required this.totalTransferOut,
   });
 
-  // Actual wallet balance.
   int get balance =>
       wallet.initialBalance +
       totalIncome -
@@ -31,25 +29,32 @@ class WalletBalance {
       totalTransferOut;
 }
 
-// Wallet repository provider.
 final walletRepositoryProvider = Provider<WalletRepository>((ref) {
   final database = ref.watch(appDatabaseProvider);
   return WalletRepository(database);
 });
 
-// Transfer repository provider.
 final transferRepositoryProvider = Provider<TransferRepository>((ref) {
   final database = ref.watch(appDatabaseProvider);
   return TransferRepository(database);
 });
 
-// Watch all wallets.
 final walletsProvider = StreamProvider<List<WalletEntry>>((ref) {
   final repository = ref.watch(walletRepositoryProvider);
   return repository.watchWallets();
 });
 
-// Watch active wallets only.
+/// Memoized lookup map from wallet ID to display name so presentation widgets
+/// do not rebuild this map on every frame.
+final walletNamesByIdProvider = Provider<Map<int, String>>((ref) {
+  final walletsAsync = ref.watch(walletsProvider);
+  return walletsAsync.maybeWhen(
+    data: (wallets) =>
+        Map<int, String>.unmodifiable({for (final w in wallets) w.id: w.name}),
+    orElse: () => const <int, String>{},
+  );
+});
+
 final activeWalletsProvider = Provider<AsyncValue<List<WalletEntry>>>((ref) {
   return ref
       .watch(walletsProvider)
@@ -58,13 +63,12 @@ final activeWalletsProvider = Provider<AsyncValue<List<WalletEntry>>>((ref) {
       );
 });
 
-// Watch all transfers.
 final transfersProvider = StreamProvider<List<TransferEntry>>((ref) {
   final repository = ref.watch(transferRepositoryProvider);
   return repository.watchTransfers();
 });
 
-// Calculate balance for each wallet.
+/// Calculates balances across all wallets in O(W + T + X) linear time.
 final walletBalancesProvider = Provider<AsyncValue<List<WalletBalance>>>((ref) {
   final walletsAsync = ref.watch(walletsProvider);
   final transactionsAsync = ref.watch(transactionsProvider);
@@ -76,10 +80,6 @@ final walletBalancesProvider = Provider<AsyncValue<List<WalletBalance>>>((ref) {
         data: (transactions) {
           return transfersAsync.when(
             data: (transfers) {
-              // Aggregate each transaction/transfer once. The previous
-              // implementation rescanned both complete lists for every wallet
-              // (O(wallets * (transactions + transfers))). This keeps the
-              // calculation linear in the number of records.
               final incomeByWallet = <int, int>{};
               final expenseByWallet = <int, int>{};
               final transferInByWallet = <int, int>{};
@@ -147,7 +147,6 @@ final walletBalancesProvider = Provider<AsyncValue<List<WalletBalance>>>((ref) {
   );
 });
 
-// Calculate total balance across all wallets.
 final totalWalletBalanceProvider = Provider<AsyncValue<int>>((ref) {
   return ref
       .watch(walletBalancesProvider)

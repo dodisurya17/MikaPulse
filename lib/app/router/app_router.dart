@@ -1,6 +1,6 @@
 import 'package:go_router/go_router.dart';
 
-import 'package:myfinance/app/pulse_shell.dart';
+import 'package:finance_pulse/app/pulse_shell.dart';
 
 class AppRouter {
   static final GoRouter router = GoRouter(

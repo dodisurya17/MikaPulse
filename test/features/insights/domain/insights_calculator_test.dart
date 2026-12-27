@@ -1,6 +1,6 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:myfinance/core/database/app_database.dart';
-import 'package:myfinance/features/insights/domain/insights_calculator.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:finance_pulse/core/database/app_database.dart';
+import 'package:finance_pulse/features/insights/domain/insights_calculator.dart';
 
 void main() {
   group('InsightsCalculator accumulated wallet balances', () {

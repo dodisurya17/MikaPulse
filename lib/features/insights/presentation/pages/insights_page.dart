@@ -1,14 +1,17 @@
 import 'package:fl_chart/fl_chart.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../data/insights_provider.dart';
-import '../../domain/insights_calculator.dart';
-import '../../domain/financial_health_calculator.dart';
 import '../../../../app/theme/app_theme.dart';
+import '../../../../core/localization/app_locale_provider.dart';
+import '../../../../core/localization/app_strings.dart';
+import '../../../../core/utils/currency_formatter.dart';
 import '../../../../shared/widgets/pulse_rule.dart';
 import '../../../../shared/widgets/pulse_segmented_control.dart';
+import '../../data/insights_provider.dart';
+import '../../domain/financial_health_calculator.dart';
+import '../../domain/insights_calculator.dart';
 
 class InsightsPage extends ConsumerWidget {
   const InsightsPage({super.key});
@@ -19,51 +22,11 @@ class InsightsPage extends ConsumerWidget {
   static const Color background = AppTheme.background;
   static const Color textDark = AppTheme.ink;
   static const Color textGrey = AppTheme.muted;
-  static final NumberFormat _rupiahFormatter = NumberFormat.currency(
-    locale: 'id_ID',
-    symbol: 'Rp ',
-    decimalDigits: 0,
-  );
-
-  Widget _buildCashFlowHeader(WidgetRef ref, int selectedPeriod) {
-    const periods = [1, 3, 6, 12];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Monthly cash flow',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w500,
-            color: textDark,
-          ),
-        ),
-        const SizedBox(height: 12),
-        PulseSegmentedControl<int>(
-          height: 38,
-          options: [
-            for (final months in periods)
-              PulseSegmentOption(
-                value: months,
-                label: '$months ${months == 1 ? 'Month' : 'Months'}',
-              ),
-          ],
-          value: selectedPeriod,
-          onChanged: (months) {
-            ref.read(insightsPeriodProvider.notifier).setPeriod(months);
-          },
-        ),
-      ],
-    );
-  }
-
-  String _formatRupiah(int amount) {
-    return _rupiahFormatter.format(amount);
-  }
+  static const List<Color> _categoryColors = AppTheme.categoryChartColors;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(appStringsProvider);
     final insightsAsync = ref.watch(insightsProvider);
 
     return Scaffold(
@@ -77,19 +40,234 @@ class InsightsPage extends ConsumerWidget {
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Text(
-                'Failed to load insights.\n$error',
+                '${strings.failedToLoadInsights}\n$error',
                 textAlign: TextAlign.center,
               ),
             ),
           ),
-          data: (summary) => _buildContent(summary, ref),
+          data: (summary) => _buildContent(summary, ref, strings),
         ),
       ),
     );
   }
 
+  Widget _buildContent(
+    InsightsSummary summary,
+    WidgetRef ref,
+    AppStrings strings,
+  ) {
+    final now = DateTime.now();
+    final selectedPeriod = ref.watch(insightsPeriodProvider);
+    final financialHealthAsync = ref.watch(financialHealthProvider);
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 110),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildHeader(now, strings),
+          const SizedBox(height: 28),
+          _buildSummaryCard(summary, strings),
+          const SizedBox(height: 28),
+          _buildSectionTitle(
+            strings.isId ? 'Kesehatan Finansial' : 'Financial Health',
+            strings.thisMonth,
+          ),
+          const SizedBox(height: 14),
+          _buildFinancialHealthCard(financialHealthAsync, strings),
+          const SizedBox(height: 28),
+          _buildExpenseComparisonCard(summary, strings),
+          const SizedBox(height: 28),
+          _buildCashFlowHeader(ref, selectedPeriod, strings),
+          const SizedBox(height: 14),
+          _buildCashFlowCard(summary, strings),
+          const SizedBox(height: 28),
+          _buildSectionTitle(strings.categoryBreakdown, strings.thisMonth),
+          const SizedBox(height: 14),
+          _buildExpenseCard(summary, strings),
+          const SizedBox(height: 28),
+          _buildSectionTitle(
+            strings.isId
+                ? 'Kategori Pengeluaran Terbesar'
+                : 'Top Spending Categories',
+            strings.thisMonth,
+          ),
+          const SizedBox(height: 14),
+          _buildCategoryList(summary, strings),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeader(DateTime now, AppStrings strings) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          strings.isId ? 'Wawasan Keuangan' : 'Financial Insights',
+          style: const TextStyle(
+            fontSize: 30,
+            fontWeight: FontWeight.w600,
+            color: textDark,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          strings.formatMonthYear(now),
+          style: const TextStyle(fontSize: 15, color: textGrey),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSummaryCard(InsightsSummary summary, AppStrings strings) {
+    final netCashFlowColor = summary.netCashFlow > 0
+        ? AppTheme.income
+        : summary.netCashFlow < 0
+        ? AppTheme.expense
+        : AppTheme.heroMuted;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(22),
+      decoration: AppTheme.raisedDecoration(
+        radius: AppTheme.radiusPanel,
+        color: AppTheme.heroSurface,
+        depth: 1.08,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            strings.isId ? 'Saldo akhir' : 'Closing balance',
+            style: const TextStyle(
+              color: AppTheme.heroMuted,
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 12),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              FinanceFormatter.rupiah(summary.closingBalance),
+              style: const TextStyle(
+                color: AppTheme.heroText,
+                fontSize: 30,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+          const PulseRule(
+            color: AppTheme.heroLine,
+            accent: AppTheme.heroAccent,
+          ),
+          const SizedBox(height: 14),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _balanceDetail(
+                  strings.isId ? 'Saldo awal' : 'Opening balance',
+                  summary.openingBalance,
+                  color: AppTheme.heroText,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: _balanceDetail(
+                  strings.netCashFlow,
+                  summary.netCashFlow,
+                  color: netCashFlowColor,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Container(height: 1, color: AppTheme.heroLine),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: _summaryItem(
+                  strings.income,
+                  summary.totalIncome,
+                  green: true,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _summaryItem(
+                  strings.expenses,
+                  summary.totalExpense,
+                  green: false,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Text(
+            strings.isId
+                ? '${summary.transactionCount} transaksi bulan ini'
+                : '${summary.transactionCount} transactions this month',
+            style: const TextStyle(color: AppTheme.heroMuted, fontSize: 13),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _balanceDetail(String label, int amount, {required Color color}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(color: AppTheme.heroMuted, fontSize: 12),
+        ),
+        const SizedBox(height: 7),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            FinanceFormatter.rupiah(amount),
+            style: TextStyle(
+              color: color,
+              fontSize: 17,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _summaryItem(String label, int amount, {required bool green}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(color: AppTheme.heroMuted, fontSize: 13),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          FinanceFormatter.rupiah(amount),
+          style: TextStyle(
+            color: green ? AppTheme.income : AppTheme.expense,
+            fontSize: 16,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildFinancialHealthCard(
     AsyncValue<FinancialHealthSummary> healthAsync,
+    AppStrings strings,
   ) {
     return healthAsync.when(
       loading: () => Container(
@@ -100,14 +278,13 @@ class InsightsPage extends ConsumerWidget {
       ),
       error: (error, stackTrace) {
         debugPrint('Financial Health error: $error');
-
         return Container(
           width: double.infinity,
           padding: const EdgeInsets.all(20),
           decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
-          child: const Text(
-            'Unable to load financial health data.',
-            style: TextStyle(color: textGrey, fontSize: 12),
+          child: Text(
+            strings.unableToLoadHealth,
+            style: const TextStyle(color: textGrey, fontSize: 12),
           ),
         );
       },
@@ -117,13 +294,11 @@ class InsightsPage extends ConsumerWidget {
             : summary.savingsRate! < 0
             ? red
             : green;
-
         final cashFlowColor = summary.netCashFlow > 0
             ? green
             : summary.netCashFlow < 0
             ? red
             : textGrey;
-
         final budgetColor = summary.budgetUtilization == null
             ? textGrey
             : summary.isOverBudget
@@ -140,10 +315,10 @@ class InsightsPage extends ConsumerWidget {
                 children: [
                   const Icon(Icons.insights_rounded, color: primary, size: 21),
                   const SizedBox(width: 9),
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Your Financial Overview',
-                      style: TextStyle(
+                      strings.yourFinancialOverview,
+                      style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
                         color: textDark,
@@ -152,55 +327,54 @@ class InsightsPage extends ConsumerWidget {
                   ),
                 ],
               ),
-
               const SizedBox(height: 18),
-
               Row(
                 children: [
                   _healthMetricTile(
-                    title: 'Savings Rate',
-                    value: _formatPercentage(summary.savingsRate),
-                    description: 'Income remaining after expenses',
+                    title: strings.savingsRate,
+                    value: FinanceFormatter.percentage(summary.savingsRate),
+                    description: strings.savingsRateDesc,
                     icon: Icons.savings_outlined,
                     color: savingsColor,
                   ),
                   const SizedBox(width: 10),
                   _healthMetricTile(
-                    title: 'Expense Ratio',
-                    value: _formatPercentage(summary.expenseRatio),
-                    description: 'Share of income spent',
+                    title: strings.expenseRatio,
+                    value: FinanceFormatter.percentage(summary.expenseRatio),
+                    description: strings.expenseRatioDesc,
                     icon: Icons.pie_chart_outline_rounded,
                     color: primary,
                   ),
                 ],
               ),
-
               const SizedBox(height: 10),
-
               Row(
                 children: [
                   _healthMetricTile(
-                    title: 'Budget Utilization',
-                    value: _formatPercentage(summary.budgetUtilization),
+                    title: strings.budgetUtilization,
+                    value: FinanceFormatter.percentage(
+                      summary.budgetUtilization,
+                    ),
                     description: summary.hasBudget
-                        ? '${_formatRupiah(summary.budgetedExpense)} of ${_formatRupiah(summary.totalBudget)}'
-                        : 'No budget configured',
+                        ? strings.budgetUtilizationOf(
+                            FinanceFormatter.rupiah(summary.budgetedExpense),
+                            FinanceFormatter.rupiah(summary.totalBudget),
+                          )
+                        : strings.noBudgetConfigured,
                     icon: Icons.account_balance_wallet_outlined,
                     color: budgetColor,
                   ),
                   const SizedBox(width: 10),
                   _healthMetricTile(
-                    title: 'Net cash flow',
-                    value: _formatRupiah(summary.netCashFlow),
-                    description: 'Income minus total expenses',
+                    title: strings.netCashFlow,
+                    value: FinanceFormatter.rupiah(summary.netCashFlow),
+                    description: strings.netCashFlowDesc,
                     icon: Icons.account_balance_outlined,
                     color: cashFlowColor,
                   ),
                 ],
               ),
-
               const SizedBox(height: 16),
-
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
@@ -208,15 +382,19 @@ class InsightsPage extends ConsumerWidget {
                   color: AppTheme.background,
                   borderRadius: BorderRadius.circular(13),
                 ),
-                child: const Row(
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.info_outline_rounded, size: 17, color: textGrey),
-                    SizedBox(width: 9),
+                    const Icon(
+                      Icons.info_outline_rounded,
+                      size: 17,
+                      color: textGrey,
+                    ),
+                    const SizedBox(width: 9),
                     Expanded(
                       child: Text(
-                        'Metrics are calculated from this month’s recorded income, expenses, and budgets.',
-                        style: TextStyle(
+                        strings.financialHealthFootnote,
+                        style: const TextStyle(
                           fontSize: 10,
                           height: 1.5,
                           color: textGrey,
@@ -252,9 +430,7 @@ class InsightsPage extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(icon, color: color, size: 19),
-
             const SizedBox(height: 11),
-
             Text(
               title,
               maxLines: 1,
@@ -265,9 +441,7 @@ class InsightsPage extends ConsumerWidget {
                 fontWeight: FontWeight.w500,
               ),
             ),
-
             const SizedBox(height: 6),
-
             SizedBox(
               height: 27,
               child: FittedBox(
@@ -283,9 +457,7 @@ class InsightsPage extends ConsumerWidget {
                 ),
               ),
             ),
-
             const SizedBox(height: 6),
-
             Text(
               description,
               maxLines: 2,
@@ -302,27 +474,27 @@ class InsightsPage extends ConsumerWidget {
     );
   }
 
-  String _formatPercentage(double? value) {
-    if (value == null) return 'N/A';
-
-    return '${value.toStringAsFixed(1)}%';
-  }
-
-  String _formatComparisonRange(DateTime start, DateTime exclusiveEnd) {
+  String _formatComparisonRange(
+    DateTime start,
+    DateTime exclusiveEnd,
+    AppStrings strings,
+  ) {
     final inclusiveEnd = exclusiveEnd.subtract(const Duration(days: 1));
-    final startLabel = DateFormat('d MMM', 'en_US').format(start);
-    final endLabel = DateFormat('d MMM', 'en_US').format(inclusiveEnd);
+    final startLabel = strings.formatShortDayMonth(start);
+    final endLabel = strings.formatShortDayMonth(inclusiveEnd);
 
     if (start.year == inclusiveEnd.year &&
         start.month == inclusiveEnd.month &&
         start.day == inclusiveEnd.day) {
       return startLabel;
     }
-
     return '$startLabel–$endLabel';
   }
 
-  Widget _buildExpenseComparisonCard(InsightsSummary summary) {
+  Widget _buildExpenseComparisonCard(
+    InsightsSummary summary,
+    AppStrings strings,
+  ) {
     final change = summary.expenseChangePercentage;
     final isIncrease = summary.totalExpense > summary.previousMonthExpense;
     final isDecrease = summary.totalExpense < summary.previousMonthExpense;
@@ -332,34 +504,35 @@ class InsightsPage extends ConsumerWidget {
         : isDecrease
         ? green
         : textGrey;
-
     final IconData statusIcon = isIncrease
         ? Icons.trending_up_rounded
         : isDecrease
         ? Icons.trending_down_rounded
         : Icons.horizontal_rule_rounded;
 
-    String statusText;
-
+    final String statusText;
     if (summary.previousMonthExpense == 0 && summary.totalExpense > 0) {
-      statusText = 'No expenses in the comparable period last month';
+      statusText = strings.noExpensesLastComparable;
     } else if (summary.totalExpense == 0 && summary.previousMonthExpense == 0) {
-      statusText = 'No expenses in either comparable period';
+      statusText = strings.noExpensesBothPeriods;
     } else if (change == 0) {
-      statusText = 'Spending unchanged vs the same period last month';
+      statusText = strings.spendingUnchanged;
     } else {
-      statusText =
-          '${change!.abs().toStringAsFixed(1)}% '
-          '${isIncrease ? 'higher' : 'lower'} than the same period last month';
+      final pct = change!.abs().toStringAsFixed(1);
+      statusText = isIncrease
+          ? strings.spendingHigherBy(pct)
+          : strings.spendingLowerBy(pct);
     }
 
     final currentRange = _formatComparisonRange(
       summary.currentPeriodStart,
       summary.currentPeriodEnd,
+      strings,
     );
     final previousRange = _formatComparisonRange(
       summary.previousPeriodStart,
       summary.previousPeriodEnd,
+      strings,
     );
 
     return Container(
@@ -369,9 +542,9 @@ class InsightsPage extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Spending Comparison',
-            style: TextStyle(
+          Text(
+            strings.expenseComparison,
+            style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w500,
               color: textDark,
@@ -379,21 +552,28 @@ class InsightsPage extends ConsumerWidget {
           ),
           const SizedBox(height: 5),
           Text(
-            '$currentRange compared with $previousRange',
+            strings.isId
+                ? '$currentRange dibanding $previousRange'
+                : '$currentRange compared with $previousRange',
             style: const TextStyle(fontSize: 11, color: textGrey),
           ),
           const SizedBox(height: 20),
           Row(
             children: [
               Expanded(
-                child: _comparisonValue('This period', summary.totalExpense),
+                child: _comparisonValue(
+                  strings.isId ? 'Periode ini' : 'This period',
+                  summary.totalExpense,
+                ),
               ),
               Container(width: 1, height: 45, color: AppTheme.line),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.only(left: 18),
                   child: _comparisonValue(
-                    'Same period last month',
+                    strings.isId
+                        ? 'Periode sama bulan lalu'
+                        : 'Same period last month',
                     summary.previousMonthExpense,
                   ),
                 ),
@@ -435,14 +615,12 @@ class InsightsPage extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label, style: const TextStyle(fontSize: 11, color: textGrey)),
-
         const SizedBox(height: 7),
-
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
           child: Text(
-            _formatRupiah(amount),
+            FinanceFormatter.rupiah(amount),
             style: const TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w500,
@@ -454,203 +632,38 @@ class InsightsPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildContent(InsightsSummary summary, WidgetRef ref) {
-    final now = DateTime.now();
-    final selectedPeriod = ref.watch(insightsPeriodProvider);
-    final financialHealthAsync = ref.watch(financialHealthProvider);
+  Widget _buildCashFlowHeader(
+    WidgetRef ref,
+    int selectedPeriod,
+    AppStrings strings,
+  ) {
+    const periods = [1, 3, 6, 12];
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 110),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildHeader(now),
-          const SizedBox(height: 28),
-          _buildSummaryCard(summary),
-          const SizedBox(height: 28),
-
-          _buildSectionTitle('Financial Health', 'This month'),
-          const SizedBox(height: 14),
-          _buildFinancialHealthCard(financialHealthAsync),
-
-          const SizedBox(height: 28),
-
-          _buildExpenseComparisonCard(summary),
-          const SizedBox(height: 28),
-
-          _buildCashFlowHeader(ref, selectedPeriod),
-          const SizedBox(height: 14),
-          _buildCashFlowCard(summary),
-
-          const SizedBox(height: 28),
-          _buildSectionTitle('Expense Breakdown', 'This month'),
-          const SizedBox(height: 14),
-          _buildExpenseCard(summary),
-
-          const SizedBox(height: 28),
-          _buildSectionTitle('Top Spending Categories', 'This month'),
-          const SizedBox(height: 14),
-          _buildCategoryList(summary),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeader(DateTime now) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Financial Insights',
-          style: TextStyle(
-            fontSize: 30,
-            fontWeight: FontWeight.w600,
+        Text(
+          strings.monthlyCashFlow,
+          style: const TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w500,
             color: textDark,
           ),
         ),
-        const SizedBox(height: 8),
-        Text(
-          DateFormat('MMMM yyyy', 'en_US').format(now),
-          style: const TextStyle(fontSize: 15, color: textGrey),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSummaryCard(InsightsSummary summary) {
-    final netCashFlowColor = summary.netCashFlow > 0
-        ? AppTheme.income
-        : summary.netCashFlow < 0
-        ? AppTheme.expense
-        : AppTheme.heroMuted;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(22),
-      decoration: AppTheme.raisedDecoration(
-        radius: AppTheme.radiusPanel,
-        color: AppTheme.heroSurface,
-        depth: 1.08,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Closing balance',
-            style: TextStyle(
-              color: AppTheme.heroMuted,
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          const SizedBox(height: 12),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              _formatRupiah(summary.closingBalance),
-              style: const TextStyle(
-                color: AppTheme.heroText,
-                fontSize: 30,
-                fontWeight: FontWeight.w600,
+        const SizedBox(height: 12),
+        PulseSegmentedControl<int>(
+          height: 38,
+          options: [
+            for (final months in periods)
+              PulseSegmentOption(
+                value: months,
+                label: strings.monthPeriodLabel(months),
               ),
-            ),
-          ),
-          const SizedBox(height: 18),
-          const PulseRule(
-            color: AppTheme.heroLine,
-            accent: AppTheme.heroAccent,
-          ),
-          const SizedBox(height: 14),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: _balanceDetail(
-                  'Opening balance',
-                  summary.openingBalance,
-                  color: AppTheme.heroText,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: _balanceDetail(
-                  'Net cash flow',
-                  summary.netCashFlow,
-                  color: netCashFlowColor,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          Container(height: 1, color: AppTheme.heroLine),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: _summaryItem('Income', summary.totalIncome, green: true),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _summaryItem(
-                  'Expenses',
-                  summary.totalExpense,
-                  green: false,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          Text(
-            '${summary.transactionCount} transactions this month',
-            style: const TextStyle(color: AppTheme.heroMuted, fontSize: 13),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _balanceDetail(String label, int amount, {required Color color}) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(color: AppTheme.heroMuted, fontSize: 12),
-        ),
-        const SizedBox(height: 7),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            _formatRupiah(amount),
-            style: TextStyle(
-              color: color,
-              fontSize: 17,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _summaryItem(String label, int amount, {required bool green}) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(color: AppTheme.heroMuted, fontSize: 13),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          _formatRupiah(amount),
-          style: TextStyle(
-            color: green ? AppTheme.income : AppTheme.expense,
-            fontSize: 16,
-            fontWeight: FontWeight.w500,
-          ),
+          ],
+          value: selectedPeriod,
+          onChanged: (months) {
+            ref.read(insightsPeriodProvider.notifier).setPeriod(months);
+          },
         ),
       ],
     );
@@ -675,12 +688,11 @@ class InsightsPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildCashFlowCard(InsightsSummary summary) {
+  Widget _buildCashFlowCard(InsightsSummary summary, AppStrings strings) {
     final maxAmount = summary.monthlyCashFlow.fold<int>(0, (max, item) {
       final itemMax = item.income > item.expense ? item.income : item.expense;
       return itemMax > max ? itemMax : max;
     });
-
     final chartMax = maxAmount == 0 ? 100000.0 : maxAmount * 1.2;
 
     return Container(
@@ -692,105 +704,107 @@ class InsightsPage extends ConsumerWidget {
         children: [
           Row(
             children: [
-              _legend(green, 'Income'),
+              _legend(green, strings.income),
               const SizedBox(width: 20),
-              _legend(red, 'Expenses'),
+              _legend(red, strings.expenses),
             ],
           ),
           const SizedBox(height: 24),
-          SizedBox(
-            height: 220,
-            child: BarChart(
-              BarChartData(
-                maxY: chartMax,
-                minY: 0,
-                alignment: BarChartAlignment.spaceAround,
-                gridData: FlGridData(
-                  drawVerticalLine: false,
-                  horizontalInterval: chartMax / 4,
-                  getDrawingHorizontalLine: (value) =>
-                      FlLine(color: AppTheme.chartGrid, strokeWidth: 1),
-                ),
-                borderData: FlBorderData(show: false),
-                titlesData: FlTitlesData(
-                  topTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
+          RepaintBoundary(
+            child: SizedBox(
+              height: 220,
+              child: BarChart(
+                BarChartData(
+                  maxY: chartMax,
+                  minY: 0,
+                  alignment: BarChartAlignment.spaceAround,
+                  gridData: FlGridData(
+                    drawVerticalLine: false,
+                    horizontalInterval: chartMax / 4,
+                    getDrawingHorizontalLine: (value) =>
+                        const FlLine(color: AppTheme.chartGrid, strokeWidth: 1),
                   ),
-                  rightTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  leftTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 30,
-                      getTitlesWidget: (value, meta) {
-                        final index = value.toInt();
-
-                        if (index < 0 ||
-                            index >= summary.monthlyCashFlow.length) {
-                          return const SizedBox.shrink();
-                        }
-
-                        final month = summary.monthlyCashFlow[index].month;
-
-                        return Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Text(
-                            DateFormat('MMM', 'en_US').format(month),
-                            style: const TextStyle(
-                              color: textGrey,
-                              fontSize: 11,
+                  borderData: FlBorderData(show: false),
+                  titlesData: FlTitlesData(
+                    topTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    rightTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    leftTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 30,
+                        getTitlesWidget: (value, meta) {
+                          final index = value.toInt();
+                          if (index < 0 ||
+                              index >= summary.monthlyCashFlow.length) {
+                            return const SizedBox.shrink();
+                          }
+                          final month = summary.monthlyCashFlow[index].month;
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Text(
+                              DateFormat(
+                                'MMM',
+                                strings.intlLocale,
+                              ).format(month),
+                              style: const TextStyle(
+                                color: textGrey,
+                                fontSize: 11,
+                              ),
                             ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                  barTouchData: BarTouchData(
+                    enabled: true,
+                    touchTooltipData: BarTouchTooltipData(
+                      getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                        final label = rodIndex == 0
+                            ? strings.income
+                            : strings.expenses;
+                        return BarTooltipItem(
+                          '$label\n${FinanceFormatter.rupiah(rod.toY.round())}',
+                          const TextStyle(
+                            color: AppTheme.heroText,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
                           ),
                         );
                       },
                     ),
                   ),
-                ),
-                barTouchData: BarTouchData(
-                  enabled: true,
-                  touchTooltipData: BarTouchTooltipData(
-                    getTooltipItem: (group, groupIndex, rod, rodIndex) {
-                      final label = rodIndex == 0 ? 'Income' : 'Expenses';
-
-                      return BarTooltipItem(
-                        '$label\n${_formatRupiah(rod.toY.round())}',
-                        const TextStyle(
-                          color: AppTheme.heroText,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
+                  barGroups: List.generate(summary.monthlyCashFlow.length, (
+                    index,
+                  ) {
+                    final item = summary.monthlyCashFlow[index];
+                    return BarChartGroupData(
+                      x: index,
+                      barsSpace: 5,
+                      barRods: [
+                        BarChartRodData(
+                          toY: item.income.toDouble(),
+                          color: green,
+                          width: 9,
+                          borderRadius: BorderRadius.circular(5),
                         ),
-                      );
-                    },
-                  ),
+                        BarChartRodData(
+                          toY: item.expense.toDouble(),
+                          color: red,
+                          width: 9,
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                      ],
+                    );
+                  }),
                 ),
-                barGroups: List.generate(summary.monthlyCashFlow.length, (
-                  index,
-                ) {
-                  final item = summary.monthlyCashFlow[index];
-
-                  return BarChartGroupData(
-                    x: index,
-                    barsSpace: 5,
-                    barRods: [
-                      BarChartRodData(
-                        toY: item.income.toDouble(),
-                        color: green,
-                        width: 9,
-                        borderRadius: BorderRadius.circular(5),
-                      ),
-                      BarChartRodData(
-                        toY: item.expense.toDouble(),
-                        color: red,
-                        width: 9,
-                        borderRadius: BorderRadius.circular(5),
-                      ),
-                    ],
-                  );
-                }),
               ),
             ),
           ),
@@ -799,7 +813,7 @@ class InsightsPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildExpenseCard(InsightsSummary summary) {
+  Widget _buildExpenseCard(InsightsSummary summary, AppStrings strings) {
     final categories = summary.categorySpending;
 
     return Container(
@@ -807,27 +821,28 @@ class InsightsPage extends ConsumerWidget {
       padding: const EdgeInsets.all(20),
       decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
       child: categories.isEmpty
-          ? _emptyState('No expenses recorded this month.')
+          ? _emptyState(strings.noExpensesInPeriod)
           : Column(
               children: [
-                SizedBox(
-                  height: 190,
-                  child: PieChart(
-                    PieChartData(
-                      sectionsSpace: 3,
-                      centerSpaceRadius: 48,
-                      sections: List.generate(categories.length, (index) {
-                        final item = categories[index];
-                        final colors = _categoryColors;
-                        final color = colors[index % colors.length];
-
-                        return PieChartSectionData(
-                          value: item.amount.toDouble(),
-                          color: color,
-                          radius: 25,
-                          showTitle: false,
-                        );
-                      }),
+                RepaintBoundary(
+                  child: SizedBox(
+                    height: 190,
+                    child: PieChart(
+                      PieChartData(
+                        sectionsSpace: 3,
+                        centerSpaceRadius: 48,
+                        sections: List.generate(categories.length, (index) {
+                          final item = categories[index];
+                          final color =
+                              _categoryColors[index % _categoryColors.length];
+                          return PieChartSectionData(
+                            value: item.amount.toDouble(),
+                            color: color,
+                            radius: 25,
+                            showTitle: false,
+                          );
+                        }),
+                      ),
                     ),
                   ),
                 ),
@@ -835,7 +850,6 @@ class InsightsPage extends ConsumerWidget {
                 ...List.generate(categories.length, (index) {
                   final item = categories[index];
                   final color = _categoryColors[index % _categoryColors.length];
-
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 14),
                     child: Row(
@@ -851,7 +865,7 @@ class InsightsPage extends ConsumerWidget {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            item.category,
+                            strings.categoryLabel(item.category),
                             style: const TextStyle(
                               color: textDark,
                               fontWeight: FontWeight.w500,
@@ -874,15 +888,15 @@ class InsightsPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildCategoryList(InsightsSummary summary) {
-    final categories = summary.categorySpending.take(5).toList();
+  Widget _buildCategoryList(InsightsSummary summary, AppStrings strings) {
+    final categories = summary.categorySpending.take(5).toList(growable: false);
 
     if (categories.isEmpty) {
       return Container(
         width: double.infinity,
         padding: const EdgeInsets.all(20),
         decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
-        child: _emptyState('Your spending categories will appear here.'),
+        child: _emptyState(strings.noChartData),
       );
     }
 
@@ -906,7 +920,7 @@ class InsightsPage extends ConsumerWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        item.category,
+                        strings.categoryLabel(item.category),
                         style: const TextStyle(
                           color: textDark,
                           fontSize: 15,
@@ -915,7 +929,7 @@ class InsightsPage extends ConsumerWidget {
                       ),
                     ),
                     Text(
-                      _formatRupiah(item.amount),
+                      FinanceFormatter.rupiah(item.amount),
                       style: const TextStyle(
                         color: textDark,
                         fontSize: 14,
@@ -936,7 +950,9 @@ class InsightsPage extends ConsumerWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '${item.percentage.toStringAsFixed(1)}% of monthly expenses',
+                  strings.isId
+                      ? '${item.percentage.toStringAsFixed(1)}% dari pengeluaran bulan ini'
+                      : '${item.percentage.toStringAsFixed(1)}% of monthly expenses',
                   style: const TextStyle(color: textGrey, fontSize: 12),
                 ),
               ],
@@ -980,6 +996,4 @@ class InsightsPage extends ConsumerWidget {
       ),
     );
   }
-
-  static const List<Color> _categoryColors = AppTheme.categoryChartColors;
 }

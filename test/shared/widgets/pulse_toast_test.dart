@@ -1,6 +1,7 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:myfinance/shared/widgets/pulse_toast.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:finance_pulse/shared/widgets/pulse_toast.dart';
 
 void main() {
   Future<void> showToast(
@@ -32,34 +33,36 @@ void main() {
     await tester.pump(const Duration(milliseconds: 220));
   }
 
-  testWidgets('success toast shows Mika and dismisses after its duration', (
+  testWidgets('success toast shows vector icon and dismisses after duration', (
     tester,
   ) async {
     await showToast(
       tester,
-      title: 'Transaction successful',
-      message: 'Transaksi berhasil disimpan.',
+      title: 'Transaction saved',
+      message: 'Transaction saved successfully.',
     );
 
-    expect(find.text('Transaction successful'), findsOneWidget);
-    expect(find.text('Transaksi berhasil disimpan.'), findsOneWidget);
+    expect(find.text('Transaction saved'), findsOneWidget);
+    expect(find.text('Transaction saved successfully.'), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle_outline_rounded), findsOneWidget);
 
     await tester.pump(const Duration(seconds: 2));
     await tester.pump(const Duration(milliseconds: 180));
-    expect(find.text('Transaction successful'), findsNothing);
+    expect(find.text('Transaction saved'), findsNothing);
   });
 
-  testWidgets('failure toast uses the failure title and message', (
+  testWidgets('failure toast uses error icon, title, and message', (
     tester,
   ) async {
     await showToast(
       tester,
-      title: 'Transaction failed',
-      message: 'Transaksi gagal disimpan.',
+      title: 'Action failed',
+      message: 'Could not save record.',
       isError: true,
     );
 
-    expect(find.text('Transaction failed'), findsOneWidget);
-    expect(find.text('Transaksi gagal disimpan.'), findsOneWidget);
+    expect(find.text('Action failed'), findsOneWidget);
+    expect(find.text('Could not save record.'), findsOneWidget);
+    expect(find.byIcon(Icons.error_outline_rounded), findsOneWidget);
   });
 }

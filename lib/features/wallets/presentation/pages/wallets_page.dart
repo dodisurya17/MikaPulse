@@ -1,27 +1,18 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_theme.dart';
-import '../../../../shared/widgets/mika_avatar.dart';
 import '../../../../core/database/app_database.dart';
-import '../../data/wallet_provider.dart';
-import '../widgets/wallet_form_sheet.dart';
+import '../../../../core/localization/app_locale_provider.dart';
+import '../../../../core/localization/app_strings.dart';
+import '../../../../core/utils/currency_formatter.dart';
 import '../../../../shared/widgets/pulse_toast.dart';
+import '../../data/wallet_provider.dart';
 import '../widgets/transfer_section.dart';
+import '../widgets/wallet_form_sheet.dart';
 
 class WalletsPage extends ConsumerWidget {
   const WalletsPage({super.key});
-
-  static final NumberFormat _rupiahFormatter = NumberFormat.currency(
-    locale: 'id_ID',
-    symbol: 'Rp ',
-    decimalDigits: 0,
-  );
-
-  String _formatRupiah(int amount) {
-    return _rupiahFormatter.format(amount);
-  }
 
   Future<void> _openWalletForm(
     BuildContext context,
@@ -41,13 +32,14 @@ class WalletsPage extends ConsumerWidget {
     );
 
     if (!context.mounted || result != true) return;
+    final strings = ref.read(appStringsProvider);
 
     PulseToast.show(
       context,
-      wallet == null
-          ? 'Wallet created successfully.'
-          : 'Wallet updated successfully.',
-      title: wallet == null ? 'Wallet created' : 'Wallet updated',
+      wallet == null ? strings.walletCreatedMsg : strings.walletUpdatedMsg,
+      title: wallet == null
+          ? strings.walletCreatedTitle
+          : strings.walletUpdatedTitle,
     );
   }
 
@@ -56,27 +48,25 @@ class WalletsPage extends ConsumerWidget {
     WidgetRef ref,
     WalletEntry wallet,
   ) async {
+    final strings = ref.read(appStringsProvider);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Archive Wallet?'),
-          content: Text(
-            'Archive "${wallet.name}"? '
-            'Its transactions and balance will remain recorded.',
-          ),
+          title: Text(strings.archiveWalletQuestion),
+          content: Text(strings.archiveWalletConfirm(wallet.name)),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppTheme.radiusCard),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancel'),
+              child: Text(strings.cancel),
             ),
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, true),
               style: TextButton.styleFrom(foregroundColor: AppTheme.expense),
-              child: const Text('Archive'),
+              child: Text(strings.archive),
             ),
           ],
         );
@@ -91,20 +81,18 @@ class WalletsPage extends ConsumerWidget {
           .setArchived(id: wallet.id, archived: true);
 
       if (!context.mounted) return;
-
       PulseToast.show(
         context,
-        'Wallet archived successfully.',
-        title: 'Wallet archived',
+        strings.walletArchivedMsg,
+        title: strings.walletArchivedTitle,
       );
     } catch (error) {
       if (!context.mounted) return;
-
       PulseToast.show(
         context,
         error.toString().replaceFirst('Exception: ', ''),
         isError: true,
-        title: 'Wallet action failed',
+        title: strings.walletActionFailedTitle,
       );
     }
   }
@@ -114,32 +102,32 @@ class WalletsPage extends ConsumerWidget {
     WidgetRef ref,
     WalletEntry wallet,
   ) async {
+    final strings = ref.read(appStringsProvider);
     try {
       await ref
           .read(walletRepositoryProvider)
           .setArchived(id: wallet.id, archived: false);
 
       if (!context.mounted) return;
-
       PulseToast.show(
         context,
-        'Wallet restored successfully.',
-        title: 'Wallet restored',
+        strings.walletRestoredMsg,
+        title: strings.walletRestoredTitle,
       );
     } catch (error) {
       if (!context.mounted) return;
-
       PulseToast.show(
         context,
         error.toString().replaceFirst('Exception: ', ''),
         isError: true,
-        title: 'Wallet action failed',
+        title: strings.walletActionFailedTitle,
       );
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(appStringsProvider);
     final balancesAsync = ref.watch(walletBalancesProvider);
 
     return Scaffold(
@@ -148,18 +136,16 @@ class WalletsPage extends ConsumerWidget {
       body: SafeArea(
         child: Column(
           children: [
-            _buildHeader(context),
+            _buildHeader(context, strings),
             Expanded(
               child: balancesAsync.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (error, stackTrace) {
                   debugPrint('Wallet loading error: $error');
-
-                  return const Center(child: Text('Unable to load wallets.'));
+                  return Center(child: Text(strings.unableToLoadWallets));
                 },
-                data: (walletBalances) {
-                  return _buildContent(context, ref, walletBalances);
-                },
+                data: (walletBalances) =>
+                    _buildContent(context, ref, walletBalances, strings),
               ),
             ),
           ],
@@ -176,20 +162,29 @@ class WalletsPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildHeader(BuildContext context) {
+  Widget _buildHeader(BuildContext context, AppStrings strings) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
       child: Row(
         children: [
+          if (Navigator.of(context).canPop()) ...[
+            IconButton(
+              onPressed: () => Navigator.of(context).pop(),
+              icon: const Icon(Icons.arrow_back_rounded, color: AppTheme.ink),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            ),
+            const SizedBox(width: 8),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
-                Text('My Wallets', style: AppTheme.pageTitleStyle),
-                SizedBox(height: 5),
+              children: [
+                Text(strings.myWallets, style: AppTheme.pageTitleStyle),
+                const SizedBox(height: 5),
                 Text(
-                  'Manage your money across accounts.',
-                  style: TextStyle(fontSize: 12, color: AppTheme.muted),
+                  strings.myWalletsSubtitle,
+                  style: const TextStyle(fontSize: 12, color: AppTheme.muted),
                 ),
               ],
             ),
@@ -197,11 +192,15 @@ class WalletsPage extends ConsumerWidget {
           Container(
             width: 44,
             height: 44,
-            decoration: AppTheme.raisedDecoration(radius: 15),
-            child: const MikaAvatar(
-              expression: MikaExpression.confident,
-              width: 42,
-              height: 42,
+            decoration: AppTheme.raisedDecoration(
+              radius: 15,
+              color: AppTheme.primarySurface,
+              depth: 0.5,
+            ),
+            child: const Icon(
+              Icons.account_balance_wallet_outlined,
+              color: AppTheme.primary,
+              size: 22,
             ),
           ),
         ],
@@ -213,16 +212,15 @@ class WalletsPage extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     List<WalletBalance> walletBalances,
+    AppStrings strings,
   ) {
     final activeWallets = walletBalances
         .where((item) => !item.wallet.isArchived)
-        .toList();
-
+        .toList(growable: false);
     final archivedWallets = walletBalances
         .where((item) => item.wallet.isArchived)
-        .toList();
+        .toList(growable: false);
 
-    // Saldo wallet arsip tetap dihitung dalam total saldo.
     final totalBalance = walletBalances.fold<int>(
       0,
       (total, item) => total + item.balance,
@@ -235,20 +233,17 @@ class WalletsPage extends ConsumerWidget {
           totalBalance: totalBalance,
           activeCount: activeWallets.length,
           archivedCount: archivedWallets.length,
+          strings: strings,
         ),
-
         const SizedBox(height: 18),
-
         TransferSection(walletBalances: walletBalances),
-
         const SizedBox(height: 26),
-
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
-                'Active Wallets',
-                style: TextStyle(
+                strings.activeWallets,
+                style: const TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w500,
                   color: AppTheme.ink,
@@ -256,32 +251,29 @@ class WalletsPage extends ConsumerWidget {
               ),
             ),
             Text(
-              '${activeWallets.length} wallets',
+              strings.walletsCount(activeWallets.length),
               style: const TextStyle(fontSize: 11, color: AppTheme.muted),
             ),
           ],
         ),
-
         const SizedBox(height: 14),
-
         if (activeWallets.isEmpty)
-          _buildEmptyState(context, ref)
+          _buildEmptyState(context, ref, strings)
         else
           ...activeWallets.map(
             (item) => Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: _buildWalletCard(context, ref, item),
+              child: _buildWalletCard(context, ref, item, strings),
             ),
           ),
-
         if (archivedWallets.isNotEmpty) ...[
           const SizedBox(height: 20),
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Archived Wallets',
-                  style: TextStyle(
+                  strings.archivedWallets,
+                  style: const TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w500,
                     color: AppTheme.ink,
@@ -289,7 +281,7 @@ class WalletsPage extends ConsumerWidget {
                 ),
               ),
               Text(
-                '${archivedWallets.length} wallets',
+                strings.walletsCount(archivedWallets.length),
                 style: const TextStyle(fontSize: 11, color: AppTheme.muted),
               ),
             ],
@@ -298,7 +290,7 @@ class WalletsPage extends ConsumerWidget {
           ...archivedWallets.map(
             (item) => Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: _buildWalletCard(context, ref, item),
+              child: _buildWalletCard(context, ref, item, strings),
             ),
           ),
         ],
@@ -310,6 +302,7 @@ class WalletsPage extends ConsumerWidget {
     required int totalBalance,
     required int activeCount,
     required int archivedCount,
+    required AppStrings strings,
   }) {
     return Container(
       width: double.infinity,
@@ -322,9 +315,9 @@ class WalletsPage extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Total balance',
-            style: TextStyle(
+          Text(
+            strings.totalBalance,
+            style: const TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w500,
               color: AppTheme.heroMuted,
@@ -335,7 +328,7 @@ class WalletsPage extends ConsumerWidget {
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
-              _formatRupiah(totalBalance),
+              FinanceFormatter.rupiah(totalBalance),
               style: const TextStyle(
                 fontSize: 27,
                 fontWeight: FontWeight.w500,
@@ -348,22 +341,24 @@ class WalletsPage extends ConsumerWidget {
             children: [
               Expanded(
                 child: _OverviewValue(
-                  label: 'Active Wallets',
+                  label: strings.activeWallets,
                   value: activeCount.toString(),
                 ),
               ),
               Expanded(
                 child: _OverviewValue(
-                  label: 'Archived',
+                  label: strings.isId ? 'Diarsipkan' : 'Archived',
                   value: archivedCount.toString(),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 15),
-          const Text(
-            'Includes balances from archived wallets.',
-            style: TextStyle(fontSize: 10, color: AppTheme.heroMuted),
+          Text(
+            strings.isId
+                ? 'Termasuk saldo dari dompet yang diarsipkan.'
+                : 'Includes balances from archived wallets.',
+            style: const TextStyle(fontSize: 10, color: AppTheme.heroMuted),
           ),
         ],
       ),
@@ -374,6 +369,7 @@ class WalletsPage extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     WalletBalance item,
+    AppStrings strings,
   ) {
     final wallet = item.wallet;
     final archived = wallet.isArchived;
@@ -426,9 +422,9 @@ class WalletsPage extends ConsumerWidget {
                           color: AppTheme.background,
                           borderRadius: BorderRadius.circular(7),
                         ),
-                        child: const Text(
-                          'Archived',
-                          style: TextStyle(
+                        child: Text(
+                          strings.isId ? 'Arsip' : 'Archived',
+                          style: const TextStyle(
                             fontSize: 9,
                             color: AppTheme.muted,
                             fontWeight: FontWeight.w500,
@@ -440,12 +436,12 @@ class WalletsPage extends ConsumerWidget {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  _walletLabel(wallet.type),
+                  strings.walletTypeLabel(wallet.type),
                   style: const TextStyle(fontSize: 10, color: AppTheme.muted),
                 ),
                 const SizedBox(height: 7),
                 Text(
-                  _formatRupiah(item.balance),
+                  FinanceFormatter.rupiah(item.balance),
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
@@ -468,39 +464,43 @@ class WalletsPage extends ConsumerWidget {
             },
             itemBuilder: (context) => [
               if (!archived)
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: 'edit',
                   child: Row(
                     children: [
-                      Icon(Icons.edit_outlined, size: 18),
-                      SizedBox(width: 10),
-                      Text('Edit'),
+                      const Icon(Icons.edit_outlined, size: 18),
+                      const SizedBox(width: 10),
+                      Text(strings.edit),
                     ],
                   ),
                 ),
               if (!archived)
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: 'archive',
                   child: Row(
                     children: [
-                      Icon(Icons.archive_outlined, size: 18, color: Colors.red),
-                      SizedBox(width: 10),
-                      Text('Archive'),
+                      const Icon(
+                        Icons.archive_outlined,
+                        size: 18,
+                        color: AppTheme.expense,
+                      ),
+                      const SizedBox(width: 10),
+                      Text(strings.archive),
                     ],
                   ),
                 ),
               if (archived)
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: 'restore',
                   child: Row(
                     children: [
-                      Icon(
+                      const Icon(
                         Icons.unarchive_outlined,
                         size: 18,
                         color: AppTheme.primary,
                       ),
-                      SizedBox(width: 10),
-                      Text('Restore'),
+                      const SizedBox(width: 10),
+                      Text(strings.restore),
                     ],
                   ),
                 ),
@@ -511,7 +511,11 @@ class WalletsPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildEmptyState(BuildContext context, WidgetRef ref) {
+  Widget _buildEmptyState(
+    BuildContext context,
+    WidgetRef ref,
+    AppStrings strings,
+  ) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 38),
@@ -532,42 +536,31 @@ class WalletsPage extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
-            'No active wallets',
-            style: TextStyle(
+          Text(
+            strings.isId ? 'Belum ada dompet aktif' : 'No active wallets',
+            style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w500,
               color: AppTheme.ink,
             ),
           ),
           const SizedBox(height: 7),
-          const Text(
-            'Add a wallet to start managing your money.',
+          Text(
+            strings.isId
+                ? 'Tambahkan dompet untuk mulai mengelola uang Anda.'
+                : 'Add a wallet to start managing your money.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: AppTheme.muted),
+            style: const TextStyle(fontSize: 12, color: AppTheme.muted),
           ),
           const SizedBox(height: 18),
           OutlinedButton.icon(
             onPressed: () => _openWalletForm(context, ref),
             icon: const Icon(Icons.add_rounded),
-            label: const Text('Add Wallet'),
+            label: Text(strings.addWallet),
           ),
         ],
       ),
     );
-  }
-
-  String _walletLabel(String type) {
-    switch (type) {
-      case 'cash':
-        return 'Cash';
-      case 'bank':
-        return 'Bank Account';
-      case 'e_wallet':
-        return 'E-Wallet';
-      default:
-        return 'Other';
-    }
   }
 
   IconData _walletIcon(String type) {
@@ -577,6 +570,7 @@ class WalletsPage extends ConsumerWidget {
       case 'bank':
         return Icons.account_balance_outlined;
       case 'e_wallet':
+      case 'ewallet':
         return Icons.phone_android_rounded;
       default:
         return Icons.wallet_outlined;
@@ -590,6 +584,7 @@ class WalletsPage extends ConsumerWidget {
       case 'bank':
         return AppTheme.transportCategory;
       case 'e_wallet':
+      case 'ewallet':
         return AppTheme.shoppingCategory;
       default:
         return AppTheme.primary;
@@ -603,6 +598,7 @@ class WalletsPage extends ConsumerWidget {
       case 'bank':
         return AppTheme.transportCategorySurface;
       case 'e_wallet':
+      case 'ewallet':
         return AppTheme.shoppingCategorySurface;
       default:
         return AppTheme.primarySurface;

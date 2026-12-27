@@ -1,9 +1,11 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_theme.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/localization/app_locale_provider.dart';
+import '../../../../core/localization/app_strings.dart';
+import '../../../../core/utils/currency_formatter.dart';
 import '../../../../shared/widgets/pulse_toast.dart';
 import '../../data/wallet_provider.dart';
 import 'transfer_form_sheet.dart';
@@ -15,20 +17,9 @@ class TransferSection extends ConsumerWidget {
 
   const TransferSection({super.key, required this.walletBalances});
 
-  String _formatRupiah(int amount) {
-    return NumberFormat.currency(
-      locale: 'id_ID',
-      symbol: 'Rp ',
-      decimalDigits: 0,
-    ).format(amount);
-  }
-
-  String _formatDate(DateTime date) {
-    return DateFormat('dd MMM yyyy', 'en_US').format(date);
-  }
-
   Future<void> _openTransferForm(
     BuildContext context,
+    WidgetRef ref,
     List<WalletEntry> activeWallets, {
     TransferEntry? transfer,
   }) async {
@@ -36,19 +27,17 @@ class TransferSection extends ConsumerWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) {
-        return TransferFormSheet(wallets: activeWallets, transfer: transfer);
-      },
+      builder: (_) =>
+          TransferFormSheet(wallets: activeWallets, transfer: transfer),
     );
 
     if (!context.mounted || result != true) return;
+    final strings = ref.read(appStringsProvider);
 
     PulseToast.show(
       context,
-      transfer == null
-          ? 'Transfer completed successfully.'
-          : 'Transfer updated successfully.',
-      title: transfer == null ? 'Transfer completed' : 'Transfer updated',
+      strings.transferSuccessMsg,
+      title: strings.transferSuccessTitle,
     );
   }
 
@@ -58,6 +47,7 @@ class TransferSection extends ConsumerWidget {
     TransferEntry transfer,
     Map<int, WalletEntry> walletMap,
     List<WalletEntry> activeWallets,
+    AppStrings strings,
   ) async {
     final sourceWallet = walletMap[transfer.sourceWalletId];
     final destinationWallet = walletMap[transfer.destinationWalletId];
@@ -72,21 +62,19 @@ class TransferSection extends ConsumerWidget {
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      builder: (_) {
-        return TransferDetailSheet(
-          transfer: transfer,
-          sourceWalletName: sourceWallet?.name ?? 'Unavailable wallet',
-          destinationWalletName:
-              destinationWallet?.name ?? 'Unavailable wallet',
-          canEdit: canEdit,
-        );
-      },
+      builder: (_) => TransferDetailSheet(
+        transfer: transfer,
+        sourceWalletName: sourceWallet?.name ?? strings.unknownWallet,
+        destinationWalletName: destinationWallet?.name ?? strings.unknownWallet,
+        canEdit: canEdit,
+        strings: strings,
+      ),
     );
 
     if (!context.mounted) return;
 
     if (action == TransferDetailAction.edit && canEdit) {
-      await _openTransferForm(context, activeWallets, transfer: transfer);
+      await _openTransferForm(context, ref, activeWallets, transfer: transfer);
     } else if (action == TransferDetailAction.delete) {
       await _deleteTransfer(context, ref, transfer);
     }
@@ -97,14 +85,16 @@ class TransferSection extends ConsumerWidget {
     WidgetRef ref,
     TransferEntry transfer,
   ) async {
+    final strings = ref.read(appStringsProvider);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Delete Transfer?'),
-          content: const Text(
-            'This transfer will be removed and the wallet balances '
-            'will be recalculated.',
+          title: Text(strings.isId ? 'Hapus Transfer?' : 'Delete Transfer?'),
+          content: Text(
+            strings.isId
+                ? 'Transfer ini akan dihapus dan saldo dompet akan dihitung ulang.'
+                : 'This transfer will be removed and the wallet balances will be recalculated.',
           ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
@@ -112,12 +102,12 @@ class TransferSection extends ConsumerWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancel'),
+              child: Text(strings.cancel),
             ),
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, true),
               style: TextButton.styleFrom(foregroundColor: AppTheme.expense),
-              child: const Text('Delete'),
+              child: Text(strings.delete),
             ),
           ],
         );
@@ -128,32 +118,30 @@ class TransferSection extends ConsumerWidget {
 
     try {
       await ref.read(transferRepositoryProvider).deleteTransfer(transfer.id);
-
       if (!context.mounted) return;
-
       PulseToast.show(
         context,
-        'Transfer deleted successfully.',
-        title: 'Transfer deleted',
+        strings.transferDeletedMsg,
+        title: strings.transferDeletedTitle,
       );
     } catch (error) {
       if (!context.mounted) return;
-
       PulseToast.show(
         context,
         error.toString().replaceFirst('Exception: ', ''),
         isError: true,
-        title: 'Transfer action failed',
+        title: strings.actionFailedTitle,
       );
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(appStringsProvider);
     final activeWallets = walletBalances
         .where((item) => !item.wallet.isArchived)
         .map((item) => item.wallet)
-        .toList();
+        .toList(growable: false);
 
     final walletMap = {
       for (final item in walletBalances) item.wallet.id: item.wallet,
@@ -170,22 +158,27 @@ class TransferSection extends ConsumerWidget {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Transfers',
-                      style: TextStyle(
+                      strings.transfers,
+                      style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w500,
                         color: AppTheme.ink,
                       ),
                     ),
-                    SizedBox(height: 4),
+                    const SizedBox(height: 4),
                     Text(
-                      'Move money between your wallets.',
-                      style: TextStyle(fontSize: 11, color: AppTheme.muted),
+                      strings.isId
+                          ? 'Pindahkan saldo antar dompet Anda.'
+                          : 'Move money between your wallets.',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppTheme.muted,
+                      ),
                     ),
                   ],
                 ),
@@ -193,9 +186,9 @@ class TransferSection extends ConsumerWidget {
               FilledButton.icon(
                 onPressed: activeWallets.length < 2
                     ? null
-                    : () => _openTransferForm(context, activeWallets),
+                    : () => _openTransferForm(context, ref, activeWallets),
                 icon: const Icon(Icons.swap_horiz_rounded, size: 18),
-                label: const Text('Transfer'),
+                label: Text(strings.isId ? 'Transfer' : 'Transfer'),
                 style: FilledButton.styleFrom(
                   backgroundColor: AppTheme.primarySurface,
                   foregroundColor: AppTheme.primary,
@@ -216,27 +209,24 @@ class TransferSection extends ConsumerWidget {
               ),
             ],
           ),
-
           if (activeWallets.length < 2) ...[
             const SizedBox(height: 12),
-            const Text(
-              'Add at least two active wallets to use transfers.',
-              style: TextStyle(fontSize: 11, color: AppTheme.muted),
+            Text(
+              strings.isId
+                  ? 'Tambahkan minimal dua dompet aktif untuk melakukan transfer.'
+                  : 'Add at least two active wallets to use transfers.',
+              style: const TextStyle(fontSize: 11, color: AppTheme.muted),
             ),
           ],
-
           const SizedBox(height: 20),
-
           const Divider(height: 1, color: AppTheme.line),
-
           const SizedBox(height: 16),
-
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Recent Transfers',
-                  style: TextStyle(
+                  strings.isId ? 'Transfer Terbaru' : 'Recent Transfers',
+                  style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                     color: AppTheme.ink,
@@ -253,9 +243,7 @@ class TransferSection extends ConsumerWidget {
               ),
             ],
           ),
-
           const SizedBox(height: 12),
-
           transfersAsync.when(
             loading: () => const Padding(
               padding: EdgeInsets.symmetric(vertical: 18),
@@ -267,38 +255,47 @@ class TransferSection extends ConsumerWidget {
                 ),
               ),
             ),
-            error: (error, stackTrace) => const Padding(
-              padding: EdgeInsets.symmetric(vertical: 12),
+            error: (error, stackTrace) => Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
               child: Text(
-                'Unable to load transfers.',
-                style: TextStyle(fontSize: 11, color: AppTheme.muted),
+                strings.isId
+                    ? 'Tidak dapat memuat transfer.'
+                    : 'Unable to load transfers.',
+                style: const TextStyle(fontSize: 11, color: AppTheme.muted),
               ),
             ),
             data: (transfers) {
               if (transfers.isEmpty) {
-                return const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 20),
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 20),
                   child: Center(
                     child: Column(
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.swap_horiz_rounded,
                           size: 30,
                           color: AppTheme.chartMid,
                         ),
-                        SizedBox(height: 8),
+                        const SizedBox(height: 8),
                         Text(
-                          'No transfers yet.',
-                          style: TextStyle(
+                          strings.isId
+                              ? 'Belum ada transfer.'
+                              : 'No transfers yet.',
+                          style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
                             color: AppTheme.ink,
                           ),
                         ),
-                        SizedBox(height: 4),
+                        const SizedBox(height: 4),
                         Text(
-                          'Your transfer history will appear here.',
-                          style: TextStyle(fontSize: 11, color: AppTheme.muted),
+                          strings.isId
+                              ? 'Riwayat transfer Anda akan muncul di sini.'
+                              : 'Your transfer history will appear here.',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: AppTheme.muted,
+                          ),
                         ),
                       ],
                     ),
@@ -311,21 +308,21 @@ class TransferSection extends ConsumerWidget {
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: _TransferHistoryTile(
-                      transfer: transfer,
                       sourceWalletName:
                           walletMap[transfer.sourceWalletId]?.name ??
-                          'Unavailable wallet',
+                          strings.unknownWallet,
                       destinationWalletName:
                           walletMap[transfer.destinationWalletId]?.name ??
-                          'Unavailable wallet',
-                      amount: _formatRupiah(transfer.amount),
-                      date: _formatDate(transfer.transferDate),
+                          strings.unknownWallet,
+                      amount: FinanceFormatter.rupiah(transfer.amount),
+                      date: strings.formatShortDate(transfer.transferDate),
                       onTap: () => _openTransferDetails(
                         context,
                         ref,
                         transfer,
                         walletMap,
                         activeWallets,
+                        strings,
                       ),
                     ),
                   );
@@ -340,7 +337,6 @@ class TransferSection extends ConsumerWidget {
 }
 
 class _TransferHistoryTile extends StatelessWidget {
-  final TransferEntry transfer;
   final String sourceWalletName;
   final String destinationWalletName;
   final String amount;
@@ -348,7 +344,6 @@ class _TransferHistoryTile extends StatelessWidget {
   final VoidCallback onTap;
 
   const _TransferHistoryTile({
-    required this.transfer,
     required this.sourceWalletName,
     required this.destinationWalletName,
     required this.amount,
@@ -381,9 +376,7 @@ class _TransferHistoryTile extends StatelessWidget {
                   size: 21,
                 ),
               ),
-
               const SizedBox(width: 11),
-
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -409,9 +402,7 @@ class _TransferHistoryTile extends StatelessWidget {
                   ],
                 ),
               ),
-
               const SizedBox(width: 8),
-
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -430,9 +421,7 @@ class _TransferHistoryTile extends StatelessWidget {
                   ),
                 ],
               ),
-
               const SizedBox(width: 4),
-
               const Icon(
                 Icons.chevron_right_rounded,
                 size: 18,
@@ -451,6 +440,7 @@ class TransferDetailSheet extends StatelessWidget {
   final String sourceWalletName;
   final String destinationWalletName;
   final bool canEdit;
+  final AppStrings strings;
 
   const TransferDetailSheet({
     super.key,
@@ -458,19 +448,8 @@ class TransferDetailSheet extends StatelessWidget {
     required this.sourceWalletName,
     required this.destinationWalletName,
     required this.canEdit,
+    required this.strings,
   });
-
-  String _formatRupiah(int amount) {
-    return NumberFormat.currency(
-      locale: 'id_ID',
-      symbol: 'Rp ',
-      decimalDigits: 0,
-    ).format(amount);
-  }
-
-  String _formatDate(DateTime date) {
-    return DateFormat('dd MMMM yyyy', 'en_US').format(date);
-  }
 
   Widget _walletRow({
     required String label,
@@ -517,7 +496,7 @@ class TransferDetailSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
-        color: AppTheme.ink,
+        color: AppTheme.background,
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
       child: SafeArea(
@@ -537,23 +516,19 @@ class TransferDetailSheet extends StatelessWidget {
                   ),
                 ),
               ),
-
               const SizedBox(height: 22),
-
-              const Align(
+              Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'Transfer Details',
-                  style: TextStyle(
+                  strings.isId ? 'Detail Transfer' : 'Transfer Details',
+                  style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w500,
                     color: AppTheme.ink,
                   ),
                 ),
               ),
-
               const SizedBox(height: 22),
-
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
@@ -565,13 +540,16 @@ class TransferDetailSheet extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Transfer amount',
-                      style: TextStyle(fontSize: 11, color: AppTheme.muted),
+                    Text(
+                      strings.isId ? 'Nominal transfer' : 'Transfer amount',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppTheme.muted,
+                      ),
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      _formatRupiah(transfer.amount),
+                      FinanceFormatter.rupiah(transfer.amount),
                       style: const TextStyle(
                         fontSize: 26,
                         fontWeight: FontWeight.w500,
@@ -581,15 +559,12 @@ class TransferDetailSheet extends StatelessWidget {
                   ],
                 ),
               ),
-
               const SizedBox(height: 22),
-
               _walletRow(
-                label: 'From wallet',
+                label: strings.sourceWallet,
                 walletName: sourceWalletName,
                 icon: Icons.north_east_rounded,
               ),
-
               const Padding(
                 padding: EdgeInsets.only(left: 20, top: 10, bottom: 10),
                 child: Align(
@@ -601,19 +576,14 @@ class TransferDetailSheet extends StatelessWidget {
                   ),
                 ),
               ),
-
               _walletRow(
-                label: 'To wallet',
+                label: strings.destinationWallet,
                 walletName: destinationWalletName,
                 icon: Icons.south_west_rounded,
               ),
-
               const SizedBox(height: 20),
-
               const Divider(color: AppTheme.chartGrid),
-
               const SizedBox(height: 13),
-
               Row(
                 children: [
                   const Icon(
@@ -622,14 +592,17 @@ class TransferDetailSheet extends StatelessWidget {
                     color: AppTheme.muted,
                   ),
                   const SizedBox(width: 10),
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Transfer Date',
-                      style: TextStyle(fontSize: 11, color: AppTheme.muted),
+                      strings.isId ? 'Tanggal Transfer' : 'Transfer Date',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppTheme.muted,
+                      ),
                     ),
                   ),
                   Text(
-                    _formatDate(transfer.transferDate),
+                    strings.formatShortDate(transfer.transferDate),
                     style: const TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w500,
@@ -638,7 +611,6 @@ class TransferDetailSheet extends StatelessWidget {
                   ),
                 ],
               ),
-
               if (transfer.note != null &&
                   transfer.note!.trim().isNotEmpty) ...[
                 const SizedBox(height: 15),
@@ -663,26 +635,25 @@ class TransferDetailSheet extends StatelessWidget {
                   ],
                 ),
               ],
-
               if (!canEdit) ...[
                 const SizedBox(height: 14),
-                const Text(
-                  'This transfer cannot be edited because one of its wallets is archived.',
-                  style: TextStyle(fontSize: 11, color: AppTheme.muted),
+                Text(
+                  strings.isId
+                      ? 'Transfer ini tidak dapat diubah karena salah satu dompetnya diarsipkan.'
+                      : 'This transfer cannot be edited because one of its wallets is archived.',
+                  style: const TextStyle(fontSize: 11, color: AppTheme.muted),
                 ),
               ],
-
               const SizedBox(height: 24),
-
               Row(
                 children: [
                   Expanded(
                     child: OutlinedButton.icon(
-                      onPressed: () {
-                        Navigator.of(context).pop(TransferDetailAction.delete);
-                      },
+                      onPressed: () => Navigator.of(
+                        context,
+                      ).pop(TransferDetailAction.delete),
                       icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                      label: const Text('Delete'),
+                      label: Text(strings.delete),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppTheme.expense,
                         side: const BorderSide(color: AppTheme.expenseSurface),
@@ -693,20 +664,16 @@ class TransferDetailSheet extends StatelessWidget {
                       ),
                     ),
                   ),
-
                   const SizedBox(width: 12),
-
                   Expanded(
                     child: ElevatedButton.icon(
                       onPressed: canEdit
-                          ? () {
-                              Navigator.of(
-                                context,
-                              ).pop(TransferDetailAction.edit);
-                            }
+                          ? () => Navigator.of(
+                              context,
+                            ).pop(TransferDetailAction.edit)
                           : null,
                       icon: const Icon(Icons.edit_outlined, size: 18),
-                      label: const Text('Edit'),
+                      label: Text(strings.edit),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.primarySurface,
                         foregroundColor: AppTheme.primary,

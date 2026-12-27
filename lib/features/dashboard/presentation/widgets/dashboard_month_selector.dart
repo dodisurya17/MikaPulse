@@ -1,8 +1,8 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_theme.dart';
+import '../../../../core/localization/app_locale_provider.dart';
 import '../../data/dashboard_summary_provider.dart';
 
 class DashboardMonthSelector extends ConsumerWidget {
@@ -12,7 +12,7 @@ class DashboardMonthSelector extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final selectedMonth = this.selectedMonth;
+    final strings = ref.watch(appStringsProvider);
     final notifier = ref.read(dashboardSelectedMonthProvider.notifier);
 
     final now = DateTime.now();
@@ -44,9 +44,7 @@ class DashboardMonthSelector extends ConsumerWidget {
             icon: const Icon(Icons.chevron_left_rounded),
             color: AppTheme.ink,
             disabledColor: AppTheme.line,
-            tooltip: 'Previous month',
           ),
-
           Expanded(
             child: InkWell(
               onTap: openMonthPicker,
@@ -63,7 +61,7 @@ class DashboardMonthSelector extends ConsumerWidget {
                     ),
                     const SizedBox(width: 9),
                     Text(
-                      DateFormat('MMMM yyyy', 'en_US').format(selectedMonth),
+                      strings.formatMonthYear(selectedMonth),
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
@@ -81,13 +79,11 @@ class DashboardMonthSelector extends ConsumerWidget {
               ),
             ),
           ),
-
           IconButton(
             onPressed: canGoNext ? notifier.nextMonth : null,
             icon: const Icon(Icons.chevron_right_rounded),
             color: AppTheme.ink,
             disabledColor: AppTheme.line,
-            tooltip: 'Next month',
           ),
         ],
       ),

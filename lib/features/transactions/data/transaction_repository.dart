@@ -1,25 +1,31 @@
 import 'package:drift/drift.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/localization/app_locale_provider.dart';
+import '../../../core/localization/app_strings.dart';
+import '../../../core/utils/currency_formatter.dart';
 
 class TransactionRepository {
+  TransactionRepository(this._database, {this.stringsResolver});
+
   final AppDatabase _database;
+  final AppStrings Function()? stringsResolver;
 
-  TransactionRepository(this._database);
+  AppStrings get _strings =>
+      stringsResolver?.call() ?? const AppStrings(AppLanguage.en);
 
-  // Watch all transactions, newest first.
+  /// Watch all transactions, newest first with deterministic ID tiebreaker.
   Stream<List<TransactionEntry>> watchTransactions() {
     return (_database.select(_database.transactions)..orderBy([
           (t) => OrderingTerm(
             expression: t.transactionDate,
             mode: OrderingMode.desc,
           ),
+          (t) => OrderingTerm(expression: t.id, mode: OrderingMode.desc),
         ]))
         .watch();
   }
 
-  // Add transaction.
   Future<int> addTransaction({
     required String title,
     required int amount,
@@ -76,19 +82,17 @@ class TransactionRepository {
     required int amount,
     required String type,
   }) async {
+    final s = _strings;
     final isIncome = type == 'income';
-    final formattedAmount = NumberFormat.currency(
-      locale: 'id_ID',
-      symbol: 'Rp ',
-      decimalDigits: 0,
-    ).format(amount);
+    final formattedAmount = FinanceFormatter.rupiah(amount);
+    final displayTitle = s.categoryLabel(title);
 
     await _database
         .into(_database.appNotifications)
         .insert(
           AppNotificationsCompanion.insert(
-            title: isIncome ? 'Pemasukan dicatat' : 'Pengeluaran dicatat',
-            message: '$title · $formattedAmount',
+            title: isIncome ? s.notifIncomeRecorded : s.notifExpenseRecorded,
+            message: '$displayTitle · $formattedAmount',
             type: 'transaction',
           ),
         );
@@ -127,6 +131,9 @@ class TransactionRepository {
       (total, item) => total + item.amount,
     );
     final previousExpense = currentExpense - amount;
+    final s = _strings;
+    final displayCategory = s.categoryLabel(category);
+    final periodLabel = '${monthStart.month}/${monthStart.year}';
 
     for (final threshold in const [80, 100]) {
       final crossedThreshold =
@@ -151,11 +158,11 @@ class TransactionRepository {
           .insert(
             AppNotificationsCompanion.insert(
               title: threshold == 100
-                  ? 'Anggaran kategori terlampaui'
-                  : 'Anggaran kategori hampir habis',
+                  ? s.notifBudgetExceededTitle
+                  : s.notifBudgetWarningTitle,
               message: threshold == 100
-                  ? 'Pengeluaran $category sudah mencapai atau melewati anggaran periode ${monthStart.month}/${monthStart.year}.'
-                  : 'Pengeluaran $category sudah mencapai 80% dari anggaran periode ${monthStart.month}/${monthStart.year}.',
+                  ? s.notifBudgetExceededBody(displayCategory, periodLabel)
+                  : s.notifBudgetWarningBody(displayCategory, periodLabel),
               type: 'budget',
               deduplicationKey: Value(deduplicationKey),
             ),
@@ -163,7 +170,6 @@ class TransactionRepository {
     }
   }
 
-  // Update existing transaction.
   Future<int> updateTransaction({
     required int id,
     required String title,
@@ -198,14 +204,12 @@ class TransactionRepository {
     );
   }
 
-  // Delete transaction.
   Future<int> deleteTransaction(int id) {
     return (_database.delete(
       _database.transactions,
     )..where((t) => t.id.equals(id))).go();
   }
 
-  // Ensure selected wallet exists.
   Future<void> _validateWallet(int walletId) async {
     final wallet = await (_database.select(
       _database.wallets,
@@ -216,7 +220,6 @@ class TransactionRepository {
     }
   }
 
-  // Validate transaction data.
   void _validateTransaction({
     required String title,
     required int amount,
@@ -242,11 +245,9 @@ class TransactionRepository {
 
   String? _normalizeNote(String? note) {
     final normalized = note?.trim();
-
     if (normalized == null || normalized.isEmpty) {
       return null;
     }
-
     return normalized;
   }
 }

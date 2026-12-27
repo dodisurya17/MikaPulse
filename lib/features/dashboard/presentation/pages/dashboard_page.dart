@@ -1,11 +1,12 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_theme.dart';
+import '../../../../core/localization/app_locale_provider.dart';
+import '../../../../core/localization/app_strings.dart';
+import '../../../../core/utils/currency_formatter.dart';
 import '../../../profile/data/profile_media_provider.dart';
 import '../../data/dashboard_summary_provider.dart';
-import '../../../mika_corner/presentation/widgets/mika_corner_card.dart';
 import '../widgets/dashboard_budget_section.dart';
 import '../widgets/dashboard_category_summary.dart';
 import '../widgets/dashboard_header.dart';
@@ -15,26 +16,19 @@ import '../widgets/dashboard_section_widgets.dart';
 import '../widgets/dashboard_spending_overview.dart';
 import '../widgets/total_balance_card.dart';
 
-/// Composes dashboard sections; individual cards own their local UI state.
+/// Composes dashboard sections; individual cards isolate their own state and
+/// provider watches to minimize widget rebuilds.
 class DashboardPage extends ConsumerWidget {
   const DashboardPage({super.key, this.onSeeAll, this.onOpenNotifications});
 
   final VoidCallback? onSeeAll;
   final VoidCallback? onOpenNotifications;
 
-  static final NumberFormat _rupiahFormatter = NumberFormat.currency(
-    locale: 'id_ID',
-    symbol: 'Rp ',
-    decimalDigits: 0,
-  );
-
-  String _formatRupiah(int amount) => _rupiahFormatter.format(amount);
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final summaryAsync = ref.watch(dashboardSummaryProvider);
     final selectedMonth = ref.watch(dashboardSelectedMonthProvider);
-    final profileMedia = ref.watch(profileMediaProvider);
+    final strings = ref.watch(appStringsProvider);
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
@@ -50,34 +44,18 @@ class DashboardPage extends ConsumerWidget {
                 const SizedBox(height: 20),
                 DashboardMonthSelector(selectedMonth: selectedMonth),
                 const SizedBox(height: 20),
-                TotalBalanceCard(
-                  totalBalance: summary.totalBalance,
-                  backgroundImagePath: profileMedia.balanceBackgroundPath,
-                  contentAlignment: profileMedia.balanceAlignment,
-                ),
+                _DashboardBalanceSection(totalBalance: summary.totalBalance),
                 const SizedBox(height: 20),
-                _buildFinancialSummary(summary),
-                const SizedBox(height: 22),
-                const MikaCornerCard(),
-                const SizedBox(height: 28),
-                DashboardSpendingOverview(
-                  summary: summary,
-                  formatRupiah: _formatRupiah,
-                ),
-                const SizedBox(height: 28),
-                DashboardCategorySummary(
-                  summary: summary,
-                  formatRupiah: _formatRupiah,
-                ),
-                const SizedBox(height: 28),
-                DashboardBudgetSection(
-                  selectedMonth: selectedMonth,
-                  formatRupiah: _formatRupiah,
-                ),
-                const SizedBox(height: 28),
+                _buildFinancialSummary(summary, strings),
+                const SizedBox(height: 26),
+                DashboardSpendingOverview(summary: summary),
+                const SizedBox(height: 26),
+                DashboardCategorySummary(summary: summary),
+                const SizedBox(height: 26),
+                DashboardBudgetSection(selectedMonth: selectedMonth),
+                const SizedBox(height: 26),
                 DashboardRecentTransactions(
                   summary: summary,
-                  formatRupiah: _formatRupiah,
                   onSeeAll: onSeeAll,
                 ),
               ],
@@ -87,10 +65,10 @@ class DashboardPage extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stackTrace) {
           debugPrint('Dashboard error: $error');
-          return const Center(
+          return Center(
             child: Text(
-              'Unable to load financial data.',
-              style: TextStyle(color: AppTheme.muted),
+              strings.unableToLoadFinancialData,
+              style: const TextStyle(color: AppTheme.muted),
             ),
           );
         },
@@ -98,13 +76,13 @@ class DashboardPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildFinancialSummary(DashboardSummary summary) {
+  Widget _buildFinancialSummary(DashboardSummary summary, AppStrings strings) {
     return Row(
       children: [
         Expanded(
           child: DashboardSummaryCard(
-            title: 'Income',
-            amount: _formatRupiah(summary.totalIncome),
+            title: strings.income,
+            amount: FinanceFormatter.rupiah(summary.totalIncome),
             icon: Icons.arrow_downward_rounded,
             color: AppTheme.income,
             background: AppTheme.incomeSurface,
@@ -115,8 +93,8 @@ class DashboardPage extends ConsumerWidget {
         const SizedBox(width: 12),
         Expanded(
           child: DashboardSummaryCard(
-            title: 'Expenses',
-            amount: _formatRupiah(summary.totalExpense),
+            title: strings.expenses,
+            amount: FinanceFormatter.rupiah(summary.totalExpense),
             icon: Icons.arrow_upward_rounded,
             color: AppTheme.expense,
             background: AppTheme.expenseSurface,
@@ -125,6 +103,30 @@ class DashboardPage extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Isolates profile media updates so changing the avatar or balance card
+/// background only rebuilds TotalBalanceCard, never the whole dashboard.
+class _DashboardBalanceSection extends ConsumerWidget {
+  const _DashboardBalanceSection({required this.totalBalance});
+
+  final int totalBalance;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final backgroundPath = ref.watch(
+      profileMediaProvider.select((media) => media.balanceBackgroundPath),
+    );
+    final alignment = ref.watch(
+      profileMediaProvider.select((media) => media.balanceAlignment),
+    );
+
+    return TotalBalanceCard(
+      totalBalance: totalBalance,
+      backgroundImagePath: backgroundPath,
+      contentAlignment: alignment,
     );
   }
 }

@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
 
 @DataClassName('AppNotificationEntry')
+@TableIndex(name: 'idx_notifications_created', columns: {#createdAt})
+@TableIndex(name: 'idx_notifications_dedup', columns: {#deduplicationKey})
 class AppNotifications extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get title => text().withLength(min: 1, max: 120)();

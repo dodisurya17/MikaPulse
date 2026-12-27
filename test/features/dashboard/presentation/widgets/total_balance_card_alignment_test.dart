@@ -1,9 +1,18 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:myfinance/features/dashboard/presentation/widgets/total_balance_card.dart';
-import 'package:myfinance/features/profile/data/profile_media_provider.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+
+import 'package:finance_pulse/features/dashboard/presentation/widgets/total_balance_card.dart';
+import 'package:finance_pulse/features/profile/data/profile_media_provider.dart';
 
 void main() {
+  setUp(() {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+  });
+
   final cases =
       <
         ({
@@ -34,14 +43,16 @@ void main() {
       'Total Balance ${testCase.alignment.name} alignment uses the full card width',
       (tester) async {
         await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: Center(
-                child: SizedBox(
-                  width: 360,
-                  child: TotalBalanceCard(
-                    totalBalance: 2709272,
-                    contentAlignment: testCase.alignment,
+          ProviderScope(
+            child: MaterialApp(
+              home: Scaffold(
+                body: Center(
+                  child: SizedBox(
+                    width: 360,
+                    child: TotalBalanceCard(
+                      totalBalance: 2709272,
+                      contentAlignment: testCase.alignment,
+                    ),
                   ),
                 ),
               ),
@@ -54,8 +65,6 @@ void main() {
           find.byKey(const ValueKey('total-balance-full-card-content-region')),
         );
 
-        // The content region spans the full inner card, not a right-side
-        // sub-panel. The 18 px inset is the card's intentional content padding.
         expect(contentRect.left, closeTo(cardRect.left + 18, 0.1));
         expect(contentRect.right, closeTo(cardRect.right - 18, 0.1));
         expect(contentRect.width, closeTo(cardRect.width - 36, 0.1));

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Shared visual language for Mika Pulse.
+/// Shared visual language for Finance Pulse.
 ///
 /// Direction: pastel, tactile, and quietly expressive.
 /// PULSE blue remains the brand accent; category colours use a soft pastel

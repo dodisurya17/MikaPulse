@@ -1,23 +1,22 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_theme.dart';
+import '../../../../core/localization/app_locale_provider.dart';
+import '../../../../core/utils/currency_formatter.dart';
 import '../../data/dashboard_summary_provider.dart';
 import 'dashboard_category_style.dart';
 
-class DashboardCategorySummary extends StatelessWidget {
-  const DashboardCategorySummary({
-    super.key,
-    required this.summary,
-    required this.formatRupiah,
-  });
+class DashboardCategorySummary extends ConsumerWidget {
+  const DashboardCategorySummary({super.key, required this.summary});
 
   final DashboardSummary summary;
-  final String Function(int) formatRupiah;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(appStringsProvider);
     final categories = summary.categorySpending;
-    final visibleCategories = categories.take(5).toList();
+    final visibleCategories = categories.take(5).toList(growable: false);
 
     return Container(
       width: double.infinity,
@@ -26,35 +25,35 @@ class DashboardCategorySummary extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Expense by Category',
-            style: TextStyle(
+          Text(
+            strings.expenseByCategory,
+            style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w500,
               color: AppTheme.ink,
             ),
           ),
           const SizedBox(height: 5),
-          const Text(
-            'Where your money went in the selected period.',
-            style: TextStyle(fontSize: 12, color: AppTheme.muted),
+          Text(
+            strings.expenseByCategorySubtitle,
+            style: const TextStyle(fontSize: 12, color: AppTheme.muted),
           ),
           const SizedBox(height: 18),
           if (categories.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 18),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 18),
               child: Center(
                 child: Column(
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.pie_chart_outline_rounded,
                       size: 30,
                       color: AppTheme.chartMid,
                     ),
-                    SizedBox(height: 8),
+                    const SizedBox(height: 8),
                     Text(
-                      'No expenses in this period.',
-                      style: TextStyle(
+                      strings.noExpensesInPeriod,
+                      style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
                         color: AppTheme.ink,
@@ -96,7 +95,7 @@ class DashboardCategorySummary extends StatelessWidget {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            item.category,
+                            strings.categoryLabel(item.category),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -108,7 +107,7 @@ class DashboardCategorySummary extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          formatRupiah(item.amount),
+                          FinanceFormatter.rupiah(item.amount),
                           style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w500,
@@ -156,7 +155,10 @@ class DashboardCategorySummary extends StatelessWidget {
               Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'Showing top ${visibleCategories.length} of ${categories.length} categories',
+                  strings.showingTopCategories(
+                    visibleCategories.length,
+                    categories.length,
+                  ),
                   style: const TextStyle(fontSize: 10, color: AppTheme.muted),
                 ),
               ),

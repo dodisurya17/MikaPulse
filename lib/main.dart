@@ -1,31 +1,36 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 import 'app/app.dart';
-import 'core/notifications/mika_reminder_notification_service.dart';
-import 'features/backup/application/pulse_backup_scheduler.dart';
+import 'core/notifications/finance_reminder_notification_service.dart';
+import 'features/backup/application/local_backup_scheduler.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Restore background backup scheduling without blocking app startup on a
-  // non-critical failure. No local AI runtime/model is initialized anymore.
+  // Initialize EN and ID date formatting data up front so switching languages
+  // at runtime is instantaneous without locale lookup errors.
+  await Future.wait([
+    initializeDateFormatting('en_US'),
+    initializeDateFormatting('id_ID'),
+  ]);
+
+  // Restore local daily backup scheduling without blocking startup on failure.
   try {
-    await PulseBackupScheduler.instance.initialize();
-    await PulseBackupScheduler.instance.syncScheduleFromSavedSettings();
+    await LocalBackupScheduler.instance.initialize();
+    await LocalBackupScheduler.instance.syncScheduleFromSavedSettings();
   } catch (error, stackTrace) {
-    debugPrint('PULSE backup scheduler initialization failed: $error');
+    debugPrint('Finance Pulse backup scheduler initialization failed: $error');
     debugPrintStack(stackTrace: stackTrace);
   }
 
-  // Finance reminders and Mika's Corner notifications share one plugin
-  // instance, but keep independent channels, preferences, and notification IDs.
   try {
-    await MikaReminderNotificationService.instance.initialize(
+    await FinanceReminderNotificationService.instance.initialize(
       scheduleNotifications: false,
     );
   } catch (error, stackTrace) {
-    debugPrint('Mika notification initialization failed: $error');
+    debugPrint('Finance Pulse notification initialization failed: $error');
     debugPrintStack(stackTrace: stackTrace);
   }
 

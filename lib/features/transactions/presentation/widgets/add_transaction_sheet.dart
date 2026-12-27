@@ -1,14 +1,16 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_theme.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/localization/app_locale_provider.dart';
+import '../../../../core/localization/app_strings.dart';
 import '../../../../shared/widgets/pulse_toast.dart';
-import '../../data/transaction_provider.dart';
 import '../../../wallets/data/wallet_provider.dart';
+import '../../data/transaction_provider.dart';
 import '../../domain/utils/transaction_timestamp.dart';
 
 class AddTransactionSheet extends ConsumerStatefulWidget {
@@ -62,7 +64,6 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
     _noteFocusNode.addListener(_scheduleFocusedFieldIntoView);
 
     final transaction = widget.transaction;
-
     if (transaction != null) {
       _type = transaction.type == 'income' ? 'Income' : 'Expense';
       _category = transaction.category;
@@ -82,12 +83,9 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
       _focusScrollDebounce?.cancel();
       return;
     }
-
     _scheduleFocusedFieldIntoView();
   }
 
-  /// Waits for the keyboard inset animation to settle, then keeps the active
-  /// input visible above the keyboard.
   void _scheduleFocusedFieldIntoView() {
     if (!_amountFocusNode.hasFocus && !_noteFocusNode.hasFocus) return;
 
@@ -95,8 +93,6 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
     _focusScrollDebounce = Timer(const Duration(milliseconds: 280), () {
       if (!mounted || !_scrollController.hasClients) return;
 
-      // Keep the field being edited visible. Do not scroll to the Save button
-      // here: doing so can push the Note field behind the keyboard.
       final BuildContext? targetContext = _noteFocusNode.hasFocus
           ? _noteFieldKey.currentContext
           : _amountFieldKey.currentContext;
@@ -152,7 +148,6 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
 
   List<WalletEntry> _availableWallets(List<WalletEntry> wallets) {
     final previousWalletId = widget.transaction?.walletId;
-
     return wallets.where((wallet) {
       return !wallet.isArchived || wallet.id == previousWalletId;
     }).toList();
@@ -160,7 +155,6 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
 
   int? _resolveWalletId(List<WalletEntry> wallets) {
     final available = _availableWallets(wallets);
-
     final selectedId = _walletId ?? widget.transaction?.walletId;
 
     if (selectedId != null &&
@@ -173,15 +167,14 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
         return wallet.id;
       }
     }
-
     return null;
   }
 
   Future<void> _saveTransaction() async {
     if (!_formKey.currentState!.validate()) return;
 
+    final strings = ref.read(appStringsProvider);
     final amount = int.tryParse(_amountController.text.trim());
-
     if (amount == null || amount <= 0) return;
 
     final wallets = ref
@@ -195,27 +188,25 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
     if (wallets == null) {
       PulseToast.show(
         context,
-        'Unable to load wallets. Please try again.',
+        strings.unableToLoadWallets,
         isError: true,
-        title: 'Wallets unavailable',
+        title: strings.transactionSaveFailedTitle,
       );
       return;
     }
 
     final selectedWalletId = _resolveWalletId(wallets);
-
     if (selectedWalletId == null) {
       PulseToast.show(
         context,
-        'Please create an active wallet first.',
+        strings.walletRequiredError,
         isError: true,
-        title: 'No active wallet',
+        title: strings.transactionSaveFailedTitle,
       );
       return;
     }
 
     final note = _noteController.text.trim();
-
     final transactionDate = widget.transaction == null || _dateWasChanged
         ? combineSelectedDateWithCurrentTime(_date, currentTime: DateTime.now())
         : _date;
@@ -249,20 +240,16 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
       }
 
       if (!mounted) return;
-
       Navigator.pop(context, true);
     } catch (error) {
       debugPrint('Transaction save error: $error');
 
       if (!mounted) return;
-
       PulseToast.show(
         context,
-        widget.transaction == null
-            ? 'Failed to save transaction.'
-            : 'Failed to update transaction.',
+        error.toString().replaceFirst('Exception: ', ''),
         isError: true,
-        title: 'Transaction failed',
+        title: strings.transactionSaveFailedTitle,
       );
     } finally {
       if (mounted && _isSaving) {
@@ -273,6 +260,7 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
 
   @override
   Widget build(BuildContext context) {
+    final strings = ref.watch(appStringsProvider);
     final isExpense = _type == 'Expense';
     final isEditing = widget.transaction != null;
     final walletsAsync = ref.watch(walletsProvider);
@@ -292,7 +280,6 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // DRAG HANDLE
                 Center(
                   child: Container(
                     width: 42,
@@ -303,33 +290,27 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
                     ),
                   ),
                 ),
-
                 const SizedBox(height: 24),
-
-                // TITLE
                 Text(
-                  isEditing ? 'Edit Transaction' : 'New Transaction',
+                  isEditing ? strings.editTransaction : strings.addTransaction,
                   style: const TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w500,
                     color: AppTheme.ink,
                   ),
                 ),
-
                 const SizedBox(height: 20),
-
-                // TRANSACTION TYPE
                 SegmentedButton<String>(
-                  segments: const [
+                  segments: [
                     ButtonSegment(
                       value: 'Expense',
-                      label: Text('Expense'),
-                      icon: Icon(Icons.arrow_upward_rounded),
+                      label: Text(strings.expense),
+                      icon: const Icon(Icons.arrow_upward_rounded),
                     ),
                     ButtonSegment(
                       value: 'Income',
-                      label: Text('Income'),
-                      icon: Icon(Icons.arrow_downward_rounded),
+                      label: Text(strings.income),
+                      icon: const Icon(Icons.arrow_downward_rounded),
                     ),
                   ],
                   selected: {_type},
@@ -350,17 +331,15 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
                         : AppTheme.income,
                   ),
                 ),
-
                 const SizedBox(height: 24),
-
-                // AMOUNT
-                const Text(
-                  'Amount',
-                  style: TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
+                Text(
+                  strings.amountLabel,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontSize: 13,
+                  ),
                 ),
-
                 const SizedBox(height: 9),
-
                 TextFormField(
                   key: _amountFieldKey,
                   controller: _amountController,
@@ -392,37 +371,31 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
                   ),
                   validator: (value) {
                     final amount = int.tryParse(value?.trim() ?? '');
-
                     if (amount == null || amount <= 0) {
-                      return 'Enter a valid amount';
+                      return strings.amountRequiredError;
                     }
-
                     return null;
                   },
                 ),
-
                 const SizedBox(height: 20),
-
-                // WALLET
-                const Text(
-                  'Wallet',
-                  style: TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
+                Text(
+                  strings.wallet,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontSize: 13,
+                  ),
                 ),
-
                 const SizedBox(height: 9),
-
-                _buildWalletSelector(walletsAsync),
-
+                _buildWalletSelector(walletsAsync, strings),
                 const SizedBox(height: 20),
-
-                // CATEGORY
-                const Text(
-                  'Category',
-                  style: TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
+                Text(
+                  strings.category,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontSize: 13,
+                  ),
                 ),
-
                 const SizedBox(height: 9),
-
                 DropdownButtonFormField<String>(
                   initialValue: _categories.contains(_category)
                       ? _category
@@ -440,7 +413,7 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
                   items: _categories.map((category) {
                     return DropdownMenuItem(
                       value: category,
-                      child: Text(category),
+                      child: Text(strings.categoryLabel(category)),
                     );
                   }).toList(),
                   onChanged: (value) {
@@ -449,17 +422,15 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
                     }
                   },
                 ),
-
                 const SizedBox(height: 20),
-
-                // DATE
-                const Text(
-                  'Date',
-                  style: TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
+                Text(
+                  strings.date,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontSize: 13,
+                  ),
                 ),
-
                 const SizedBox(height: 9),
-
                 InkWell(
                   onTap: _selectDate,
                   borderRadius: BorderRadius.circular(AppTheme.radiusControl),
@@ -492,17 +463,15 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
                     ),
                   ),
                 ),
-
                 const SizedBox(height: 20),
-
-                // NOTE
-                const Text(
-                  'Note (Optional)',
-                  style: TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
+                Text(
+                  strings.noteOptionalLabel,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontSize: 13,
+                  ),
                 ),
-
                 const SizedBox(height: 9),
-
                 TextFormField(
                   key: _noteFieldKey,
                   controller: _noteController,
@@ -511,7 +480,7 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
                   onFieldSubmitted: (_) => _noteFocusNode.unfocus(),
                   maxLength: 80,
                   decoration: InputDecoration(
-                    hintText: 'What was this transaction for?',
+                    hintText: strings.noteHint,
                     filled: true,
                     fillColor: AppTheme.surfaceInset,
                     counterText: '',
@@ -523,10 +492,7 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
                     ),
                   ),
                 ),
-
                 const SizedBox(height: 24),
-
-                // SAVE BUTTON
                 SizedBox(
                   width: double.infinity,
                   height: 54,
@@ -555,7 +521,9 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
                             ),
                           )
                         : Text(
-                            isEditing ? 'Save Changes' : 'Save Transaction',
+                            isEditing
+                                ? strings.updateTransaction
+                                : strings.saveTransaction,
                             style: const TextStyle(
                               fontWeight: FontWeight.w500,
                               fontSize: 15,
@@ -571,7 +539,10 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
     );
   }
 
-  Widget _buildWalletSelector(AsyncValue<List<WalletEntry>> walletsAsync) {
+  Widget _buildWalletSelector(
+    AsyncValue<List<WalletEntry>> walletsAsync,
+    AppStrings strings,
+  ) {
     return walletsAsync.when(
       loading: () {
         return Container(
@@ -589,9 +560,9 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
         return Container(
           padding: const EdgeInsets.all(14),
           decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusControl),
-          child: const Text(
-            'Unable to load wallets.',
-            style: TextStyle(fontSize: 12, color: AppTheme.expense),
+          child: Text(
+            strings.unableToLoadWallets,
+            style: const TextStyle(fontSize: 12, color: AppTheme.expense),
           ),
         );
       },
@@ -605,9 +576,9 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
             decoration: AppTheme.raisedDecoration(
               radius: AppTheme.radiusControl,
             ),
-            child: const Text(
-              'No active wallets available. Please create a wallet first.',
-              style: TextStyle(fontSize: 12, color: AppTheme.expense),
+            child: Text(
+              strings.walletRequiredError,
+              style: const TextStyle(fontSize: 12, color: AppTheme.expense),
             ),
           );
         }
@@ -629,10 +600,13 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
             ),
           ),
           items: availableWallets.map((wallet) {
+            final archivedSuffix = wallet.isArchived
+                ? (strings.isId ? ' (Arsip)' : ' (Archived)')
+                : '';
             return DropdownMenuItem<int>(
               value: wallet.id,
               child: Text(
-                '${wallet.name}${wallet.isArchived ? ' (Archived)' : ''}',
+                '${wallet.name}$archivedSuffix',
                 overflow: TextOverflow.ellipsis,
               ),
             );
@@ -645,10 +619,7 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
                   }
                 },
           validator: (value) {
-            if (value == null) {
-              return 'Please select a wallet.';
-            }
-
+            if (value == null) return strings.walletRequiredError;
             return null;
           },
         );
@@ -657,7 +628,6 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
   }
 }
 
-/// Keeps keyboard inset changes local to the scroll view.
 class _TransactionKeyboardInsetScrollView extends StatelessWidget {
   const _TransactionKeyboardInsetScrollView({
     required this.controller,
@@ -675,8 +645,6 @@ class _TransactionKeyboardInsetScrollView extends StatelessWidget {
 
     return SingleChildScrollView(
       controller: controller,
-      // Allow dragging the form while the keyboard stays open. Users need
-      // to reach Note and Save without the drag itself dismissing the IME.
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
       padding: padding.copyWith(bottom: padding.bottom + bottomInset),
       child: child,

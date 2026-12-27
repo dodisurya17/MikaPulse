@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.myfinance"
+    namespace = "com.dodisurya.financepulse"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -18,19 +18,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.myfinance"
-
-        // LiteRT-LM requires Android API 30 or newer.
-        minSdk = 30
-
+        applicationId = "com.dodisurya.financepulse"
+        minSdk = 24
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-
-        // LiteRT-LM Android native library.
-        ndk {
-            abiFilters += listOf("arm64-v8a")
-        }
 
         // Required by flutter_local_notifications Android setup.
         multiDexEnabled = true
