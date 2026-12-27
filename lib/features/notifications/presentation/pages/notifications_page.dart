@@ -15,16 +15,16 @@ class NotificationsPage extends ConsumerWidget {
     final repository = ref.read(notificationRepositoryProvider);
 
     return Scaffold(
-      backgroundColor: AppTheme.background,
+      backgroundColor: context.pulseTheme.background,
       appBar: AppBar(
-        backgroundColor: AppTheme.background,
+        backgroundColor: context.pulseTheme.background,
         surfaceTintColor: Colors.transparent,
         title: Text(
           strings.notificationsTitle,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w600,
-            color: AppTheme.ink,
+            color: context.pulseTheme.ink,
           ),
         ),
         actions: [
@@ -58,10 +58,12 @@ class NotificationsPage extends ConsumerWidget {
             separatorBuilder: (_, _) => const SizedBox(height: 10),
             itemBuilder: (context, index) {
               final item = items[index];
-              final color = _notificationColor(item.type);
+              final color = _notificationColor(context, item.type);
 
               return Material(
-                color: item.isRead ? AppTheme.surface : AppTheme.primarySurface,
+                color: item.isRead
+                    ? context.pulseTheme.surface
+                    : context.pulseTheme.primarySurface,
                 borderRadius: BorderRadius.circular(AppTheme.radiusCard),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(AppTheme.radiusCard),
@@ -95,10 +97,10 @@ class NotificationsPage extends ConsumerWidget {
                                   Expanded(
                                     child: Text(
                                       item.title,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 13,
                                         fontWeight: FontWeight.w500,
-                                        color: AppTheme.ink,
+                                        color: context.pulseTheme.ink,
                                       ),
                                     ),
                                   ),
@@ -106,8 +108,8 @@ class NotificationsPage extends ConsumerWidget {
                                     Container(
                                       width: 7,
                                       height: 7,
-                                      decoration: const BoxDecoration(
-                                        color: AppTheme.primary,
+                                      decoration: BoxDecoration(
+                                        color: context.pulseTheme.primaryText,
                                         shape: BoxShape.circle,
                                       ),
                                     ),
@@ -116,18 +118,18 @@ class NotificationsPage extends ConsumerWidget {
                               const SizedBox(height: 5),
                               Text(
                                 item.message,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
                                   height: 1.4,
-                                  color: AppTheme.muted,
+                                  color: context.pulseTheme.muted,
                                 ),
                               ),
                               const SizedBox(height: 8),
                               Text(
                                 strings.formatDateTime(item.createdAt),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11,
-                                  color: AppTheme.muted,
+                                  color: context.pulseTheme.muted,
                                 ),
                               ),
                             ],
@@ -139,10 +141,10 @@ class NotificationsPage extends ConsumerWidget {
                           visualDensity: VisualDensity.compact,
                           onPressed: () =>
                               repository.deleteNotification(item.id),
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.close_rounded,
                             size: 17,
-                            color: AppTheme.muted,
+                            color: context.pulseTheme.muted,
                           ),
                         ),
                       ],
@@ -168,14 +170,15 @@ class NotificationsPage extends ConsumerWidget {
     }
   }
 
-  static Color _notificationColor(String type) {
+  static Color _notificationColor(BuildContext context, String type) {
+    final tokens = context.pulseTheme;
     switch (type) {
       case 'budget':
-        return AppTheme.primary;
+        return tokens.primaryText;
       case 'system':
-        return AppTheme.muted;
+        return tokens.muted;
       default:
-        return AppTheme.primary;
+        return tokens.primaryText;
     }
   }
 }
@@ -198,29 +201,29 @@ class _EmptyNotifications extends StatelessWidget {
               width: 68,
               height: 68,
               decoration: BoxDecoration(
-                color: AppTheme.primarySurface,
+                color: context.pulseTheme.primarySurface,
                 borderRadius: BorderRadius.circular(AppTheme.radiusCard),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.notifications_none_rounded,
-                color: AppTheme.primary,
+                color: context.pulseTheme.primaryText,
                 size: 32,
               ),
             ),
             const SizedBox(height: 16),
             Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
-                color: AppTheme.ink,
+                color: context.pulseTheme.ink,
               ),
             ),
             const SizedBox(height: 6),
             Text(
               subtitle,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12, color: AppTheme.muted),
+              style: TextStyle(fontSize: 12, color: context.pulseTheme.muted),
             ),
           ],
         ),

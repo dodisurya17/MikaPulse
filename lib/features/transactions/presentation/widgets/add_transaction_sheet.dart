@@ -266,8 +266,8 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
     final walletsAsync = ref.watch(walletsProvider);
 
     return Container(
-      decoration: const BoxDecoration(
-        color: AppTheme.background,
+      decoration: BoxDecoration(
+        color: context.pulseTheme.background,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: SafeArea(
@@ -285,7 +285,7 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
                     width: 42,
                     height: 5,
                     decoration: BoxDecoration(
-                      color: AppTheme.line,
+                      color: context.pulseTheme.line,
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
@@ -293,10 +293,10 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
                 const SizedBox(height: 24),
                 Text(
                   isEditing ? strings.editTransaction : strings.addTransaction,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w500,
-                    color: AppTheme.ink,
+                    color: context.pulseTheme.ink,
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -324,11 +324,11 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
                   },
                   style: SegmentedButton.styleFrom(
                     selectedBackgroundColor: isExpense
-                        ? AppTheme.expenseSurface
-                        : AppTheme.incomeSurface,
+                        ? context.pulseTheme.expenseSurface
+                        : context.pulseTheme.incomeSurface,
                     selectedForegroundColor: isExpense
-                        ? AppTheme.expense
-                        : AppTheme.income,
+                        ? context.pulseTheme.expense
+                        : context.pulseTheme.income,
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -354,14 +354,14 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
                   ),
                   decoration: InputDecoration(
                     prefixText: 'Rp ',
-                    prefixStyle: const TextStyle(
+                    prefixStyle: TextStyle(
                       fontSize: 23,
                       fontWeight: FontWeight.w500,
-                      color: AppTheme.ink,
+                      color: context.pulseTheme.ink,
                     ),
                     hintText: '0',
                     filled: true,
-                    fillColor: AppTheme.surfaceInset,
+                    fillColor: context.pulseTheme.surfaceInset,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(
                         AppTheme.radiusControl,
@@ -402,7 +402,7 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
                       : 'Other',
                   decoration: InputDecoration(
                     filled: true,
-                    fillColor: AppTheme.surfaceInset,
+                    fillColor: context.pulseTheme.surfaceInset,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(
                         AppTheme.radiusControl,
@@ -437,14 +437,14 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
                   child: Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
-                    decoration: AppTheme.raisedDecoration(
+                    decoration: context.pulseTheme.raisedDecoration(
                       radius: AppTheme.radiusControl,
                     ),
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.calendar_today_rounded,
-                          color: AppTheme.muted,
+                          color: context.pulseTheme.muted,
                           size: 19,
                         ),
                         const SizedBox(width: 12),
@@ -455,9 +455,9 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
                           style: const TextStyle(fontWeight: FontWeight.w500),
                         ),
                         const Spacer(),
-                        const Icon(
+                        Icon(
                           Icons.keyboard_arrow_down_rounded,
-                          color: AppTheme.muted,
+                          color: context.pulseTheme.muted,
                         ),
                       ],
                     ),
@@ -482,7 +482,7 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
                   decoration: InputDecoration(
                     hintText: strings.noteHint,
                     filled: true,
-                    fillColor: AppTheme.surfaceInset,
+                    fillColor: context.pulseTheme.surfaceInset,
                     counterText: '',
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(
@@ -499,12 +499,14 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
                   child: ElevatedButton(
                     onPressed: _isSaving ? null : _saveTransaction,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.primarySurface,
-                      foregroundColor: AppTheme.primary,
-                      disabledBackgroundColor: AppTheme.surfaceInset,
-                      disabledForegroundColor: AppTheme.muted,
+                      backgroundColor: context.pulseTheme.primarySurface,
+                      foregroundColor: context.pulseTheme.primaryText,
+                      disabledBackgroundColor: context.pulseTheme.surfaceInset,
+                      disabledForegroundColor: context.pulseTheme.muted,
                       elevation: 2,
-                      shadowColor: AppTheme.shadowDark.withValues(alpha: 0.42),
+                      shadowColor: context.pulseTheme.shadowDark.withValues(
+                        alpha: 0.42,
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(
                           AppTheme.radiusControl,
@@ -512,12 +514,12 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
                       ),
                     ),
                     child: _isSaving
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 22,
                             height: 22,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: AppTheme.primary,
+                              color: context.pulseTheme.primaryText,
                             ),
                           )
                         : Text(
@@ -548,7 +550,9 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
         return Container(
           height: 55,
           alignment: Alignment.center,
-          decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusControl),
+          decoration: context.pulseTheme.raisedDecoration(
+            radius: AppTheme.radiusControl,
+          ),
           child: const SizedBox(
             width: 20,
             height: 20,
@@ -559,10 +563,12 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
       error: (error, stackTrace) {
         return Container(
           padding: const EdgeInsets.all(14),
-          decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusControl),
+          decoration: context.pulseTheme.raisedDecoration(
+            radius: AppTheme.radiusControl,
+          ),
           child: Text(
             strings.unableToLoadWallets,
-            style: const TextStyle(fontSize: 12, color: AppTheme.expense),
+            style: TextStyle(fontSize: 12, color: context.pulseTheme.expense),
           ),
         );
       },
@@ -573,12 +579,12 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
         if (availableWallets.isEmpty) {
           return Container(
             padding: const EdgeInsets.all(14),
-            decoration: AppTheme.raisedDecoration(
+            decoration: context.pulseTheme.raisedDecoration(
               radius: AppTheme.radiusControl,
             ),
             child: Text(
               strings.walletRequiredError,
-              style: const TextStyle(fontSize: 12, color: AppTheme.expense),
+              style: TextStyle(fontSize: 12, color: context.pulseTheme.expense),
             ),
           );
         }
@@ -588,10 +594,10 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
           isExpanded: true,
           decoration: InputDecoration(
             filled: true,
-            fillColor: AppTheme.surfaceInset,
-            prefixIcon: const Icon(
+            fillColor: context.pulseTheme.surfaceInset,
+            prefixIcon: Icon(
               Icons.account_balance_wallet_outlined,
-              color: AppTheme.muted,
+              color: context.pulseTheme.muted,
               size: 20,
             ),
             border: OutlineInputBorder(

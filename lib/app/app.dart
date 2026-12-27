@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/localization/app_locale_provider.dart';
 import 'router/app_router.dart';
-import 'theme/app_theme.dart';
+import 'theme/pulse_theme_provider.dart';
 
 class PulseApp extends ConsumerWidget {
   const PulseApp({super.key});
@@ -13,6 +13,7 @@ class PulseApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final language = ref.watch(appLanguageProvider);
+    final theme = ref.watch(pulseThemeDataProvider);
 
     return MaterialApp.router(
       locale: language.locale,
@@ -20,7 +21,7 @@ class PulseApp extends ConsumerWidget {
       supportedLocales: const [Locale('en', 'US'), Locale('id', 'ID')],
       title: 'Finance Pulse',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
+      theme: theme,
       builder: (context, child) => MaterialUiCompatibilityBridge(child: child!),
       routerConfig: AppRouter.router,
     );

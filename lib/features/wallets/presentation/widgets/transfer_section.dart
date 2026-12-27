@@ -106,7 +106,9 @@ class TransferSection extends ConsumerWidget {
             ),
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              style: TextButton.styleFrom(foregroundColor: AppTheme.expense),
+              style: TextButton.styleFrom(
+                foregroundColor: context.pulseTheme.expense,
+              ),
               child: Text(strings.delete),
             ),
           ],
@@ -152,7 +154,9 @@ class TransferSection extends ConsumerWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(17),
-      decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusPanel),
+      decoration: context.pulseTheme.raisedDecoration(
+        radius: AppTheme.radiusPanel,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -164,10 +168,10 @@ class TransferSection extends ConsumerWidget {
                   children: [
                     Text(
                       strings.transfers,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w500,
-                        color: AppTheme.ink,
+                        color: context.pulseTheme.ink,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -175,9 +179,9 @@ class TransferSection extends ConsumerWidget {
                       strings.isId
                           ? 'Pindahkan saldo antar dompet Anda.'
                           : 'Move money between your wallets.',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
-                        color: AppTheme.muted,
+                        color: context.pulseTheme.muted,
                       ),
                     ),
                   ],
@@ -190,10 +194,10 @@ class TransferSection extends ConsumerWidget {
                 icon: const Icon(Icons.swap_horiz_rounded, size: 18),
                 label: Text(strings.isId ? 'Transfer' : 'Transfer'),
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppTheme.primarySurface,
-                  foregroundColor: AppTheme.primary,
-                  disabledBackgroundColor: AppTheme.line,
-                  disabledForegroundColor: AppTheme.muted,
+                  backgroundColor: context.pulseTheme.primarySurface,
+                  foregroundColor: context.pulseTheme.primaryText,
+                  disabledBackgroundColor: context.pulseTheme.line,
+                  disabledForegroundColor: context.pulseTheme.muted,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 13,
                     vertical: 11,
@@ -215,28 +219,31 @@ class TransferSection extends ConsumerWidget {
               strings.isId
                   ? 'Tambahkan minimal dua dompet aktif untuk melakukan transfer.'
                   : 'Add at least two active wallets to use transfers.',
-              style: const TextStyle(fontSize: 11, color: AppTheme.muted),
+              style: TextStyle(fontSize: 11, color: context.pulseTheme.muted),
             ),
           ],
           const SizedBox(height: 20),
-          const Divider(height: 1, color: AppTheme.line),
+          Divider(height: 1, color: context.pulseTheme.line),
           const SizedBox(height: 16),
           Row(
             children: [
               Expanded(
                 child: Text(
                   strings.isId ? 'Transfer Terbaru' : 'Recent Transfers',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: AppTheme.ink,
+                    color: context.pulseTheme.ink,
                   ),
                 ),
               ),
               transfersAsync.when(
                 data: (transfers) => Text(
                   '${transfers.length} total',
-                  style: const TextStyle(fontSize: 11, color: AppTheme.muted),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: context.pulseTheme.muted,
+                  ),
                 ),
                 loading: () => const SizedBox.shrink(),
                 error: (_, _) => const SizedBox.shrink(),
@@ -261,7 +268,7 @@ class TransferSection extends ConsumerWidget {
                 strings.isId
                     ? 'Tidak dapat memuat transfer.'
                     : 'Unable to load transfers.',
-                style: const TextStyle(fontSize: 11, color: AppTheme.muted),
+                style: TextStyle(fontSize: 11, color: context.pulseTheme.muted),
               ),
             ),
             data: (transfers) {
@@ -271,20 +278,20 @@ class TransferSection extends ConsumerWidget {
                   child: Center(
                     child: Column(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.swap_horiz_rounded,
                           size: 30,
-                          color: AppTheme.chartMid,
+                          color: context.pulseTheme.chartMid,
                         ),
                         const SizedBox(height: 8),
                         Text(
                           strings.isId
                               ? 'Belum ada transfer.'
                               : 'No transfers yet.',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
-                            color: AppTheme.ink,
+                            color: context.pulseTheme.ink,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -292,9 +299,9 @@ class TransferSection extends ConsumerWidget {
                           strings.isId
                               ? 'Riwayat transfer Anda akan muncul di sini.'
                               : 'Your transfer history will appear here.',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
-                            color: AppTheme.muted,
+                            color: context.pulseTheme.muted,
                           ),
                         ),
                       ],
@@ -354,7 +361,7 @@ class _TransferHistoryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppTheme.background,
+      color: context.pulseTheme.background,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: onTap,
@@ -367,12 +374,12 @@ class _TransferHistoryTile extends StatelessWidget {
                 width: 39,
                 height: 39,
                 decoration: BoxDecoration(
-                  color: AppTheme.primarySurface,
+                  color: context.pulseTheme.primarySurface,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.swap_horiz_rounded,
-                  color: AppTheme.primary,
+                  color: context.pulseTheme.primaryText,
                   size: 21,
                 ),
               ),
@@ -385,18 +392,18 @@ class _TransferHistoryTile extends StatelessWidget {
                       '$sourceWalletName → $destinationWalletName',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w500,
-                        color: AppTheme.ink,
+                        color: context.pulseTheme.ink,
                       ),
                     ),
                     const SizedBox(height: 5),
                     Text(
                       date,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 10,
-                        color: AppTheme.muted,
+                        color: context.pulseTheme.muted,
                       ),
                     ),
                   ],
@@ -408,24 +415,27 @@ class _TransferHistoryTile extends StatelessWidget {
                 children: [
                   Text(
                     amount,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w500,
-                      color: AppTheme.ink,
+                      color: context.pulseTheme.ink,
                     ),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     'Transfer',
-                    style: TextStyle(fontSize: 11, color: AppTheme.primary),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: context.pulseTheme.primaryText,
+                    ),
                   ),
                 ],
               ),
               const SizedBox(width: 4),
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
                 size: 18,
-                color: AppTheme.muted,
+                color: context.pulseTheme.muted,
               ),
             ],
           ),
@@ -452,37 +462,36 @@ class TransferDetailSheet extends StatelessWidget {
   });
 
   Widget _walletRow({
+    required BuildContext context,
     required String label,
     required String walletName,
     required IconData icon,
   }) {
+    final tokens = context.pulseTheme;
     return Row(
       children: [
         Container(
           width: 42,
           height: 42,
           decoration: BoxDecoration(
-            color: AppTheme.primarySurface,
+            color: tokens.primarySurface,
             borderRadius: BorderRadius.circular(13),
           ),
-          child: Icon(icon, color: AppTheme.primary, size: 21),
+          child: Icon(icon, color: tokens.primaryText, size: 21),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                label,
-                style: const TextStyle(fontSize: 11, color: AppTheme.muted),
-              ),
+              Text(label, style: TextStyle(fontSize: 11, color: tokens.muted)),
               const SizedBox(height: 4),
               Text(
                 walletName,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
-                  color: AppTheme.ink,
+                  color: tokens.ink,
                 ),
               ),
             ],
@@ -495,8 +504,8 @@ class TransferDetailSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: AppTheme.background,
+      decoration: BoxDecoration(
+        color: context.pulseTheme.background,
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
       child: SafeArea(
@@ -511,7 +520,7 @@ class TransferDetailSheet extends StatelessWidget {
                   width: 42,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppTheme.line,
+                    color: context.pulseTheme.line,
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
@@ -521,10 +530,10 @@ class TransferDetailSheet extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: Text(
                   strings.isId ? 'Detail Transfer' : 'Transfer Details',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w500,
-                    color: AppTheme.ink,
+                    color: context.pulseTheme.ink,
                   ),
                 ),
               ),
@@ -533,27 +542,27 @@ class TransferDetailSheet extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: AppTheme.surfaceRaised,
+                  color: context.pulseTheme.surface,
                   borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-                  border: Border.all(color: AppTheme.line),
+                  border: Border.all(color: context.pulseTheme.line),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       strings.isId ? 'Nominal transfer' : 'Transfer amount',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
-                        color: AppTheme.muted,
+                        color: context.pulseTheme.muted,
                       ),
                     ),
                     const SizedBox(height: 10),
                     Text(
                       FinanceFormatter.rupiah(transfer.amount),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 26,
                         fontWeight: FontWeight.w500,
-                        color: AppTheme.ink,
+                        color: context.pulseTheme.ink,
                       ),
                     ),
                   ],
@@ -561,52 +570,54 @@ class TransferDetailSheet extends StatelessWidget {
               ),
               const SizedBox(height: 22),
               _walletRow(
+                context: context,
                 label: strings.sourceWallet,
                 walletName: sourceWalletName,
                 icon: Icons.north_east_rounded,
               ),
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(left: 20, top: 10, bottom: 10),
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Icon(
                     Icons.south_rounded,
                     size: 20,
-                    color: AppTheme.primary,
+                    color: context.pulseTheme.primaryText,
                   ),
                 ),
               ),
               _walletRow(
+                context: context,
                 label: strings.destinationWallet,
                 walletName: destinationWalletName,
                 icon: Icons.south_west_rounded,
               ),
               const SizedBox(height: 20),
-              const Divider(color: AppTheme.chartGrid),
+              Divider(color: context.pulseTheme.chartGrid),
               const SizedBox(height: 13),
               Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.calendar_today_outlined,
                     size: 17,
-                    color: AppTheme.muted,
+                    color: context.pulseTheme.muted,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       strings.isId ? 'Tanggal Transfer' : 'Transfer Date',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
-                        color: AppTheme.muted,
+                        color: context.pulseTheme.muted,
                       ),
                     ),
                   ),
                   Text(
                     strings.formatShortDate(transfer.transferDate),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w500,
-                      color: AppTheme.ink,
+                      color: context.pulseTheme.ink,
                     ),
                   ),
                 ],
@@ -617,18 +628,18 @@ class TransferDetailSheet extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.notes_rounded,
                       size: 17,
-                      color: AppTheme.muted,
+                      color: context.pulseTheme.muted,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         transfer.note!,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: AppTheme.ink,
+                          color: context.pulseTheme.ink,
                         ),
                       ),
                     ),
@@ -641,7 +652,10 @@ class TransferDetailSheet extends StatelessWidget {
                   strings.isId
                       ? 'Transfer ini tidak dapat diubah karena salah satu dompetnya diarsipkan.'
                       : 'This transfer cannot be edited because one of its wallets is archived.',
-                  style: const TextStyle(fontSize: 11, color: AppTheme.muted),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: context.pulseTheme.muted,
+                  ),
                 ),
               ],
               const SizedBox(height: 24),
@@ -655,8 +669,10 @@ class TransferDetailSheet extends StatelessWidget {
                       icon: const Icon(Icons.delete_outline_rounded, size: 18),
                       label: Text(strings.delete),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppTheme.expense,
-                        side: const BorderSide(color: AppTheme.expenseSurface),
+                        foregroundColor: context.pulseTheme.expense,
+                        side: BorderSide(
+                          color: context.pulseTheme.expenseSurface,
+                        ),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(13),
@@ -675,13 +691,13 @@ class TransferDetailSheet extends StatelessWidget {
                       icon: const Icon(Icons.edit_outlined, size: 18),
                       label: Text(strings.edit),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primarySurface,
-                        foregroundColor: AppTheme.primary,
-                        disabledBackgroundColor: AppTheme.line,
-                        disabledForegroundColor: AppTheme.muted,
+                        backgroundColor: context.pulseTheme.primarySurface,
+                        foregroundColor: context.pulseTheme.primaryText,
+                        disabledBackgroundColor: context.pulseTheme.line,
+                        disabledForegroundColor: context.pulseTheme.muted,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         elevation: 2,
-                        shadowColor: AppTheme.shadowDark.withValues(
+                        shadowColor: context.pulseTheme.shadowDark.withValues(
                           alpha: 0.42,
                         ),
                         shape: RoundedRectangleBorder(

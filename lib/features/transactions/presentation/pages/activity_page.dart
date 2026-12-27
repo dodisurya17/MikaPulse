@@ -228,7 +228,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: AppTheme.background,
+      backgroundColor: context.pulseTheme.background,
       body: SafeArea(
         child: transactionsAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -320,11 +320,17 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(strings.activityTitle, style: AppTheme.pageTitleStyle),
+                Text(
+                  strings.activityTitle,
+                  style: context.pulseTheme.pageTitleStyle,
+                ),
                 const SizedBox(height: 5),
                 Text(
                   strings.activitySubtitle(transactionCount),
-                  style: const TextStyle(fontSize: 12, color: AppTheme.muted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: context.pulseTheme.muted,
+                  ),
                 ),
               ],
             ),
@@ -332,12 +338,12 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
           Container(
             width: 44,
             height: 44,
-            decoration: AppTheme.insetDecoration(
+            decoration: context.pulseTheme.insetDecoration(
               radius: AppTheme.radiusControl,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.receipt_long_rounded,
-              color: AppTheme.primary,
+              color: context.pulseTheme.primaryText,
             ),
           ),
         ],
@@ -354,8 +360,11 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
           onChanged: _handleSearchChanged,
           decoration: InputDecoration(
             hintText: strings.searchTransactionsHint,
-            hintStyle: const TextStyle(color: AppTheme.muted, fontSize: 13),
-            prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.muted),
+            hintStyle: TextStyle(color: context.pulseTheme.muted, fontSize: 13),
+            prefixIcon: Icon(
+              Icons.search_rounded,
+              color: context.pulseTheme.muted,
+            ),
             suffixIcon: value.text.isEmpty
                 ? null
                 : IconButton(
@@ -364,7 +373,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
                     icon: const Icon(Icons.close_rounded),
                   ),
             filled: true,
-            fillColor: AppTheme.surfaceInset,
+            fillColor: context.pulseTheme.surfaceInset,
             contentPadding: const EdgeInsets.symmetric(vertical: 15),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppTheme.radiusControl),
@@ -376,7 +385,10 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppTheme.radiusControl),
-              borderSide: const BorderSide(color: AppTheme.primary, width: 1.2),
+              borderSide: BorderSide(
+                color: context.pulseTheme.primaryText,
+                width: 1.2,
+              ),
             ),
           ),
         );
@@ -451,10 +463,10 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
           padding: const EdgeInsets.only(left: 4),
           child: Text(
             helperText,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               height: 1.35,
-              color: AppTheme.muted,
+              color: context.pulseTheme.muted,
             ),
           ),
         ),
@@ -478,7 +490,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
             Expanded(
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: AppTheme.insetDecoration(
+                decoration: context.pulseTheme.insetDecoration(
                   radius: AppTheme.radiusControl,
                 ),
                 child: DropdownButtonHideUnderline(
@@ -487,11 +499,14 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
                     value: categoryOptions.contains(selectedValue)
                         ? selectedValue
                         : allKey,
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.keyboard_arrow_down_rounded,
-                      color: AppTheme.muted,
+                      color: context.pulseTheme.muted,
                     ),
-                    style: const TextStyle(color: AppTheme.ink, fontSize: 12),
+                    style: TextStyle(
+                      color: context.pulseTheme.ink,
+                      fontSize: 12,
+                    ),
                     items: categoryOptions.map((category) {
                       return DropdownMenuItem(
                         value: category,
@@ -522,9 +537,9 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
               IconButton(
                 tooltip: strings.clearFilters,
                 onPressed: _clearFilters,
-                icon: const Icon(
+                icon: Icon(
                   Icons.filter_alt_off_rounded,
-                  color: AppTheme.muted,
+                  color: context.pulseTheme.muted,
                 ),
               ),
           ],
@@ -533,25 +548,27 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
         Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 13),
-          decoration: AppTheme.insetDecoration(radius: AppTheme.radiusControl),
+          decoration: context.pulseTheme.insetDecoration(
+            radius: AppTheme.radiusControl,
+          ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<int>(
               value: _selectedWalletId,
               isExpanded: true,
-              icon: const Icon(
+              icon: Icon(
                 Icons.keyboard_arrow_down_rounded,
-                color: AppTheme.muted,
+                color: context.pulseTheme.muted,
               ),
-              style: const TextStyle(color: AppTheme.ink, fontSize: 12),
+              style: TextStyle(color: context.pulseTheme.ink, fontSize: 12),
               items: [
                 DropdownMenuItem<int>(
                   value: -1,
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.account_balance_wallet_outlined,
                         size: 17,
-                        color: AppTheme.primary,
+                        color: context.pulseTheme.primaryText,
                       ),
                       const SizedBox(width: 9),
                       Text(strings.allWallets),
@@ -563,10 +580,10 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
                     value: wallet.id,
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.wallet_outlined,
                           size: 17,
-                          color: AppTheme.muted,
+                          color: context.pulseTheme.muted,
                         ),
                         const SizedBox(width: 9),
                         Expanded(
@@ -597,7 +614,9 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
   Widget _buildSummary(int income, int expense, int count, AppStrings strings) {
     return Container(
       padding: const EdgeInsets.all(17),
-      decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
+      decoration: context.pulseTheme.raisedDecoration(
+        radius: AppTheme.radiusCard,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -606,16 +625,16 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
               Expanded(
                 child: Text(
                   strings.isId ? 'Ringkasan Filter' : 'Filtered Summary',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
-                    color: AppTheme.ink,
+                    color: context.pulseTheme.ink,
                   ),
                 ),
               ),
               Text(
                 strings.filteredResults(count),
-                style: const TextStyle(fontSize: 11, color: AppTheme.muted),
+                style: TextStyle(fontSize: 11, color: context.pulseTheme.muted),
               ),
             ],
           ),
@@ -626,7 +645,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
                 child: _SummaryValue(
                   label: strings.income,
                   value: FinanceFormatter.rupiah(income),
-                  color: AppTheme.income,
+                  color: context.pulseTheme.income,
                   icon: Icons.arrow_downward_rounded,
                 ),
               ),
@@ -635,7 +654,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
                 child: _SummaryValue(
                   label: strings.expense,
                   value: FinanceFormatter.rupiah(expense),
-                  color: AppTheme.expense,
+                  color: context.pulseTheme.expense,
                   icon: Icons.arrow_upward_rounded,
                 ),
               ),
@@ -672,19 +691,19 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
               Expanded(
                 child: Text(
                   _dateGroupLabel(date, strings),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: AppTheme.ink,
+                    color: context.pulseTheme.ink,
                   ),
                 ),
               ),
               if (dailyIncome > 0)
                 Text(
                   '+${FinanceFormatter.rupiah(dailyIncome)}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 10,
-                    color: AppTheme.income,
+                    color: context.pulseTheme.income,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -692,9 +711,9 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
               if (dailyExpense > 0)
                 Text(
                   '-${FinanceFormatter.rupiah(dailyExpense)}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 10,
-                    color: AppTheme.expense,
+                    color: context.pulseTheme.expense,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -703,7 +722,9 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(15),
-            decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
+            decoration: context.pulseTheme.raisedDecoration(
+              radius: AppTheme.radiusCard,
+            ),
             child: Column(
               children: [
                 for (int index = 0; index < transactions.length; index++) ...[
@@ -717,9 +738,12 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
                     onTap: () => _showTransactionDetails(transactions[index]),
                   ),
                   if (index != transactions.length - 1)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.symmetric(vertical: 12),
-                      child: Divider(height: 1, color: AppTheme.chartGrid),
+                      child: Divider(
+                        height: 1,
+                        color: context.pulseTheme.chartGrid,
+                      ),
                     ),
                 ],
               ],
@@ -739,22 +763,22 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
             width: 76,
             height: 76,
             decoration: BoxDecoration(
-              color: AppTheme.primarySurface,
+              color: context.pulseTheme.primarySurface,
               borderRadius: BorderRadius.circular(AppTheme.radiusCard),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.receipt_long_outlined,
               size: 34,
-              color: AppTheme.primary,
+              color: context.pulseTheme.primaryText,
             ),
           ),
           const SizedBox(height: 16),
           Text(
             strings.noMatchingTransactions,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w500,
-              color: AppTheme.ink,
+              color: context.pulseTheme.ink,
             ),
           ),
           const SizedBox(height: 7),
@@ -763,7 +787,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
                 ? strings.noRecentTransactionsHint
                 : strings.adjustFiltersHint,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12, color: AppTheme.muted),
+            style: TextStyle(fontSize: 12, color: context.pulseTheme.muted),
           ),
         ],
       ),
@@ -805,7 +829,7 @@ class _SummaryValue extends StatelessWidget {
             const SizedBox(width: 5),
             Text(
               label,
-              style: const TextStyle(fontSize: 11, color: AppTheme.muted),
+              style: TextStyle(fontSize: 11, color: context.pulseTheme.muted),
             ),
           ],
         ),
@@ -849,12 +873,14 @@ class _ActivityTransactionTile extends StatelessWidget {
     final title = note != null && note.isNotEmpty
         ? note
         : strings.categoryLabel(transaction.title);
-    final color = isIncome ? AppTheme.income : AppTheme.expense;
+    final color = isIncome
+        ? context.pulseTheme.income
+        : context.pulseTheme.expense;
     final icon = isIncome
         ? Icons.arrow_downward_rounded
         : _categoryIcon(transaction.category);
     final background = isIncome
-        ? AppTheme.incomeSurface
+        ? context.pulseTheme.incomeSurface
         : AppTheme.categoryIconSurface(transaction.category);
 
     return InkWell(
@@ -865,7 +891,7 @@ class _ActivityTransactionTile extends StatelessWidget {
           Container(
             width: 44,
             height: 44,
-            decoration: AppTheme.raisedDecoration(
+            decoration: context.pulseTheme.raisedDecoration(
               radius: 14,
               color: background,
               depth: 0.42,
@@ -873,7 +899,7 @@ class _ActivityTransactionTile extends StatelessWidget {
             child: Icon(
               icon,
               color: isIncome
-                  ? AppTheme.income
+                  ? context.pulseTheme.income
                   : AppTheme.categoryIconColor(transaction.category),
               size: 21,
             ),
@@ -887,10 +913,10 @@ class _ActivityTransactionTile extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: AppTheme.ink,
+                    color: context.pulseTheme.ink,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -899,7 +925,10 @@ class _ActivityTransactionTile extends StatelessWidget {
                   '${_timeFormatter.format(transaction.transactionDate)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11, color: AppTheme.muted),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: context.pulseTheme.muted,
+                  ),
                 ),
               ],
             ),

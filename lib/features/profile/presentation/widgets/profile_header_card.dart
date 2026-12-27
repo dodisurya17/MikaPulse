@@ -24,13 +24,15 @@ class ProfileHeaderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
+
     return Container(
       padding: const EdgeInsets.all(18),
-      decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
+      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
       child: Row(
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+            borderRadius: BorderRadius.circular(tokens.dynamicCardRadius),
             child: SizedBox(
               width: 54,
               height: 54,
@@ -54,16 +56,16 @@ class ProfileHeaderCard extends StatelessWidget {
                   name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                    color: AppTheme.ink,
+                    fontWeight: FontWeight.w600,
+                    color: tokens.ink,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   subtitle,
-                  style: const TextStyle(fontSize: 11, color: AppTheme.muted),
+                  style: TextStyle(fontSize: 11, color: tokens.muted),
                 ),
               ],
             ),
@@ -72,7 +74,7 @@ class ProfileHeaderCard extends StatelessWidget {
             IconButton(
               tooltip: editTooltip,
               onPressed: onEdit,
-              icon: const Icon(Icons.edit_outlined, color: AppTheme.primary),
+              icon: Icon(Icons.edit_outlined, color: tokens.primaryText),
             ),
         ],
       ),
@@ -87,15 +89,16 @@ class _ProfileInitial extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
     return Container(
       alignment: Alignment.center,
-      color: AppTheme.primarySurface,
+      color: tokens.primarySurface,
       child: Text(
         initial,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 22,
-          fontWeight: FontWeight.w500,
-          color: AppTheme.primary,
+          fontWeight: FontWeight.w600,
+          color: tokens.primaryText,
         ),
       ),
     );

@@ -97,8 +97,8 @@ class _WalletFormSheetState extends ConsumerState<WalletFormSheet> {
 
     return _WalletKeyboardInsetPadding(
       child: Container(
-        decoration: const BoxDecoration(
-          color: AppTheme.background,
+        decoration: BoxDecoration(
+          color: context.pulseTheme.background,
           borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
         ),
         child: SingleChildScrollView(
@@ -115,7 +115,7 @@ class _WalletFormSheetState extends ConsumerState<WalletFormSheet> {
                     width: 42,
                     height: 5,
                     decoration: BoxDecoration(
-                      color: AppTheme.line,
+                      color: context.pulseTheme.line,
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
@@ -126,10 +126,10 @@ class _WalletFormSheetState extends ConsumerState<WalletFormSheet> {
                     Expanded(
                       child: Text(
                         _isEditing ? strings.editWallet : strings.addWallet,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 21,
                           fontWeight: FontWeight.w500,
-                          color: AppTheme.ink,
+                          color: context.pulseTheme.ink,
                         ),
                       ),
                     ),
@@ -138,7 +138,7 @@ class _WalletFormSheetState extends ConsumerState<WalletFormSheet> {
                           ? null
                           : () => Navigator.of(context).pop(),
                       icon: const Icon(Icons.close_rounded),
-                      color: AppTheme.muted,
+                      color: context.pulseTheme.muted,
                     ),
                   ],
                 ),
@@ -151,7 +151,10 @@ class _WalletFormSheetState extends ConsumerState<WalletFormSheet> {
                       : (strings.isId
                             ? 'Tambahkan akun baru untuk mengelola uang Anda.'
                             : 'Add a new account to manage your money.'),
-                  style: const TextStyle(fontSize: 12, color: AppTheme.muted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: context.pulseTheme.muted,
+                  ),
                 ),
                 const SizedBox(height: 24),
                 _buildLabel(strings.walletNameLabel),
@@ -244,7 +247,10 @@ class _WalletFormSheetState extends ConsumerState<WalletFormSheet> {
                     strings.isId
                         ? 'Mengubah nilai ini menyesuaikan saldo dompet tanpa menghapus riwayat transaksi.'
                         : 'Changing this value adjusts the wallet balance while preserving existing transaction history.',
-                    style: const TextStyle(fontSize: 10, color: AppTheme.muted),
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: context.pulseTheme.muted,
+                    ),
                   ),
                 ],
                 const SizedBox(height: 28),
@@ -254,21 +260,23 @@ class _WalletFormSheetState extends ConsumerState<WalletFormSheet> {
                   child: ElevatedButton(
                     onPressed: _isSaving ? null : _saveWallet,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.primarySurface,
-                      foregroundColor: AppTheme.primary,
+                      backgroundColor: context.pulseTheme.primarySurface,
+                      foregroundColor: context.pulseTheme.primaryText,
                       elevation: 2,
-                      shadowColor: AppTheme.shadowDark.withValues(alpha: 0.42),
+                      shadowColor: context.pulseTheme.shadowDark.withValues(
+                        alpha: 0.42,
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(15),
                       ),
                     ),
                     child: _isSaving
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 21,
                             height: 21,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: AppTheme.primary,
+                              color: context.pulseTheme.primaryText,
                             ),
                           )
                         : Text(
@@ -291,10 +299,10 @@ class _WalletFormSheetState extends ConsumerState<WalletFormSheet> {
   Widget _buildLabel(String label) {
     return Text(
       label,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 12,
         fontWeight: FontWeight.w500,
-        color: AppTheme.ink,
+        color: context.pulseTheme.ink,
       ),
     );
   }
@@ -305,10 +313,10 @@ class _WalletFormSheetState extends ConsumerState<WalletFormSheet> {
   }) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(fontSize: 12, color: AppTheme.muted),
-      prefixIcon: Icon(prefixIcon, size: 20, color: AppTheme.muted),
+      hintStyle: TextStyle(fontSize: 12, color: context.pulseTheme.muted),
+      prefixIcon: Icon(prefixIcon, size: 20, color: context.pulseTheme.muted),
       filled: true,
-      fillColor: AppTheme.surfaceInset,
+      fillColor: context.pulseTheme.surfaceInset,
       contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 16),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(15),
@@ -316,19 +324,22 @@ class _WalletFormSheetState extends ConsumerState<WalletFormSheet> {
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(15),
-        borderSide: const BorderSide(color: AppTheme.line),
+        borderSide: BorderSide(color: context.pulseTheme.line),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(15),
-        borderSide: const BorderSide(color: AppTheme.primary, width: 1.3),
+        borderSide: BorderSide(
+          color: context.pulseTheme.primaryText,
+          width: 1.3,
+        ),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(15),
-        borderSide: const BorderSide(color: AppTheme.expense),
+        borderSide: BorderSide(color: context.pulseTheme.expense),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(15),
-        borderSide: const BorderSide(color: AppTheme.expense, width: 1.3),
+        borderSide: BorderSide(color: context.pulseTheme.expense, width: 1.3),
       ),
     );
   }

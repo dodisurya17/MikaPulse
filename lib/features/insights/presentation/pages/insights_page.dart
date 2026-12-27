@@ -9,6 +9,7 @@ import '../../../../core/localization/app_strings.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../shared/widgets/pulse_rule.dart';
 import '../../../../shared/widgets/pulse_segmented_control.dart';
+import '../../../../shared/widgets/pulse_style_backdrop.dart';
 import '../../data/insights_provider.dart';
 import '../../domain/financial_health_calculator.dart';
 import '../../domain/insights_calculator.dart';
@@ -16,42 +17,42 @@ import '../../domain/insights_calculator.dart';
 class InsightsPage extends ConsumerWidget {
   const InsightsPage({super.key});
 
-  static const Color primary = AppTheme.primary;
-  static const Color green = AppTheme.income;
-  static const Color red = AppTheme.expense;
-  static const Color background = AppTheme.background;
-  static const Color textDark = AppTheme.ink;
-  static const Color textGrey = AppTheme.muted;
   static const List<Color> _categoryColors = AppTheme.categoryChartColors;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
     final insightsAsync = ref.watch(insightsProvider);
+    final tokens = context.pulseTheme;
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: background,
-      body: SafeArea(
-        child: insightsAsync.when(
-          loading: () =>
-              const Center(child: CircularProgressIndicator(color: primary)),
-          error: (error, stack) => Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(
-                '${strings.failedToLoadInsights}\n$error',
-                textAlign: TextAlign.center,
+      backgroundColor: tokens.background,
+      body: PulseStyleBackdrop(
+        child: SafeArea(
+          child: insightsAsync.when(
+            loading: () => Center(
+              child: CircularProgressIndicator(color: tokens.primaryText),
+            ),
+            error: (error, stack) => Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  '${strings.failedToLoadInsights}\n$error',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: tokens.muted),
+                ),
               ),
             ),
+            data: (summary) => _buildContent(tokens, summary, ref, strings),
           ),
-          data: (summary) => _buildContent(summary, ref, strings),
         ),
       ),
     );
   }
 
   Widget _buildContent(
+    PulseThemeTokens tokens,
     InsightsSummary summary,
     WidgetRef ref,
     AppStrings strings,
@@ -65,83 +66,94 @@ class InsightsPage extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildHeader(now, strings),
+          _buildHeader(tokens, now, strings),
           const SizedBox(height: 28),
-          _buildSummaryCard(summary, strings),
+          _buildSummaryCard(tokens, summary, strings),
           const SizedBox(height: 28),
           _buildSectionTitle(
+            tokens,
             strings.isId ? 'Kesehatan Finansial' : 'Financial Health',
             strings.thisMonth,
           ),
           const SizedBox(height: 14),
-          _buildFinancialHealthCard(financialHealthAsync, strings),
+          _buildFinancialHealthCard(tokens, financialHealthAsync, strings),
           const SizedBox(height: 28),
-          _buildExpenseComparisonCard(summary, strings),
+          _buildExpenseComparisonCard(tokens, summary, strings),
           const SizedBox(height: 28),
-          _buildCashFlowHeader(ref, selectedPeriod, strings),
+          _buildCashFlowHeader(tokens, ref, selectedPeriod, strings),
           const SizedBox(height: 14),
-          _buildCashFlowCard(summary, strings),
-          const SizedBox(height: 28),
-          _buildSectionTitle(strings.categoryBreakdown, strings.thisMonth),
-          const SizedBox(height: 14),
-          _buildExpenseCard(summary, strings),
+          _buildCashFlowCard(tokens, summary, strings),
           const SizedBox(height: 28),
           _buildSectionTitle(
+            tokens,
+            strings.categoryBreakdown,
+            strings.thisMonth,
+          ),
+          const SizedBox(height: 14),
+          _buildExpenseCard(tokens, summary, strings),
+          const SizedBox(height: 28),
+          _buildSectionTitle(
+            tokens,
             strings.isId
                 ? 'Kategori Pengeluaran Terbesar'
                 : 'Top Spending Categories',
             strings.thisMonth,
           ),
           const SizedBox(height: 14),
-          _buildCategoryList(summary, strings),
+          _buildCategoryList(tokens, summary, strings),
         ],
       ),
     );
   }
 
-  Widget _buildHeader(DateTime now, AppStrings strings) {
+  Widget _buildHeader(
+    PulseThemeTokens tokens,
+    DateTime now,
+    AppStrings strings,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           strings.isId ? 'Wawasan Keuangan' : 'Financial Insights',
-          style: const TextStyle(
-            fontSize: 30,
-            fontWeight: FontWeight.w600,
-            color: textDark,
-          ),
+          style: tokens.pageTitleStyle,
         ),
         const SizedBox(height: 8),
         Text(
           strings.formatMonthYear(now),
-          style: const TextStyle(fontSize: 15, color: textGrey),
+          style: TextStyle(fontSize: 14, color: tokens.muted),
         ),
       ],
     );
   }
 
-  Widget _buildSummaryCard(InsightsSummary summary, AppStrings strings) {
+  Widget _buildSummaryCard(
+    PulseThemeTokens tokens,
+    InsightsSummary summary,
+    AppStrings strings,
+  ) {
     final netCashFlowColor = summary.netCashFlow > 0
-        ? AppTheme.income
+        ? tokens.income
         : summary.netCashFlow < 0
-        ? AppTheme.expense
-        : AppTheme.heroMuted;
+        ? tokens.expense
+        : tokens.muted;
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(22),
-      decoration: AppTheme.raisedDecoration(
+      decoration: tokens.raisedDecoration(
         radius: AppTheme.radiusPanel,
-        color: AppTheme.heroSurface,
+        color: tokens.primarySurface,
         depth: 1.08,
+        emphasize: true,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             strings.isId ? 'Saldo akhir' : 'Closing balance',
-            style: const TextStyle(
-              color: AppTheme.heroMuted,
+            style: TextStyle(
+              color: tokens.muted,
               fontSize: 13,
               fontWeight: FontWeight.w500,
             ),
@@ -152,32 +164,31 @@ class InsightsPage extends ConsumerWidget {
             alignment: Alignment.centerLeft,
             child: Text(
               FinanceFormatter.rupiah(summary.closingBalance),
-              style: const TextStyle(
-                color: AppTheme.heroText,
+              style: TextStyle(
+                color: tokens.ink,
                 fontSize: 30,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
           const SizedBox(height: 18),
-          const PulseRule(
-            color: AppTheme.heroLine,
-            accent: AppTheme.heroAccent,
-          ),
+          PulseRule(color: tokens.line, accent: tokens.primary),
           const SizedBox(height: 14),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: _balanceDetail(
+                  tokens,
                   strings.isId ? 'Saldo awal' : 'Opening balance',
                   summary.openingBalance,
-                  color: AppTheme.heroText,
+                  color: tokens.ink,
                 ),
               ),
               const SizedBox(width: 14),
               Expanded(
                 child: _balanceDetail(
+                  tokens,
                   strings.netCashFlow,
                   summary.netCashFlow,
                   color: netCashFlowColor,
@@ -186,12 +197,13 @@ class InsightsPage extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 18),
-          Container(height: 1, color: AppTheme.heroLine),
+          Container(height: 1, color: tokens.line),
           const SizedBox(height: 14),
           Row(
             children: [
               Expanded(
                 child: _summaryItem(
+                  tokens,
                   strings.income,
                   summary.totalIncome,
                   green: true,
@@ -200,6 +212,7 @@ class InsightsPage extends ConsumerWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: _summaryItem(
+                  tokens,
                   strings.expenses,
                   summary.totalExpense,
                   green: false,
@@ -212,21 +225,23 @@ class InsightsPage extends ConsumerWidget {
             strings.isId
                 ? '${summary.transactionCount} transaksi bulan ini'
                 : '${summary.transactionCount} transactions this month',
-            style: const TextStyle(color: AppTheme.heroMuted, fontSize: 13),
+            style: TextStyle(color: tokens.muted, fontSize: 13),
           ),
         ],
       ),
     );
   }
 
-  Widget _balanceDetail(String label, int amount, {required Color color}) {
+  Widget _balanceDetail(
+    PulseThemeTokens tokens,
+    String label,
+    int amount, {
+    required Color color,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: const TextStyle(color: AppTheme.heroMuted, fontSize: 12),
-        ),
+        Text(label, style: TextStyle(color: tokens.muted, fontSize: 12)),
         const SizedBox(height: 7),
         FittedBox(
           fit: BoxFit.scaleDown,
@@ -244,21 +259,23 @@ class InsightsPage extends ConsumerWidget {
     );
   }
 
-  Widget _summaryItem(String label, int amount, {required bool green}) {
+  Widget _summaryItem(
+    PulseThemeTokens tokens,
+    String label,
+    int amount, {
+    required bool green,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: const TextStyle(color: AppTheme.heroMuted, fontSize: 13),
-        ),
+        Text(label, style: TextStyle(color: tokens.muted, fontSize: 13)),
         const SizedBox(height: 8),
         Text(
           FinanceFormatter.rupiah(amount),
           style: TextStyle(
-            color: green ? AppTheme.income : AppTheme.expense,
+            color: green ? tokens.income : tokens.expense,
             fontSize: 16,
-            fontWeight: FontWeight.w500,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ],
@@ -266,6 +283,7 @@ class InsightsPage extends ConsumerWidget {
   }
 
   Widget _buildFinancialHealthCard(
+    PulseThemeTokens tokens,
     AsyncValue<FinancialHealthSummary> healthAsync,
     AppStrings strings,
   ) {
@@ -273,55 +291,61 @@ class InsightsPage extends ConsumerWidget {
       loading: () => Container(
         width: double.infinity,
         padding: const EdgeInsets.all(30),
-        decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
-        child: const Center(child: CircularProgressIndicator(color: primary)),
+        decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
+        child: Center(
+          child: CircularProgressIndicator(color: tokens.primaryText),
+        ),
       ),
       error: (error, stackTrace) {
         debugPrint('Financial Health error: $error');
         return Container(
           width: double.infinity,
           padding: const EdgeInsets.all(20),
-          decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
+          decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
           child: Text(
             strings.unableToLoadHealth,
-            style: const TextStyle(color: textGrey, fontSize: 12),
+            style: TextStyle(color: tokens.muted, fontSize: 12),
           ),
         );
       },
       data: (summary) {
         final savingsColor = summary.savingsRate == null
-            ? textGrey
+            ? tokens.muted
             : summary.savingsRate! < 0
-            ? red
-            : green;
+            ? tokens.expense
+            : tokens.income;
         final cashFlowColor = summary.netCashFlow > 0
-            ? green
+            ? tokens.income
             : summary.netCashFlow < 0
-            ? red
-            : textGrey;
+            ? tokens.expense
+            : tokens.muted;
         final budgetColor = summary.budgetUtilization == null
-            ? textGrey
+            ? tokens.muted
             : summary.isOverBudget
-            ? red
-            : primary;
+            ? tokens.expense
+            : tokens.primaryText;
 
         return Container(
           width: double.infinity,
           padding: const EdgeInsets.all(19),
-          decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
+          decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
           child: Column(
             children: [
               Row(
                 children: [
-                  const Icon(Icons.insights_rounded, color: primary, size: 21),
+                  Icon(
+                    Icons.insights_rounded,
+                    color: tokens.primaryText,
+                    size: 21,
+                  ),
                   const SizedBox(width: 9),
                   Expanded(
                     child: Text(
                       strings.yourFinancialOverview,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        color: textDark,
+                        fontWeight: FontWeight.w600,
+                        color: tokens.ink,
                       ),
                     ),
                   ),
@@ -331,6 +355,7 @@ class InsightsPage extends ConsumerWidget {
               Row(
                 children: [
                   _healthMetricTile(
+                    tokens: tokens,
                     title: strings.savingsRate,
                     value: FinanceFormatter.percentage(summary.savingsRate),
                     description: strings.savingsRateDesc,
@@ -339,11 +364,12 @@ class InsightsPage extends ConsumerWidget {
                   ),
                   const SizedBox(width: 10),
                   _healthMetricTile(
+                    tokens: tokens,
                     title: strings.expenseRatio,
                     value: FinanceFormatter.percentage(summary.expenseRatio),
                     description: strings.expenseRatioDesc,
                     icon: Icons.pie_chart_outline_rounded,
-                    color: primary,
+                    color: tokens.primaryText,
                   ),
                 ],
               ),
@@ -351,6 +377,7 @@ class InsightsPage extends ConsumerWidget {
               Row(
                 children: [
                   _healthMetricTile(
+                    tokens: tokens,
                     title: strings.budgetUtilization,
                     value: FinanceFormatter.percentage(
                       summary.budgetUtilization,
@@ -366,6 +393,7 @@ class InsightsPage extends ConsumerWidget {
                   ),
                   const SizedBox(width: 10),
                   _healthMetricTile(
+                    tokens: tokens,
                     title: strings.netCashFlow,
                     value: FinanceFormatter.rupiah(summary.netCashFlow),
                     description: strings.netCashFlowDesc,
@@ -378,26 +406,23 @@ class InsightsPage extends ConsumerWidget {
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppTheme.background,
-                  borderRadius: BorderRadius.circular(13),
-                ),
+                decoration: tokens.insetDecoration(radius: 13),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.info_outline_rounded,
                       size: 17,
-                      color: textGrey,
+                      color: tokens.muted,
                     ),
                     const SizedBox(width: 9),
                     Expanded(
                       child: Text(
                         strings.financialHealthFootnote,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10,
                           height: 1.5,
-                          color: textGrey,
+                          color: tokens.muted,
                         ),
                       ),
                     ),
@@ -412,6 +437,7 @@ class InsightsPage extends ConsumerWidget {
   }
 
   Widget _healthMetricTile({
+    required PulseThemeTokens tokens,
     required String title,
     required String value,
     required String description,
@@ -423,8 +449,8 @@ class InsightsPage extends ConsumerWidget {
         constraints: const BoxConstraints(minHeight: 142),
         padding: const EdgeInsets.all(13),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.07),
-          borderRadius: BorderRadius.circular(17),
+          color: color.withValues(alpha: tokens.isDark ? 0.14 : 0.08),
+          borderRadius: BorderRadius.circular(tokens.dynamicControlRadius + 3),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -435,9 +461,9 @@ class InsightsPage extends ConsumerWidget {
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 10,
-                color: textGrey,
+                color: tokens.muted,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -451,7 +477,7 @@ class InsightsPage extends ConsumerWidget {
                   value,
                   style: TextStyle(
                     fontSize: 18,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.w600,
                     color: color,
                   ),
                 ),
@@ -462,11 +488,7 @@ class InsightsPage extends ConsumerWidget {
               description,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 11,
-                height: 1.4,
-                color: textGrey,
-              ),
+              style: TextStyle(fontSize: 11, height: 1.4, color: tokens.muted),
             ),
           ],
         ),
@@ -492,6 +514,7 @@ class InsightsPage extends ConsumerWidget {
   }
 
   Widget _buildExpenseComparisonCard(
+    PulseThemeTokens tokens,
     InsightsSummary summary,
     AppStrings strings,
   ) {
@@ -500,10 +523,10 @@ class InsightsPage extends ConsumerWidget {
     final isDecrease = summary.totalExpense < summary.previousMonthExpense;
 
     final Color statusColor = isIncrease
-        ? red
+        ? tokens.expense
         : isDecrease
-        ? green
-        : textGrey;
+        ? tokens.income
+        : tokens.muted;
     final IconData statusIcon = isIncrease
         ? Icons.trending_up_rounded
         : isDecrease
@@ -538,16 +561,16 @@ class InsightsPage extends ConsumerWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(19),
-      decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
+      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             strings.expenseComparison,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
-              fontWeight: FontWeight.w500,
-              color: textDark,
+              fontWeight: FontWeight.w600,
+              color: tokens.ink,
             ),
           ),
           const SizedBox(height: 5),
@@ -555,22 +578,24 @@ class InsightsPage extends ConsumerWidget {
             strings.isId
                 ? '$currentRange dibanding $previousRange'
                 : '$currentRange compared with $previousRange',
-            style: const TextStyle(fontSize: 11, color: textGrey),
+            style: TextStyle(fontSize: 11, color: tokens.muted),
           ),
           const SizedBox(height: 20),
           Row(
             children: [
               Expanded(
                 child: _comparisonValue(
+                  tokens,
                   strings.isId ? 'Periode ini' : 'This period',
                   summary.totalExpense,
                 ),
               ),
-              Container(width: 1, height: 45, color: AppTheme.line),
+              Container(width: 1, height: 45, color: tokens.line),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.only(left: 18),
                   child: _comparisonValue(
+                    tokens,
                     strings.isId
                         ? 'Periode sama bulan lalu'
                         : 'Same period last month',
@@ -585,7 +610,7 @@ class InsightsPage extends ConsumerWidget {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
             decoration: BoxDecoration(
-              color: statusColor.withValues(alpha: 0.08),
+              color: statusColor.withValues(alpha: tokens.isDark ? 0.16 : 0.08),
               borderRadius: BorderRadius.circular(13),
             ),
             child: Row(
@@ -610,21 +635,21 @@ class InsightsPage extends ConsumerWidget {
     );
   }
 
-  Widget _comparisonValue(String label, int amount) {
+  Widget _comparisonValue(PulseThemeTokens tokens, String label, int amount) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontSize: 11, color: textGrey)),
+        Text(label, style: TextStyle(fontSize: 11, color: tokens.muted)),
         const SizedBox(height: 7),
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
           child: Text(
             FinanceFormatter.rupiah(amount),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 17,
-              fontWeight: FontWeight.w500,
-              color: textDark,
+              fontWeight: FontWeight.w600,
+              color: tokens.ink,
             ),
           ),
         ),
@@ -633,6 +658,7 @@ class InsightsPage extends ConsumerWidget {
   }
 
   Widget _buildCashFlowHeader(
+    PulseThemeTokens tokens,
     WidgetRef ref,
     int selectedPeriod,
     AppStrings strings,
@@ -642,14 +668,7 @@ class InsightsPage extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          strings.monthlyCashFlow,
-          style: const TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w500,
-            color: textDark,
-          ),
-        ),
+        Text(strings.monthlyCashFlow, style: tokens.sectionTitleStyle),
         const SizedBox(height: 12),
         PulseSegmentedControl<int>(
           height: 38,
@@ -669,26 +688,25 @@ class InsightsPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildSectionTitle(String title, String subtitle) {
+  Widget _buildSectionTitle(
+    PulseThemeTokens tokens,
+    String title,
+    String subtitle,
+  ) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Expanded(
-          child: Text(
-            title,
-            style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w500,
-              color: textDark,
-            ),
-          ),
-        ),
-        Text(subtitle, style: const TextStyle(fontSize: 12, color: textGrey)),
+        Expanded(child: Text(title, style: tokens.sectionTitleStyle)),
+        Text(subtitle, style: TextStyle(fontSize: 12, color: tokens.muted)),
       ],
     );
   }
 
-  Widget _buildCashFlowCard(InsightsSummary summary, AppStrings strings) {
+  Widget _buildCashFlowCard(
+    PulseThemeTokens tokens,
+    InsightsSummary summary,
+    AppStrings strings,
+  ) {
     final maxAmount = summary.monthlyCashFlow.fold<int>(0, (max, item) {
       final itemMax = item.income > item.expense ? item.income : item.expense;
       return itemMax > max ? itemMax : max;
@@ -698,15 +716,15 @@ class InsightsPage extends ConsumerWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 22, 16, 16),
-      decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
+      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              _legend(green, strings.income),
+              _legend(tokens, tokens.income, strings.income),
               const SizedBox(width: 20),
-              _legend(red, strings.expenses),
+              _legend(tokens, tokens.expense, strings.expenses),
             ],
           ),
           const SizedBox(height: 24),
@@ -722,7 +740,7 @@ class InsightsPage extends ConsumerWidget {
                     drawVerticalLine: false,
                     horizontalInterval: chartMax / 4,
                     getDrawingHorizontalLine: (value) =>
-                        const FlLine(color: AppTheme.chartGrid, strokeWidth: 1),
+                        FlLine(color: tokens.chartGrid, strokeWidth: 1),
                   ),
                   borderData: FlBorderData(show: false),
                   titlesData: FlTitlesData(
@@ -753,8 +771,8 @@ class InsightsPage extends ConsumerWidget {
                                 'MMM',
                                 strings.intlLocale,
                               ).format(month),
-                              style: const TextStyle(
-                                color: textGrey,
+                              style: TextStyle(
+                                color: tokens.muted,
                                 fontSize: 11,
                               ),
                             ),
@@ -766,16 +784,17 @@ class InsightsPage extends ConsumerWidget {
                   barTouchData: BarTouchData(
                     enabled: true,
                     touchTooltipData: BarTouchTooltipData(
+                      getTooltipColor: (_) => tokens.surface,
                       getTooltipItem: (group, groupIndex, rod, rodIndex) {
                         final label = rodIndex == 0
                             ? strings.income
                             : strings.expenses;
                         return BarTooltipItem(
                           '$label\n${FinanceFormatter.rupiah(rod.toY.round())}',
-                          const TextStyle(
-                            color: AppTheme.heroText,
+                          TextStyle(
+                            color: tokens.ink,
                             fontSize: 11,
-                            fontWeight: FontWeight.w500,
+                            fontWeight: FontWeight.w600,
                           ),
                         );
                       },
@@ -791,13 +810,13 @@ class InsightsPage extends ConsumerWidget {
                       barRods: [
                         BarChartRodData(
                           toY: item.income.toDouble(),
-                          color: green,
+                          color: tokens.income,
                           width: 9,
                           borderRadius: BorderRadius.circular(5),
                         ),
                         BarChartRodData(
                           toY: item.expense.toDouble(),
-                          color: red,
+                          color: tokens.expense,
                           width: 9,
                           borderRadius: BorderRadius.circular(5),
                         ),
@@ -813,15 +832,19 @@ class InsightsPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildExpenseCard(InsightsSummary summary, AppStrings strings) {
+  Widget _buildExpenseCard(
+    PulseThemeTokens tokens,
+    InsightsSummary summary,
+    AppStrings strings,
+  ) {
     final categories = summary.categorySpending;
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
-      decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
+      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
       child: categories.isEmpty
-          ? _emptyState(strings.noExpensesInPeriod)
+          ? _emptyState(tokens, strings.noExpensesInPeriod)
           : Column(
               children: [
                 RepaintBoundary(
@@ -866,16 +889,16 @@ class InsightsPage extends ConsumerWidget {
                         Expanded(
                           child: Text(
                             strings.categoryLabel(item.category),
-                            style: const TextStyle(
-                              color: textDark,
+                            style: TextStyle(
+                              color: tokens.ink,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
                         ),
                         Text(
                           '${item.percentage.toStringAsFixed(1)}%',
-                          style: const TextStyle(
-                            color: textGrey,
+                          style: TextStyle(
+                            color: tokens.muted,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -888,21 +911,25 @@ class InsightsPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildCategoryList(InsightsSummary summary, AppStrings strings) {
+  Widget _buildCategoryList(
+    PulseThemeTokens tokens,
+    InsightsSummary summary,
+    AppStrings strings,
+  ) {
     final categories = summary.categorySpending.take(5).toList(growable: false);
 
     if (categories.isEmpty) {
       return Container(
         width: double.infinity,
         padding: const EdgeInsets.all(20),
-        decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
-        child: _emptyState(strings.noChartData),
+        decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
+        child: _emptyState(tokens, strings.noChartData),
       );
     }
 
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
+      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
       child: Column(
         children: List.generate(categories.length, (index) {
           final item = categories[index];
@@ -921,8 +948,8 @@ class InsightsPage extends ConsumerWidget {
                     Expanded(
                       child: Text(
                         strings.categoryLabel(item.category),
-                        style: const TextStyle(
-                          color: textDark,
+                        style: TextStyle(
+                          color: tokens.ink,
                           fontSize: 15,
                           fontWeight: FontWeight.w500,
                         ),
@@ -930,10 +957,10 @@ class InsightsPage extends ConsumerWidget {
                     ),
                     Text(
                       FinanceFormatter.rupiah(item.amount),
-                      style: const TextStyle(
-                        color: textDark,
+                      style: TextStyle(
+                        color: tokens.ink,
                         fontSize: 14,
-                        fontWeight: FontWeight.w500,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
@@ -944,7 +971,7 @@ class InsightsPage extends ConsumerWidget {
                   child: LinearProgressIndicator(
                     value: percentage.clamp(0.0, 1.0),
                     minHeight: 8,
-                    backgroundColor: AppTheme.primarySurface,
+                    backgroundColor: tokens.primarySurface,
                     valueColor: AlwaysStoppedAnimation<Color>(color),
                   ),
                 ),
@@ -953,7 +980,7 @@ class InsightsPage extends ConsumerWidget {
                   strings.isId
                       ? '${item.percentage.toStringAsFixed(1)}% dari pengeluaran bulan ini'
                       : '${item.percentage.toStringAsFixed(1)}% of monthly expenses',
-                  style: const TextStyle(color: textGrey, fontSize: 12),
+                  style: TextStyle(color: tokens.muted, fontSize: 12),
                 ),
               ],
             ),
@@ -963,7 +990,7 @@ class InsightsPage extends ConsumerWidget {
     );
   }
 
-  Widget _legend(Color color, String label) {
+  Widget _legend(PulseThemeTokens tokens, Color color, String label) {
     return Row(
       children: [
         Container(
@@ -974,8 +1001,8 @@ class InsightsPage extends ConsumerWidget {
         const SizedBox(width: 7),
         Text(
           label,
-          style: const TextStyle(
-            color: textGrey,
+          style: TextStyle(
+            color: tokens.muted,
             fontSize: 12,
             fontWeight: FontWeight.w500,
           ),
@@ -984,14 +1011,14 @@ class InsightsPage extends ConsumerWidget {
     );
   }
 
-  Widget _emptyState(String message) {
+  Widget _emptyState(PulseThemeTokens tokens, String message) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 24),
       child: Center(
         child: Text(
           message,
           textAlign: TextAlign.center,
-          style: const TextStyle(color: textGrey, fontSize: 13),
+          style: TextStyle(color: tokens.muted, fontSize: 13),
         ),
       ),
     );

@@ -14,7 +14,7 @@ class PulseSegmentOption<T> {
   final IconData? icon;
 }
 
-/// Equal-width segmented control for compact filters and period selection.
+/// Equal-width segmented control adapted to Finance Pulse's 4 Interface Styles.
 class PulseSegmentedControl<T> extends StatelessWidget {
   const PulseSegmentedControl({
     super.key,
@@ -31,13 +31,11 @@ class PulseSegmentedControl<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
+
     return Container(
       padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: AppTheme.surfaceRaised,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.line, width: 0.8),
-      ),
+      decoration: tokens.insetDecoration(radius: 12),
       child: Row(
         children: [
           for (var index = 0; index < options.length; index++) ...[
@@ -72,7 +70,42 @@ class _PulseSegment<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final foreground = selected ? AppTheme.primary : AppTheme.secondary;
+    final tokens = context.pulseTheme;
+    final isFlat = tokens.styleId == PulseInterfaceStyleId.flatDesign;
+    final isMinimal = tokens.styleId == PulseInterfaceStyleId.cleanMinimal;
+    final segRadius = isFlat ? 3.0 : 9.0;
+
+    final foreground = !selected
+        ? tokens.secondary
+        : isFlat
+        ? tokens.onPrimary
+        : isMinimal
+        ? tokens.ink
+        : tokens.primaryText;
+
+    final BoxDecoration decoration;
+    if (!selected) {
+      decoration = BoxDecoration(
+        borderRadius: BorderRadius.circular(segRadius),
+      );
+    } else if (isFlat) {
+      decoration = BoxDecoration(
+        color: tokens.primary,
+        borderRadius: BorderRadius.circular(segRadius),
+      );
+    } else if (tokens.styleId == PulseInterfaceStyleId.neumorphism) {
+      decoration = tokens.raisedDecoration(
+        radius: segRadius,
+        color: tokens.background,
+        depth: 0.45,
+      );
+    } else {
+      decoration = BoxDecoration(
+        color: tokens.surface,
+        borderRadius: BorderRadius.circular(segRadius),
+        border: Border.all(color: tokens.line, width: 0.8),
+      );
+    }
 
     return Semantics(
       button: true,
@@ -82,19 +115,13 @@ class _PulseSegment<T> extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: BorderRadius.circular(segRadius),
           child: AnimatedContainer(
             duration: AppTheme.motionFast,
             curve: Curves.easeOutCubic,
             height: height,
             padding: const EdgeInsets.symmetric(horizontal: 6),
-            decoration: BoxDecoration(
-              color: selected ? AppTheme.surface : Colors.transparent,
-              borderRadius: BorderRadius.circular(9),
-              border: selected
-                  ? Border.all(color: AppTheme.line, width: 0.8)
-                  : null,
-            ),
+            decoration: decoration,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               mainAxisSize: MainAxisSize.max,
@@ -112,7 +139,7 @@ class _PulseSegment<T> extends StatelessWidget {
                     style: TextStyle(
                       color: foreground,
                       fontSize: 12,
-                      fontWeight: FontWeight.w500,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                     ),
                   ),
                 ),

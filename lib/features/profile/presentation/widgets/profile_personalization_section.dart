@@ -22,9 +22,10 @@ class TotalBalanceBackgroundCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
     return Container(
       padding: const EdgeInsets.all(15),
-      decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
+      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -53,19 +54,16 @@ class TotalBalanceBackgroundCard extends StatelessWidget {
                   children: [
                     Text(
                       strings.totalBalanceBg,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: AppTheme.ink,
+                        color: tokens.ink,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       strings.totalBalanceBgSubtitle,
-                      style: const TextStyle(
-                        fontSize: 10,
-                        color: AppTheme.muted,
-                      ),
+                      style: TextStyle(fontSize: 10, color: tokens.muted),
                     ),
                   ],
                 ),
@@ -103,15 +101,16 @@ class _DefaultThemePreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const DecoratedBox(
+    final tokens = context.pulseTheme;
+    return DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF1D4ED8), Color(0xFF2563EB), Color(0xFF1E3A5F)],
+          colors: [tokens.heroStart, tokens.heroMid, tokens.heroEnd],
         ),
       ),
-      child: Center(
+      child: const Center(
         child: Icon(
           Icons.account_balance_wallet_outlined,
           color: Colors.white,
@@ -136,24 +135,25 @@ class TotalBalanceLayoutCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
     return Container(
       padding: const EdgeInsets.all(15),
-      decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
+      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             strings.totalBalanceLayout,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: AppTheme.ink,
+              color: tokens.ink,
             ),
           ),
           const SizedBox(height: 4),
           Text(
             strings.totalBalanceLayoutSubtitle,
-            style: const TextStyle(fontSize: 10, color: AppTheme.muted),
+            style: TextStyle(fontSize: 10, color: tokens.muted),
           ),
           const SizedBox(height: 13),
           Row(
@@ -201,25 +201,27 @@ class _BalanceLayoutOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
+    final radius = BorderRadius.circular(tokens.dynamicControlRadius);
     return Expanded(
       child: Semantics(
         button: true,
         selected: selected,
         label: '$label alignment',
         child: Material(
-          color: selected ? AppTheme.primarySurface : AppTheme.surface,
-          borderRadius: BorderRadius.circular(13),
+          color: selected ? tokens.primarySurface : tokens.surface,
+          borderRadius: radius,
           child: InkWell(
             onTap: onTap,
-            borderRadius: BorderRadius.circular(13),
+            borderRadius: radius,
             child: AnimatedContainer(
               duration: AppTheme.motionFast,
               padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(13),
+                borderRadius: radius,
                 border: Border.all(
-                  color: selected ? AppTheme.primary : AppTheme.line,
-                  width: selected ? 1.3 : 0.8,
+                  color: selected ? tokens.primaryText : tokens.line,
+                  width: selected ? 1.4 : 0.8,
                 ),
               ),
               child: Column(
@@ -228,7 +230,7 @@ class _BalanceLayoutOption extends StatelessWidget {
                   Icon(
                     icon,
                     size: 20,
-                    color: selected ? AppTheme.primary : AppTheme.muted,
+                    color: selected ? tokens.primaryText : tokens.muted,
                   ),
                   const SizedBox(height: 5),
                   Text(
@@ -236,7 +238,7 @@ class _BalanceLayoutOption extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                      color: selected ? AppTheme.primary : AppTheme.secondary,
+                      color: selected ? tokens.primaryText : tokens.secondary,
                     ),
                   ),
                 ],

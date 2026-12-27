@@ -34,14 +34,14 @@ class TransactionDetailSheet extends ConsumerWidget {
           icon: Container(
             width: 60,
             height: 60,
-            decoration: const BoxDecoration(
-              color: AppTheme.expenseSurface,
+            decoration: BoxDecoration(
+              color: context.pulseTheme.expenseSurface,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.delete_outline_rounded,
               size: 30,
-              color: AppTheme.expense,
+              color: context.pulseTheme.expense,
             ),
           ),
           iconPadding: const EdgeInsets.only(top: 20, bottom: 4),
@@ -63,7 +63,9 @@ class TransactionDetailSheet extends ConsumerWidget {
             ),
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              style: TextButton.styleFrom(foregroundColor: AppTheme.expense),
+              style: TextButton.styleFrom(
+                foregroundColor: context.pulseTheme.expense,
+              ),
               child: Text(strings.delete),
             ),
           ],
@@ -99,20 +101,22 @@ class TransactionDetailSheet extends ConsumerWidget {
     final isIncome = transaction.type == 'income';
     final walletsAsync = ref.watch(walletsProvider);
 
-    final primaryColor = isIncome ? AppTheme.income : AppTheme.expense;
+    final primaryColor = isIncome
+        ? context.pulseTheme.income
+        : context.pulseTheme.expense;
     final transactionIconColor = isIncome
-        ? AppTheme.income
+        ? context.pulseTheme.income
         : AppTheme.categoryIconColor(transaction.category);
     final transactionIcon = isIncome
         ? Icons.arrow_downward_rounded
         : _categoryIcon(transaction.category);
     final iconBackground = isIncome
-        ? AppTheme.incomeSurface
+        ? context.pulseTheme.incomeSurface
         : AppTheme.categoryIconSurface(transaction.category);
 
     return Container(
-      decoration: const BoxDecoration(
-        color: AppTheme.background,
+      decoration: BoxDecoration(
+        color: context.pulseTheme.background,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: SafeArea(
@@ -127,7 +131,7 @@ class TransactionDetailSheet extends ConsumerWidget {
                   width: 42,
                   height: 5,
                   decoration: BoxDecoration(
-                    color: AppTheme.line,
+                    color: context.pulseTheme.line,
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
@@ -138,10 +142,10 @@ class TransactionDetailSheet extends ConsumerWidget {
                   Expanded(
                     child: Text(
                       strings.transactionDetail,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 21,
                         fontWeight: FontWeight.w500,
-                        color: AppTheme.ink,
+                        color: context.pulseTheme.ink,
                       ),
                     ),
                   ),
@@ -158,13 +162,13 @@ class TransactionDetailSheet extends ConsumerWidget {
                   vertical: 25,
                   horizontal: 18,
                 ),
-                decoration: AppTheme.raisedDecoration(radius: 22),
+                decoration: context.pulseTheme.raisedDecoration(radius: 22),
                 child: Column(
                   children: [
                     Container(
                       width: 58,
                       height: 58,
-                      decoration: AppTheme.raisedDecoration(
+                      decoration: context.pulseTheme.raisedDecoration(
                         radius: 18,
                         color: iconBackground,
                         depth: 0.48,
@@ -179,10 +183,10 @@ class TransactionDetailSheet extends ConsumerWidget {
                     Text(
                       _resolveTitle(strings),
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w500,
-                        color: AppTheme.ink,
+                        color: context.pulseTheme.ink,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -223,16 +227,16 @@ class TransactionDetailSheet extends ConsumerWidget {
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(18),
-                decoration: AppTheme.raisedDecoration(radius: 20),
+                decoration: context.pulseTheme.raisedDecoration(radius: 20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       strings.isId ? 'Informasi' : 'Information',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w500,
-                        color: AppTheme.ink,
+                        color: context.pulseTheme.ink,
                       ),
                     ),
                     const SizedBox(height: 18),
@@ -241,14 +245,14 @@ class TransactionDetailSheet extends ConsumerWidget {
                       value: strings.categoryLabel(transaction.category),
                       icon: Icons.category_outlined,
                     ),
-                    const Divider(height: 25, color: AppTheme.line),
+                    Divider(height: 25, color: context.pulseTheme.line),
                     _buildWalletRow(walletsAsync, strings),
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.symmetric(vertical: 12),
                       child: Divider(
                         height: 1,
                         thickness: 1,
-                        color: AppTheme.line,
+                        color: context.pulseTheme.line,
                       ),
                     ),
                     _DetailRow(
@@ -259,7 +263,7 @@ class TransactionDetailSheet extends ConsumerWidget {
                       ).format(transaction.transactionDate),
                       icon: Icons.calendar_today_outlined,
                     ),
-                    const Divider(height: 25, color: AppTheme.line),
+                    Divider(height: 25, color: context.pulseTheme.line),
                     _DetailRow(
                       label: strings.isId ? 'Waktu' : 'Time',
                       value: _timeFormatter.format(transaction.transactionDate),
@@ -267,7 +271,7 @@ class TransactionDetailSheet extends ConsumerWidget {
                     ),
                     if (transaction.note != null &&
                         transaction.note!.trim().isNotEmpty) ...[
-                      const Divider(height: 25, color: AppTheme.line),
+                      Divider(height: 25, color: context.pulseTheme.line),
                       _DetailRow(
                         label: strings.note,
                         value: transaction.note!.trim(),
@@ -286,8 +290,8 @@ class TransactionDetailSheet extends ConsumerWidget {
                       icon: const Icon(Icons.edit_rounded),
                       label: Text(strings.edit),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppTheme.primary,
-                        side: const BorderSide(color: AppTheme.primary),
+                        foregroundColor: context.pulseTheme.primaryText,
+                        side: BorderSide(color: context.pulseTheme.primaryText),
                         minimumSize: const Size(0, 52),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(15),
@@ -302,8 +306,8 @@ class TransactionDetailSheet extends ConsumerWidget {
                       icon: const Icon(Icons.delete_outline_rounded),
                       label: Text(strings.delete),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.expenseSurface,
-                        foregroundColor: AppTheme.expense,
+                        backgroundColor: context.pulseTheme.expenseSurface,
+                        foregroundColor: context.pulseTheme.expense,
                         elevation: 0,
                         minimumSize: const Size(0, 52),
                         shape: RoundedRectangleBorder(
@@ -413,7 +417,7 @@ class _DetailRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 19, color: AppTheme.muted),
+        Icon(icon, size: 19, color: context.pulseTheme.muted),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -421,15 +425,15 @@ class _DetailRow extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: const TextStyle(fontSize: 11, color: AppTheme.muted),
+                style: TextStyle(fontSize: 11, color: context.pulseTheme.muted),
               ),
               const SizedBox(height: 4),
               Text(
                 value,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
-                  color: AppTheme.ink,
+                  color: context.pulseTheme.ink,
                 ),
               ),
             ],

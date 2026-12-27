@@ -39,54 +39,55 @@ class LanguagePreferenceCard extends ConsumerWidget {
       );
     }
 
+    final tokens = context.pulseTheme;
     return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
+      padding: const EdgeInsets.all(15),
+      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: AppTheme.primarySurface,
-                  borderRadius: BorderRadius.circular(14),
+                width: 40,
+                height: 40,
+                decoration: tokens.iconWellDecoration(
+                  tintColor: tokens.primaryText,
+                  softBackground: tokens.primarySurface,
+                  radius: 12,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.translate_rounded,
-                  color: AppTheme.primary,
-                  size: 21,
+                  color: tokens.iconWellForeground(tokens.primaryText),
+                  size: 19,
                 ),
               ),
-              const SizedBox(width: 13),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       strings.languageSectionTitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: AppTheme.ink,
+                        fontWeight: FontWeight.w600,
+                        color: tokens.ink,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 2),
                     Text(
                       strings.languageSectionSubtitle,
-                      style: const TextStyle(
-                        fontSize: 10,
-                        color: AppTheme.muted,
-                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11, color: tokens.muted),
                     ),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           PulseSegmentedControl<AppLanguage>(
             height: 38,
             value: currentLanguage,

@@ -22,6 +22,9 @@ class DashboardHeader extends ConsumerWidget {
         );
     final now = DateTime.now();
 
+    final tokens = context.pulseTheme;
+    final radius = BorderRadius.circular(tokens.dynamicControlRadius + 3);
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -29,68 +32,69 @@ class DashboardHeader extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(strings.dashboardTitle, style: AppTheme.pageTitleStyle),
+              Text(strings.dashboardTitle, style: tokens.pageTitleStyle),
               const SizedBox(height: 6),
               Text(
                 strings.formatFullDate(now),
-                style: const TextStyle(fontSize: 13, color: AppTheme.muted),
+                style: TextStyle(fontSize: 13, color: tokens.muted),
               ),
             ],
           ),
         ),
         const SizedBox(width: 12),
-        Material(
-          color: AppTheme.surface,
-          elevation: 4,
-          shadowColor: AppTheme.shadowDark.withValues(alpha: 0.42),
-          borderRadius: BorderRadius.circular(16),
-          child: InkWell(
-            onTap: onOpenNotifications,
-            borderRadius: BorderRadius.circular(16),
-            child: SizedBox(
-              width: 46,
-              height: 46,
-              child: Stack(
-                alignment: Alignment.center,
-                clipBehavior: Clip.none,
-                children: [
-                  const Icon(
-                    Icons.notifications_none_rounded,
-                    color: AppTheme.ink,
-                    size: 22,
-                  ),
-                  if (unreadCount > 0)
-                    Positioned(
-                      top: 7,
-                      right: 7,
-                      child: Container(
-                        constraints: const BoxConstraints(
-                          minWidth: 8,
-                          minHeight: 8,
-                        ),
-                        padding: unreadCount > 9
-                            ? const EdgeInsets.symmetric(
-                                horizontal: 4,
-                                vertical: 2,
-                              )
-                            : EdgeInsets.zero,
-                        decoration: BoxDecoration(
-                          color: AppTheme.expense,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: unreadCount > 9
-                            ? Text(
-                                unreadCount > 99 ? '99+' : '$unreadCount',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 8,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              )
-                            : const SizedBox(width: 8, height: 8),
-                      ),
+        Container(
+          decoration: tokens.raisedDecoration(radius: 16, depth: 0.65),
+          child: Material(
+            type: MaterialType.transparency,
+            borderRadius: radius,
+            child: InkWell(
+              onTap: onOpenNotifications,
+              borderRadius: radius,
+              child: SizedBox(
+                width: 46,
+                height: 46,
+                child: Stack(
+                  alignment: Alignment.center,
+                  clipBehavior: Clip.none,
+                  children: [
+                    Icon(
+                      Icons.notifications_none_rounded,
+                      color: tokens.ink,
+                      size: 22,
                     ),
-                ],
+                    if (unreadCount > 0)
+                      Positioned(
+                        top: 7,
+                        right: 7,
+                        child: Container(
+                          constraints: const BoxConstraints(
+                            minWidth: 8,
+                            minHeight: 8,
+                          ),
+                          padding: unreadCount > 9
+                              ? const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                  vertical: 2,
+                                )
+                              : EdgeInsets.zero,
+                          decoration: BoxDecoration(
+                            color: tokens.expense,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: unreadCount > 9
+                              ? Text(
+                                  unreadCount > 99 ? '99+' : '$unreadCount',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 8,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                )
+                              : const SizedBox(width: 8, height: 8),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),

@@ -6,6 +6,7 @@ import '../../../../core/localization/app_locale_provider.dart';
 import '../../../../core/notifications/finance_reminder_notification_service.dart';
 import '../../../../shared/widgets/pulse_toast.dart';
 
+/// Compact, theme-aware Finance Pulse reminder control.
 class FinanceReminderCard extends ConsumerStatefulWidget {
   const FinanceReminderCard({super.key});
 
@@ -118,61 +119,68 @@ class _FinanceReminderCardState extends ConsumerState<FinanceReminderCard>
   @override
   Widget build(BuildContext context) {
     final strings = ref.watch(appStringsProvider);
+    final tokens = context.pulseTheme;
     final switchEnabled = !_isLoading && !_isSaving && _isSupported && _isReady;
-    final showSettingsButton =
+    final permissionBlocked =
         _isSupported &&
         (_permissionDenied || (_isEnabled && !_notificationsAllowed));
 
-    final description = !_isSupported
+    final subtitle = !_isSupported
         ? strings.reminderAndroidOnly
-        : !_isReady
-        ? strings.reminderServiceUnavailable
-        : _isEnabled && !_notificationsAllowed
-        ? strings.reminderBlockedByAndroid
-        : _isEnabled
-        ? strings.reminderEnabledDesc
-        : strings.reminderDisabledDesc;
+        : permissionBlocked
+        ? strings.permissionOffShort
+        : strings.reminderTimeCompact;
 
     return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
           Row(
             children: [
               Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: AppTheme.primarySurface,
-                  borderRadius: BorderRadius.circular(14),
+                width: 40,
+                height: 40,
+                decoration: tokens.iconWellDecoration(
+                  tintColor: tokens.primaryText,
+                  softBackground: tokens.primarySurface,
+                  radius: 12,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.notifications_active_outlined,
-                  color: AppTheme.primary,
-                  size: 21,
+                  color: tokens.iconWellForeground(tokens.primaryText),
+                  size: 19,
                 ),
               ),
-              const SizedBox(width: 13),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       strings.financeReminders,
-                      style: const TextStyle(
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
                         fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: AppTheme.ink,
+                        fontWeight: FontWeight.w600,
+                        color: tokens.ink,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 2),
                     Text(
-                      strings.dailyFinanceReminders,
-                      style: const TextStyle(
-                        fontSize: 10,
-                        color: AppTheme.muted,
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: permissionBlocked
+                            ? tokens.warning
+                            : tokens.muted,
+                        fontWeight: permissionBlocked
+                            ? FontWeight.w600
+                            : FontWeight.w400,
                       ),
                     ),
                   ],
@@ -180,8 +188,8 @@ class _FinanceReminderCardState extends ConsumerState<FinanceReminderCard>
               ),
               if (_isLoading || _isSaving)
                 const SizedBox(
-                  width: 22,
-                  height: 22,
+                  width: 20,
+                  height: 20,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               else
@@ -191,30 +199,24 @@ class _FinanceReminderCardState extends ConsumerState<FinanceReminderCard>
                 ),
             ],
           ),
-          const SizedBox(height: 12),
-          Text(
-            description,
-            style: const TextStyle(fontSize: 11, color: AppTheme.muted),
-          ),
-          if (_isSupported && _isReady) ...[
-            const SizedBox(height: 5),
-            Text(
-              strings.reminderScheduleHint,
-              style: const TextStyle(
-                fontSize: 10,
-                color: AppTheme.primary,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-          if (showSettingsButton) ...[
+          if (permissionBlocked) ...[
             const SizedBox(height: 8),
             Align(
-              alignment: Alignment.centerLeft,
+              alignment: Alignment.centerRight,
               child: TextButton.icon(
                 onPressed: _service.openNotificationSettings,
-                icon: const Icon(Icons.settings_outlined, size: 16),
-                label: Text(strings.openNotificationSettings),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                ),
+                icon: const Icon(Icons.settings_outlined, size: 15),
+                label: Text(
+                  strings.openSettingsShort,
+                  style: const TextStyle(fontSize: 12),
+                ),
               ),
             ),
           ],

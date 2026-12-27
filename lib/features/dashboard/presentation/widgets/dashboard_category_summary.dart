@@ -18,25 +18,27 @@ class DashboardCategorySummary extends ConsumerWidget {
     final categories = summary.categorySpending;
     final visibleCategories = categories.take(5).toList(growable: false);
 
+    final tokens = context.pulseTheme;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
-      decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
+      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             strings.expenseByCategory,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
-              fontWeight: FontWeight.w500,
-              color: AppTheme.ink,
+              fontWeight: FontWeight.w600,
+              color: tokens.ink,
             ),
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 4),
           Text(
             strings.expenseByCategorySubtitle,
-            style: const TextStyle(fontSize: 12, color: AppTheme.muted),
+            style: TextStyle(fontSize: 12, color: tokens.muted),
           ),
           const SizedBox(height: 18),
           if (categories.isEmpty)
@@ -45,18 +47,18 @@ class DashboardCategorySummary extends ConsumerWidget {
               child: Center(
                 child: Column(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.pie_chart_outline_rounded,
                       size: 30,
-                      color: AppTheme.chartMid,
+                      color: tokens.chartMid,
                     ),
                     const SizedBox(height: 8),
                     Text(
                       strings.noExpensesInPeriod,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
-                        color: AppTheme.ink,
+                        color: tokens.ink,
                       ),
                     ),
                   ],
@@ -68,6 +70,14 @@ class DashboardCategorySummary extends ConsumerWidget {
               final progress = (item.percentage / 100)
                   .clamp(0.0, 1.0)
                   .toDouble();
+              final catColor = AppTheme.categoryIconColor(
+                item.category,
+                isDark: tokens.isDark,
+              );
+              final catSurface = AppTheme.categoryIconSurface(
+                item.category,
+                isDark: tokens.isDark,
+              );
 
               return Padding(
                 padding: const EdgeInsets.only(bottom: 16),
@@ -79,17 +89,15 @@ class DashboardCategorySummary extends ConsumerWidget {
                         Container(
                           width: 34,
                           height: 34,
-                          decoration: AppTheme.raisedDecoration(
+                          decoration: tokens.iconWellDecoration(
+                            tintColor: catColor,
+                            softBackground: catSurface,
                             radius: 11,
-                            color: DashboardCategoryStyle.background(
-                              item.category,
-                            ),
-                            depth: 0.42,
                           ),
                           child: Icon(
                             DashboardCategoryStyle.icon(item.category),
                             size: 17,
-                            color: DashboardCategoryStyle.color(item.category),
+                            color: tokens.iconWellForeground(catColor),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -98,20 +106,20 @@ class DashboardCategorySummary extends ConsumerWidget {
                             strings.categoryLabel(item.category),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
-                              color: AppTheme.ink,
+                              color: tokens.ink,
                             ),
                           ),
                         ),
                         const SizedBox(width: 8),
                         Text(
                           FinanceFormatter.rupiah(item.amount),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                            color: AppTheme.ink,
+                            fontWeight: FontWeight.w600,
+                            color: tokens.ink,
                           ),
                         ),
                       ],
@@ -125,10 +133,8 @@ class DashboardCategorySummary extends ConsumerWidget {
                             child: LinearProgressIndicator(
                               value: progress,
                               minHeight: 6,
-                              backgroundColor: AppTheme.primarySurface,
-                              valueColor: AlwaysStoppedAnimation(
-                                DashboardCategoryStyle.color(item.category),
-                              ),
+                              backgroundColor: tokens.primarySurface,
+                              valueColor: AlwaysStoppedAnimation(catColor),
                             ),
                           ),
                         ),
@@ -138,9 +144,9 @@ class DashboardCategorySummary extends ConsumerWidget {
                           child: Text(
                             '${item.percentage.toStringAsFixed(1)}%',
                             textAlign: TextAlign.end,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 10,
-                              color: AppTheme.muted,
+                              color: tokens.muted,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -159,7 +165,7 @@ class DashboardCategorySummary extends ConsumerWidget {
                     visibleCategories.length,
                     categories.length,
                   ),
-                  style: const TextStyle(fontSize: 10, color: AppTheme.muted),
+                  style: TextStyle(fontSize: 10, color: tokens.muted),
                 ),
               ),
           ],

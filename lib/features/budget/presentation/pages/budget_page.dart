@@ -72,7 +72,9 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
             ),
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              style: TextButton.styleFrom(foregroundColor: AppTheme.expense),
+              style: TextButton.styleFrom(
+                foregroundColor: context.pulseTheme.expense,
+              ),
               child: Text(strings.delete),
             ),
           ],
@@ -112,7 +114,7 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: AppTheme.background,
+      backgroundColor: context.pulseTheme.background,
       body: SafeArea(
         child: Column(
           children: [
@@ -145,7 +147,7 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openBudgetForm(),
-        backgroundColor: AppTheme.primary,
+        backgroundColor: context.pulseTheme.primaryText,
         foregroundColor: Colors.white,
         elevation: 4,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
@@ -162,7 +164,10 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
           if (Navigator.of(context).canPop()) ...[
             IconButton(
               onPressed: () => Navigator.of(context).pop(),
-              icon: const Icon(Icons.arrow_back_rounded, color: AppTheme.ink),
+              icon: Icon(
+                Icons.arrow_back_rounded,
+                color: context.pulseTheme.ink,
+              ),
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
             ),
@@ -172,11 +177,17 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(strings.monthlyBudget, style: AppTheme.pageTitleStyle),
+                Text(
+                  strings.monthlyBudget,
+                  style: context.pulseTheme.pageTitleStyle,
+                ),
                 const SizedBox(height: 5),
                 Text(
                   strings.manageBudgetSubtitle,
-                  style: const TextStyle(fontSize: 12, color: AppTheme.muted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: context.pulseTheme.muted,
+                  ),
                 ),
               ],
             ),
@@ -184,10 +195,10 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
           Container(
             width: 44,
             height: 44,
-            decoration: AppTheme.raisedDecoration(radius: 15),
-            child: const Icon(
+            decoration: context.pulseTheme.raisedDecoration(radius: 15),
+            child: Icon(
               Icons.account_balance_wallet_outlined,
-              color: AppTheme.primary,
+              color: context.pulseTheme.primaryText,
             ),
           ),
         ],
@@ -221,16 +232,16 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
             Expanded(
               child: Text(
                 strings.categoryBudgets,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w500,
-                  color: AppTheme.ink,
+                  color: context.pulseTheme.ink,
                 ),
               ),
             ),
             Text(
               strings.categoriesCount(budgets.length),
-              style: const TextStyle(fontSize: 11, color: AppTheme.muted),
+              style: TextStyle(fontSize: 11, color: context.pulseTheme.muted),
             ),
           ],
         ),
@@ -261,30 +272,33 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-      decoration: AppTheme.raisedDecoration(radius: 16),
+      decoration: context.pulseTheme.raisedDecoration(radius: 16),
       child: Row(
         children: [
           IconButton(
             onPressed: () => _changeMonth(-1),
-            icon: const Icon(Icons.chevron_left_rounded, color: AppTheme.ink),
+            icon: Icon(
+              Icons.chevron_left_rounded,
+              color: context.pulseTheme.ink,
+            ),
           ),
           Expanded(
             child: Column(
               children: [
                 Text(
                   strings.formatMonthYear(_selectedMonth),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w500,
-                    color: AppTheme.ink,
+                    color: context.pulseTheme.ink,
                   ),
                 ),
                 if (isCurrentMonth)
                   Text(
                     strings.currentMonth,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10,
-                      color: AppTheme.primary,
+                      color: context.pulseTheme.primaryText,
                     ),
                   ),
               ],
@@ -294,7 +308,9 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
             onPressed: isCurrentMonth ? null : () => _changeMonth(1),
             icon: Icon(
               Icons.chevron_right_rounded,
-              color: isCurrentMonth ? AppTheme.line : AppTheme.ink,
+              color: isCurrentMonth
+                  ? context.pulseTheme.line
+                  : context.pulseTheme.ink,
             ),
           ),
         ],
@@ -317,7 +333,7 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
-      decoration: AppTheme.raisedDecoration(
+      decoration: context.pulseTheme.raisedDecoration(
         radius: AppTheme.radiusPanel,
         color: AppTheme.heroSurface,
         depth: 1.08,
@@ -367,7 +383,9 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
               minHeight: 8,
               backgroundColor: AppTheme.heroLine,
               valueColor: AlwaysStoppedAnimation(
-                overBudget ? AppTheme.expense : AppTheme.income,
+                overBudget
+                    ? context.pulseTheme.expense
+                    : context.pulseTheme.income,
               ),
             ),
           ),
@@ -402,15 +420,15 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
     final isExceeded = spent > budget.amount;
     final isWarning = progress >= 0.8 && !isExceeded;
     final statusColor = isExceeded
-        ? AppTheme.expense
+        ? context.pulseTheme.expense
         : isWarning
         ? const Color(0xFFE69A42)
-        : AppTheme.income;
+        : context.pulseTheme.income;
     final remaining = budget.amount - spent;
 
     return Container(
       padding: const EdgeInsets.all(17),
-      decoration: AppTheme.raisedDecoration(radius: 20),
+      decoration: context.pulseTheme.raisedDecoration(radius: 20),
       child: Column(
         children: [
           Row(
@@ -418,7 +436,7 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
               Container(
                 width: 43,
                 height: 43,
-                decoration: AppTheme.raisedDecoration(
+                decoration: context.pulseTheme.raisedDecoration(
                   radius: 14,
                   color: AppTheme.categoryIconSurface(budget.category),
                   depth: 0.42,
@@ -436,10 +454,10 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
                   children: [
                     Text(
                       strings.categoryLabel(budget.category),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
-                        color: AppTheme.ink,
+                        color: context.pulseTheme.ink,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -469,9 +487,9 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
                 ),
               ),
               PopupMenuButton<String>(
-                icon: const Icon(
+                icon: Icon(
                   Icons.more_vert_rounded,
-                  color: AppTheme.muted,
+                  color: context.pulseTheme.muted,
                 ),
                 onSelected: (value) {
                   if (value == 'edit') {
@@ -495,10 +513,10 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
                     value: 'delete',
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.delete_outline_rounded,
                           size: 18,
-                          color: AppTheme.expense,
+                          color: context.pulseTheme.expense,
                         ),
                         const SizedBox(width: 10),
                         Text(strings.delete),
@@ -515,7 +533,7 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
             child: LinearProgressIndicator(
               value: safeProgress,
               minHeight: 8,
-              backgroundColor: AppTheme.primarySurface,
+              backgroundColor: context.pulseTheme.primarySurface,
               valueColor: AlwaysStoppedAnimation(statusColor),
             ),
           ),
@@ -526,7 +544,7 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
                 child: _BudgetAmount(
                   label: strings.isId ? 'Terpakai' : 'Spent',
                   value: FinanceFormatter.rupiah(spent),
-                  color: AppTheme.ink,
+                  color: context.pulseTheme.ink,
                 ),
               ),
               Expanded(
@@ -535,7 +553,9 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
                   value: FinanceFormatter.rupiah(
                     remaining < 0 ? remaining.abs() : remaining,
                   ),
-                  color: isExceeded ? AppTheme.expense : AppTheme.income,
+                  color: isExceeded
+                      ? context.pulseTheme.expense
+                      : context.pulseTheme.income,
                   alignEnd: true,
                 ),
               ),
@@ -546,7 +566,7 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
             alignment: Alignment.centerLeft,
             child: Text(
               '${strings.isId ? 'Batas' : 'Limit'}: ${FinanceFormatter.rupiah(budget.amount)}',
-              style: const TextStyle(fontSize: 10, color: AppTheme.muted),
+              style: TextStyle(fontSize: 10, color: context.pulseTheme.muted),
             ),
           ),
         ],
@@ -558,36 +578,36 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 38),
-      decoration: AppTheme.raisedDecoration(radius: 20),
+      decoration: context.pulseTheme.raisedDecoration(radius: 20),
       child: Column(
         children: [
           Container(
             width: 68,
             height: 68,
             decoration: BoxDecoration(
-              color: AppTheme.primarySurface,
+              color: context.pulseTheme.primarySurface,
               borderRadius: BorderRadius.circular(AppTheme.radiusCard),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.account_balance_wallet_outlined,
-              color: AppTheme.primary,
+              color: context.pulseTheme.primaryText,
               size: 32,
             ),
           ),
           const SizedBox(height: 16),
           Text(
             strings.noBudgetsYet,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w500,
-              color: AppTheme.ink,
+              color: context.pulseTheme.ink,
             ),
           ),
           const SizedBox(height: 7),
           Text(
             strings.noBudgetsEmptySubtitle,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12, color: AppTheme.muted),
+            style: TextStyle(fontSize: 12, color: context.pulseTheme.muted),
           ),
           const SizedBox(height: 18),
           OutlinedButton.icon(
@@ -677,7 +697,7 @@ class _BudgetAmount extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: 10, color: AppTheme.muted),
+          style: TextStyle(fontSize: 10, color: context.pulseTheme.muted),
         ),
         const SizedBox(height: 5),
         Text(

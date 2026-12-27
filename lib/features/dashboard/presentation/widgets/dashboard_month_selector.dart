@@ -34,16 +34,20 @@ class DashboardMonthSelector extends ConsumerWidget {
       }
     }
 
+    final tokens = context.pulseTheme;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-      decoration: AppTheme.raisedDecoration(radius: 18),
+      decoration: tokens.styleId == PulseInterfaceStyleId.neumorphism
+          ? tokens.insetDecoration(radius: 18)
+          : tokens.raisedDecoration(radius: 18, depth: 0.65),
       child: Row(
         children: [
           IconButton(
             onPressed: canGoPrevious ? notifier.previousMonth : null,
             icon: const Icon(Icons.chevron_left_rounded),
-            color: AppTheme.ink,
-            disabledColor: AppTheme.line,
+            color: tokens.ink,
+            disabledColor: tokens.line,
           ),
           Expanded(
             child: InkWell(
@@ -54,25 +58,25 @@ class DashboardMonthSelector extends ConsumerWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.calendar_month_rounded,
                       size: 17,
-                      color: AppTheme.primary,
+                      color: tokens.primaryText,
                     ),
                     const SizedBox(width: 9),
                     Text(
                       strings.formatMonthYear(selectedMonth),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
-                        color: AppTheme.ink,
+                        color: tokens.ink,
                       ),
                     ),
                     const SizedBox(width: 5),
-                    const Icon(
+                    Icon(
                       Icons.keyboard_arrow_down_rounded,
                       size: 18,
-                      color: AppTheme.muted,
+                      color: tokens.muted,
                     ),
                   ],
                 ),
@@ -82,8 +86,8 @@ class DashboardMonthSelector extends ConsumerWidget {
           IconButton(
             onPressed: canGoNext ? notifier.nextMonth : null,
             icon: const Icon(Icons.chevron_right_rounded),
-            color: AppTheme.ink,
-            disabledColor: AppTheme.line,
+            color: tokens.ink,
+            disabledColor: tokens.line,
           ),
         ],
       ),

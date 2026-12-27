@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_theme.dart';
+import '../../../../app/theme/pulse_theme_provider.dart';
 import '../../../../core/localization/app_locale_provider.dart';
 import '../../../../core/localization/app_strings.dart';
+import '../../../../shared/widgets/pulse_style_backdrop.dart';
 import '../../../../shared/widgets/pulse_toast.dart';
 import '../../../backup/presentation/widgets/local_backup_card.dart';
 import '../../data/profile_media_image_service.dart';
@@ -15,6 +17,7 @@ import '../widgets/finance_reminder_card.dart';
 import '../widgets/language_preference_card.dart';
 import '../widgets/profile_header_card.dart';
 import '../widgets/profile_personalization_section.dart';
+import 'appearance_page.dart';
 
 class _EditProfileNameDialog extends StatefulWidget {
   const _EditProfileNameDialog({
@@ -142,11 +145,14 @@ class ProfilePage extends ConsumerWidget {
     String currentName,
   ) async {
     final strings = ref.read(appStringsProvider);
+    final tokens = context.pulseTheme;
     final action = await showModalBottomSheet<_ProfileEditAction>(
       context: context,
-      backgroundColor: AppTheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      backgroundColor: tokens.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(tokens.style.sheetRadius),
+        ),
       ),
       builder: (sheetContext) => SafeArea(
         child: Padding(
@@ -160,19 +166,19 @@ class ProfilePage extends ConsumerWidget {
                   width: 38,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppTheme.muted.withValues(alpha: 0.35),
+                    color: tokens.muted.withValues(alpha: 0.35),
                     borderRadius: BorderRadius.circular(99),
                   ),
                 ),
               ),
               const SizedBox(height: 18),
-              Text(strings.editProfile, style: AppTheme.sectionTitleStyle),
+              Text(strings.editProfile, style: tokens.sectionTitleStyle),
               const SizedBox(height: 10),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(
+                leading: Icon(
                   Icons.photo_camera_back_outlined,
-                  color: AppTheme.primary,
+                  color: tokens.primaryText,
                 ),
                 title: Text(strings.changeProfilePhoto),
                 subtitle: Text(strings.chooseAndCropPhoto),
@@ -182,10 +188,7 @@ class ProfilePage extends ConsumerWidget {
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(
-                  Icons.edit_outlined,
-                  color: AppTheme.primary,
-                ),
+                leading: Icon(Icons.edit_outlined, color: tokens.primaryText),
                 title: Text(strings.editDisplayName),
                 subtitle: Text(strings.editDisplayNameSubtitle),
                 onTap: () =>
@@ -366,97 +369,127 @@ class ProfilePage extends ConsumerWidget {
     final strings = ref.watch(appStringsProvider);
     final profileAsync = ref.watch(appProfileProvider);
     final profileMedia = ref.watch(profileMediaProvider);
+    final activeThemeId = ref.watch(pulseThemeIdProvider);
+    final activeStyleId = ref.watch(pulseInterfaceStyleIdProvider);
+    final tokens = context.pulseTheme;
+    final appearanceSummary =
+        '${PulseThemeCatalog.byId(activeThemeId).name} · ${PulseInterfaceStyleCatalog.byId(activeStyleId).name}';
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: AppTheme.background,
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 22, 20, 100),
-          children: [
-            Text(strings.profileTitle, style: AppTheme.pageTitleStyle),
-            const SizedBox(height: 5),
-            Text(
-              strings.profileSubtitle,
-              style: const TextStyle(fontSize: 12, color: AppTheme.muted),
-            ),
-            const SizedBox(height: 24),
-            profileAsync.when(
-              loading: () => ProfileHeaderCard(
-                name: strings.loadingProfile,
-                subtitle: strings.personalFinance,
+      backgroundColor: tokens.background,
+      body: PulseStyleBackdrop(
+        child: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 108),
+            children: [
+              Text(strings.profileTitle, style: tokens.pageTitleStyle),
+              const SizedBox(height: 5),
+              Text(
+                strings.profileSubtitle,
+                style: TextStyle(fontSize: 12, color: tokens.muted),
               ),
-              error: (error, stackTrace) => ProfileHeaderCard(
-                name: strings.profileUnavailable,
-                subtitle: strings.personalFinance,
-              ),
-              data: (profile) {
-                final name = profile?.displayName.trim() ?? '';
-                return ProfileHeaderCard(
-                  name: name.isEmpty ? strings.setDisplayName : name,
+              const SizedBox(height: 24),
+              profileAsync.when(
+                loading: () => ProfileHeaderCard(
+                  name: strings.loadingProfile,
                   subtitle: strings.personalFinance,
-                  initial: name.isEmpty
-                      ? 'F'
-                      : name.substring(0, 1).toUpperCase(),
-                  avatarPath: profileMedia.avatarPath,
-                  editTooltip: strings.editProfile,
-                  onEdit: () => _openProfileEditor(context, ref, name),
-                );
-              },
-            ),
-            const SizedBox(height: 24),
-            _SectionLabel(strings.personalization),
-            const SizedBox(height: 12),
-            TotalBalanceBackgroundCard(
-              imagePath: profileMedia.balanceBackgroundPath,
-              strings: strings,
-              onChange: () => _changeBalanceBackground(context, ref),
-              onReset: profileMedia.balanceBackgroundPath == null
-                  ? null
-                  : () => _resetBalanceBackground(context, ref),
-            ),
-            const SizedBox(height: 12),
-            TotalBalanceLayoutCard(
-              alignment: profileMedia.balanceAlignment,
-              strings: strings,
-              onChanged: (alignment) => unawaited(
-                _changeBalanceContentAlignment(context, ref, alignment),
+                ),
+                error: (error, stackTrace) => ProfileHeaderCard(
+                  name: strings.profileUnavailable,
+                  subtitle: strings.personalFinance,
+                ),
+                data: (profile) {
+                  final name = profile?.displayName.trim() ?? '';
+                  return ProfileHeaderCard(
+                    name: name.isEmpty ? strings.setDisplayName : name,
+                    subtitle: strings.personalFinance,
+                    initial: name.isEmpty
+                        ? 'F'
+                        : name.substring(0, 1).toUpperCase(),
+                    avatarPath: profileMedia.avatarPath,
+                    editTooltip: strings.editProfile,
+                    onEdit: () => _openProfileEditor(context, ref, name),
+                  );
+                },
               ),
-            ),
-            const SizedBox(height: 28),
-            _SectionLabel(strings.financialManagement),
-            const SizedBox(height: 12),
-            _ProfileMenuItem(
-              icon: Icons.account_balance_wallet_outlined,
-              title: strings.myWallets,
-              subtitle: strings.manageWalletsMenuSubtitle,
-              onTap: onOpenWallets,
-            ),
-            const SizedBox(height: 24),
-            _SectionLabel(strings.dataAndBackup),
-            const SizedBox(height: 12),
-            const LocalBackupCard(),
-            const SizedBox(height: 24),
-            _SectionLabel(strings.preferences),
-            const SizedBox(height: 12),
-            const LanguagePreferenceCard(),
-            const SizedBox(height: 10),
-            _ProfileInfoItem(
-              icon: Icons.currency_exchange_rounded,
-              title: strings.currencyTitle,
-              subtitle: strings.currencySubtitle,
-            ),
-            const SizedBox(height: 10),
-            const FinanceReminderCard(),
-            const SizedBox(height: 24),
-            _SectionLabel(strings.about),
-            const SizedBox(height: 12),
-            _ProfileInfoItem(
-              icon: Icons.account_balance_outlined,
-              title: strings.appName,
-              subtitle: strings.aboutSubtitle,
-            ),
-          ],
+              const SizedBox(height: 24),
+              _SectionLabel(strings.personalization),
+              const SizedBox(height: 12),
+              _ProfileMenuItem(
+                key: const ValueKey('profile-appearance-menu-item'),
+                icon: Icons.palette_outlined,
+                title: strings.appearanceTitle,
+                subtitle: appearanceSummary,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const AppearancePage()),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TotalBalanceBackgroundCard(
+                imagePath: profileMedia.balanceBackgroundPath,
+                strings: strings,
+                onChange: () => _changeBalanceBackground(context, ref),
+                onReset: profileMedia.balanceBackgroundPath == null
+                    ? null
+                    : () => _resetBalanceBackground(context, ref),
+              ),
+              const SizedBox(height: 12),
+              TotalBalanceLayoutCard(
+                alignment: profileMedia.balanceAlignment,
+                strings: strings,
+                onChanged: (alignment) => unawaited(
+                  _changeBalanceContentAlignment(context, ref, alignment),
+                ),
+              ),
+              const SizedBox(height: 24),
+              _SectionLabel(strings.financialManagement),
+              const SizedBox(height: 12),
+              _ProfileMenuItem(
+                icon: Icons.account_balance_wallet_outlined,
+                title: strings.myWallets,
+                subtitle: strings.manageWalletsMenuSubtitle,
+                onTap: onOpenWallets,
+              ),
+              const SizedBox(height: 24),
+              _SectionLabel(strings.dataAndBackup),
+              const SizedBox(height: 12),
+              const LocalBackupCard(),
+              const SizedBox(height: 24),
+              _SectionLabel(strings.preferences),
+              const SizedBox(height: 12),
+              const LanguagePreferenceCard(),
+              const SizedBox(height: 10),
+              _ProfileInfoItem(
+                icon: Icons.currency_exchange_rounded,
+                title: strings.currencyTitle,
+                subtitle: strings.currencySubtitle,
+              ),
+              const SizedBox(height: 10),
+              const FinanceReminderCard(),
+              const SizedBox(height: 24),
+              _SectionLabel(strings.about),
+              const SizedBox(height: 12),
+              _ProfileInfoItem(
+                icon: Icons.account_balance_outlined,
+                title: strings.appName,
+                subtitle: strings.aboutSubtitle,
+              ),
+              const SizedBox(height: 18),
+              Center(
+                child: Text(
+                  strings.createdByWatermark,
+                  key: const ValueKey('finance-pulse-credit-watermark'),
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: 0.3,
+                    color: tokens.muted.withValues(alpha: 0.78),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -469,12 +502,14 @@ class _SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
     return Text(
-      label,
-      style: const TextStyle(
-        fontSize: 10,
-        fontWeight: FontWeight.w500,
-        color: AppTheme.muted,
+      tokens.style.sectionTitleUppercase ? label.toUpperCase() : label,
+      style: TextStyle(
+        fontSize: 11,
+        fontWeight: FontWeight.w600,
+        letterSpacing: tokens.style.sectionTitleLetterSpacing,
+        color: tokens.muted,
       ),
     );
   }
@@ -482,6 +517,7 @@ class _SectionLabel extends StatelessWidget {
 
 class _ProfileMenuItem extends StatelessWidget {
   const _ProfileMenuItem({
+    super.key,
     required this.icon,
     required this.title,
     required this.subtitle,
@@ -495,21 +531,21 @@ class _ProfileMenuItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppTheme.surface,
-      elevation: 4,
-      shadowColor: AppTheme.shadowDark.withValues(alpha: 0.42),
-      borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-        child: _ProfileItemContent(
-          icon: icon,
-          title: title,
-          subtitle: subtitle,
-          trailing: const Icon(
-            Icons.chevron_right_rounded,
-            color: AppTheme.muted,
+    final tokens = context.pulseTheme;
+    final radius = BorderRadius.circular(tokens.dynamicCardRadius);
+    return Container(
+      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
+      child: Material(
+        type: MaterialType.transparency,
+        borderRadius: radius,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          child: _ProfileItemContent(
+            icon: icon,
+            title: title,
+            subtitle: subtitle,
+            trailing: Icon(Icons.chevron_right_rounded, color: tokens.muted),
           ),
         ),
       ),
@@ -530,11 +566,9 @@ class _ProfileInfoItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppTheme.surface,
-      elevation: 4,
-      shadowColor: AppTheme.shadowDark.withValues(alpha: 0.42),
-      borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+    final tokens = context.pulseTheme;
+    return Container(
+      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
       child: _ProfileItemContent(icon: icon, title: title, subtitle: subtitle),
     );
   }
@@ -555,18 +589,24 @@ class _ProfileItemContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
     return Padding(
       padding: const EdgeInsets.all(15),
       child: Row(
         children: [
           Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: AppTheme.primarySurface,
-              borderRadius: BorderRadius.circular(14),
+            width: 42,
+            height: 42,
+            decoration: tokens.iconWellDecoration(
+              tintColor: tokens.primaryText,
+              softBackground: tokens.primarySurface,
+              radius: 13,
             ),
-            child: Icon(icon, color: AppTheme.primary, size: 21),
+            child: Icon(
+              icon,
+              color: tokens.iconWellForeground(tokens.primaryText),
+              size: 20,
+            ),
           ),
           const SizedBox(width: 13),
           Expanded(
@@ -575,16 +615,16 @@ class _ProfileItemContent extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: AppTheme.ink,
+                    color: tokens.ink,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 3),
                 Text(
                   subtitle,
-                  style: const TextStyle(fontSize: 10, color: AppTheme.muted),
+                  style: TextStyle(fontSize: 11, color: tokens.muted),
                 ),
               ],
             ),

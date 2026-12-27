@@ -69,7 +69,7 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
           data: Theme.of(context).copyWith(
             colorScheme: Theme.of(
               context,
-            ).colorScheme.copyWith(primary: AppTheme.primary),
+            ).colorScheme.copyWith(primary: context.pulseTheme.primaryText),
           ),
           child: child!,
         );
@@ -164,7 +164,7 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
       hintText: hint,
       prefixIcon: prefixIcon,
       filled: true,
-      fillColor: AppTheme.background,
+      fillColor: context.pulseTheme.background,
       contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
@@ -176,15 +176,18 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppTheme.primary, width: 1.3),
+        borderSide: BorderSide(
+          color: context.pulseTheme.primaryText,
+          width: 1.3,
+        ),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppTheme.expense),
+        borderSide: BorderSide(color: context.pulseTheme.expense),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppTheme.expense, width: 1.3),
+        borderSide: BorderSide(color: context.pulseTheme.expense, width: 1.3),
       ),
     );
   }
@@ -195,11 +198,11 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppTheme.surface,
+        color: context.pulseTheme.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.shadowDark.withValues(alpha: 0.38),
+            color: context.pulseTheme.shadowDark.withValues(alpha: 0.38),
             offset: const Offset(0, -5),
             blurRadius: 18,
           ),
@@ -220,7 +223,7 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
                     width: 42,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: AppTheme.line,
+                      color: context.pulseTheme.line,
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
@@ -230,10 +233,10 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
                   _isEditing
                       ? (strings.isId ? 'Ubah Transfer' : 'Edit Transfer')
                       : strings.transferMoney,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 21,
                     fontWeight: FontWeight.w500,
-                    color: AppTheme.ink,
+                    color: context.pulseTheme.ink,
                   ),
                 ),
                 const SizedBox(height: 5),
@@ -241,7 +244,10 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
                   strings.isId
                       ? 'Pindahkan saldo antar dompet Anda.'
                       : 'Move money between your wallets.',
-                  style: const TextStyle(fontSize: 12, color: AppTheme.muted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: context.pulseTheme.muted,
+                  ),
                 ),
                 const SizedBox(height: 25),
                 if (widget.wallets.length < 2)
@@ -249,16 +255,16 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: AppTheme.primarySurface,
+                      color: context.pulseTheme.primarySurface,
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Text(
                       strings.isId
                           ? 'Anda membutuhkan minimal dua dompet aktif untuk melakukan transfer.'
                           : 'You need at least two active wallets to make a transfer.',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: AppTheme.primary,
+                        color: context.pulseTheme.primaryText,
                       ),
                     ),
                   )
@@ -304,12 +310,12 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
                       width: 38,
                       height: 38,
                       decoration: BoxDecoration(
-                        color: AppTheme.primarySurface,
+                        color: context.pulseTheme.primarySurface,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.south_rounded,
-                        color: AppTheme.primary,
+                        color: context.pulseTheme.primaryText,
                       ),
                     ),
                   ),
@@ -369,10 +375,10 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
                   const SizedBox(height: 16),
                   Text(
                     strings.isId ? 'Tanggal Transfer' : 'Transfer Date',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
-                      color: AppTheme.ink,
+                      color: context.pulseTheme.ink,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -386,29 +392,29 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
                         vertical: 16,
                       ),
                       decoration: BoxDecoration(
-                        color: AppTheme.background,
+                        color: context.pulseTheme.background,
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.calendar_today_outlined,
                             size: 19,
-                            color: AppTheme.muted,
+                            color: context.pulseTheme.muted,
                           ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
                               strings.formatShortDate(_transferDate),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
-                                color: AppTheme.ink,
+                                color: context.pulseTheme.ink,
                               ),
                             ),
                           ),
-                          const Icon(
+                          Icon(
                             Icons.keyboard_arrow_down_rounded,
-                            color: AppTheme.muted,
+                            color: context.pulseTheme.muted,
                           ),
                         ],
                       ),
@@ -438,13 +444,13 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: AppTheme.expenseSurface,
+                        color: context.pulseTheme.expenseSurface,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
                         _errorMessage!,
-                        style: const TextStyle(
-                          color: AppTheme.expense,
+                        style: TextStyle(
+                          color: context.pulseTheme.expense,
                           fontSize: 12,
                         ),
                       ),
@@ -459,11 +465,11 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
                           ? null
                           : _saveTransfer,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primarySurface,
-                        foregroundColor: AppTheme.primary,
-                        disabledBackgroundColor: AppTheme.line,
+                        backgroundColor: context.pulseTheme.primarySurface,
+                        foregroundColor: context.pulseTheme.primaryText,
+                        disabledBackgroundColor: context.pulseTheme.line,
                         elevation: 2,
-                        shadowColor: AppTheme.shadowDark.withValues(
+                        shadowColor: context.pulseTheme.shadowDark.withValues(
                           alpha: 0.42,
                         ),
                         shape: RoundedRectangleBorder(
@@ -471,12 +477,12 @@ class _TransferFormSheetState extends ConsumerState<TransferFormSheet> {
                         ),
                       ),
                       child: _isSaving
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 21,
                               height: 21,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: AppTheme.primary,
+                                color: context.pulseTheme.primaryText,
                               ),
                             )
                           : Text(

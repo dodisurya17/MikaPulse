@@ -23,33 +23,36 @@ class DashboardSpendingOverview extends ConsumerWidget {
       (currentMax, value) => value > currentMax ? value : currentMax,
     );
 
+    final tokens = context.pulseTheme;
+    final isFlat = tokens.styleId == PulseInterfaceStyleId.flatDesign;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
-      decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
+      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             strings.spendingOverview,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 16,
-              fontWeight: FontWeight.w500,
-              color: AppTheme.ink,
+              fontWeight: FontWeight.w600,
+              color: tokens.ink,
             ),
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 4),
           Text(
             strings.spendingLast7Days,
-            style: const TextStyle(fontSize: 12, color: AppTheme.muted),
+            style: TextStyle(fontSize: 12, color: tokens.muted),
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 20),
           Text(
             FinanceFormatter.rupiah(summary.weeklyExpense),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 23,
-              fontWeight: FontWeight.w500,
-              color: AppTheme.ink,
+              fontWeight: FontWeight.w600,
+              color: tokens.ink,
             ),
           ),
           const SizedBox(height: 20),
@@ -74,18 +77,15 @@ class DashboardSpendingOverview extends ConsumerWidget {
                         height: barHeight,
                         decoration: BoxDecoration(
                           color: isHighest
-                              ? AppTheme.primary
-                              : AppTheme.primarySurface,
-                          borderRadius: BorderRadius.circular(8),
+                              ? tokens.primary
+                              : tokens.primarySurface,
+                          borderRadius: BorderRadius.circular(isFlat ? 2 : 8),
                         ),
                       ),
                       const SizedBox(height: 9),
                       Text(
                         dayLabels[date.weekday - 1],
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: AppTheme.muted,
-                        ),
+                        style: TextStyle(fontSize: 11, color: tokens.muted),
                       ),
                     ],
                   ),

@@ -157,9 +157,11 @@ class _LocalBackupCardState extends ConsumerState<LocalBackupCard> {
 
     final selected = await showModalBottomSheet<LocalBackupFileInfo>(
       context: context,
-      backgroundColor: AppTheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      backgroundColor: context.pulseTheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(context.pulseTheme.style.sheetRadius),
+        ),
       ),
       builder: (sheetContext) => _BackupFilePickerSheet(
         files: _backupFiles,
@@ -178,7 +180,7 @@ class _LocalBackupCardState extends ConsumerState<LocalBackupCard> {
                 TextButton(
                   onPressed: () => Navigator.of(dialogContext).pop(true),
                   style: TextButton.styleFrom(
-                    foregroundColor: AppTheme.expense,
+                    foregroundColor: dialogContext.pulseTheme.expense,
                   ),
                   child: Text(strings.delete),
                 ),
@@ -386,21 +388,18 @@ class _LocalBackupCardState extends ConsumerState<LocalBackupCard> {
   @override
   Widget build(BuildContext context) {
     final strings = ref.watch(appStringsProvider);
+    final tokens = context.pulseTheme;
     final supportsAutomaticBackup =
         LocalBackupScheduler.instance.supportsAutomaticBackup;
     final busy = _isLoading || _isBackingUp || _isRestoring;
 
-    final automaticBackupSubtitle = !supportsAutomaticBackup
-        ? strings.autoBackupAndroidOnly
-        : !_hasAutoPassphrase
-        ? strings.autoBackupNeedPassphrase
-        : _autoBackupEnabled
-        ? strings.autoBackupRunsDailyAt(_formatTime(_backupTime))
-        : strings.autoBackupOffSubtitle;
+    final statusSummary = _lastBackupAt == null
+        ? strings.noLocalBackupYet
+        : strings.lastBackupLabel(strings.formatDateTime(_lastBackupAt!));
 
     return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: AppTheme.raisedDecoration(radius: AppTheme.radiusCard),
+      padding: const EdgeInsets.all(15),
+      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
       child: Material(
         type: MaterialType.transparency,
         child: Column(
@@ -409,80 +408,75 @@ class _LocalBackupCardState extends ConsumerState<LocalBackupCard> {
             Row(
               children: [
                 Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: AppTheme.primarySurface,
-                    borderRadius: BorderRadius.circular(14),
+                  width: 40,
+                  height: 40,
+                  decoration: tokens.iconWellDecoration(
+                    tintColor: tokens.primaryText,
+                    softBackground: tokens.primarySurface,
+                    radius: 12,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.enhanced_encryption_outlined,
-                    color: AppTheme.primary,
-                    size: 21,
+                    color: tokens.iconWellForeground(tokens.primaryText),
+                    size: 19,
                   ),
                 ),
-                const SizedBox(width: 13),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         strings.localBackupTitle,
-                        style: const TextStyle(
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: AppTheme.ink,
+                          color: tokens.ink,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 2),
                       Text(
-                        strings.localBackupSubtitle,
-                        maxLines: 2,
+                        _isLoading ? '…' : statusSummary,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 10,
-                          color: AppTheme.muted,
-                        ),
+                        style: TextStyle(fontSize: 11, color: tokens.muted),
                       ),
                     ],
                   ),
                 ),
+                if (!_isLoading && _backupFiles.isNotEmpty)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: tokens.primarySurface,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Text(
+                      '${_backupFiles.length}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: tokens.primaryText,
+                      ),
+                    ),
+                  ),
                 IconButton(
                   onPressed: () => _showSecurityInfo(strings),
                   tooltip: strings.backupSecurityTitle,
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.info_outline_rounded,
-                    color: AppTheme.muted,
-                    size: 19,
+                    color: tokens.muted,
+                    size: 18,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 14),
-            if (_isLoading)
-              const LinearProgressIndicator(minHeight: 2)
-            else ...[
-              Text(
-                _lastBackupAt == null
-                    ? strings.noLocalBackupYet
-                    : strings.lastBackupLabel(
-                        strings.formatDateTime(_lastBackupAt!),
-                      ),
-                style: const TextStyle(fontSize: 11, color: AppTheme.muted),
-              ),
-              if (_backupFiles.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(
-                  strings.storedBackupsCount(_backupFiles.length),
-                  style: const TextStyle(
-                    fontSize: 10,
-                    color: AppTheme.primary,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ],
             const SizedBox(height: 12),
             Row(
               children: [
@@ -491,13 +485,16 @@ class _LocalBackupCardState extends ConsumerState<LocalBackupCard> {
                     onPressed: busy ? null : _createBackup,
                     icon: _isBackingUp
                         ? const SizedBox(
-                            width: 16,
-                            height: 16,
+                            width: 15,
+                            height: 15,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Icon(Icons.lock_outline_rounded, size: 17),
+                        : const Icon(Icons.lock_outline_rounded, size: 16),
                     label: Text(
-                      _isBackingUp ? strings.creatingBackup : strings.backUpNow,
+                      _isBackingUp
+                          ? strings.creatingBackup
+                          : strings.createBackupShort,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -508,83 +505,103 @@ class _LocalBackupCardState extends ConsumerState<LocalBackupCard> {
                     onPressed: busy ? null : _openRestoreSheet,
                     icon: _isRestoring
                         ? const SizedBox(
-                            width: 16,
-                            height: 16,
+                            width: 15,
+                            height: 15,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Icon(Icons.restore_rounded, size: 17),
+                        : const Icon(Icons.restore_rounded, size: 16),
                     label: Text(
                       _isRestoring
                           ? strings.restoringBackup
-                          : strings.restoreBackup,
+                          : strings.restoreShort,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 14),
-            const Divider(height: 1),
-            const SizedBox(height: 8),
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              title: Text(
-                strings.autoBackupTitle,
-                style: const TextStyle(
-                  color: AppTheme.ink,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              subtitle: Text(
-                automaticBackupSubtitle,
-                style: const TextStyle(
-                  color: AppTheme.muted,
-                  fontSize: 10,
-                  height: 1.35,
-                ),
-              ),
-              value: _autoBackupEnabled,
-              onChanged: busy || !supportsAutomaticBackup
-                  ? null
-                  : _setAutomaticBackup,
-            ),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+            const SizedBox(height: 12),
+            Divider(height: 1, color: tokens.line),
+            const SizedBox(height: 6),
+            Row(
               children: [
-                OutlinedButton.icon(
-                  onPressed: busy || !supportsAutomaticBackup
-                      ? null
-                      : _selectBackupTime,
-                  icon: const Icon(Icons.schedule_rounded, size: 16),
-                  label: Text(
-                    strings.dailyBackupTimeLabel(_formatTime(_backupTime)),
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                ),
-                if (_hasAutoPassphrase)
-                  TextButton.icon(
-                    onPressed: busy ? null : _configurePassphraseForAutoBackup,
-                    icon: const Icon(Icons.key_rounded, size: 16),
-                    label: Text(
-                      strings.changePassphrase,
-                      style: const TextStyle(fontSize: 12),
+                Expanded(
+                  child: Text(
+                    strings.dailyBackupShort,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: tokens.ink,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
+                ),
+                if (supportsAutomaticBackup && _autoBackupEnabled) ...[
+                  InkWell(
+                    onTap: busy ? null : _selectBackupTime,
+                    borderRadius: BorderRadius.circular(8),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: tokens.insetDecoration(radius: 8),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.schedule_rounded,
+                            size: 13,
+                            color: tokens.primaryText,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            _formatTime(_backupTime),
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: tokens.ink,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (_hasAutoPassphrase)
+                    IconButton(
+                      onPressed: busy
+                          ? null
+                          : _configurePassphraseForAutoBackup,
+                      tooltip: strings.changePassphrase,
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(
+                        Icons.key_rounded,
+                        size: 16,
+                        color: tokens.muted,
+                      ),
+                    ),
+                  const SizedBox(width: 4),
+                ],
+                Switch.adaptive(
+                  value: _autoBackupEnabled,
+                  onChanged: busy || !supportsAutomaticBackup
+                      ? null
+                      : _setAutomaticBackup,
+                ),
               ],
             ),
             if (_lastAutoBackupError != null) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Text(
                 strings.lastAutoBackupIssue(_lastAutoBackupError!),
-                maxLines: 3,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 10,
-                  color: AppTheme.expense,
-                  height: 1.4,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  color: tokens.expense,
+                  height: 1.35,
                 ),
               ),
             ],
@@ -634,6 +651,7 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
   @override
   Widget build(BuildContext context) {
     final s = widget.strings;
+    final tokens = context.pulseTheme;
     return AlertDialog(
       title: Text(widget.title),
       content: Form(
@@ -645,9 +663,9 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
             children: [
               Text(
                 widget.description,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
-                  color: AppTheme.secondary,
+                  color: tokens.secondary,
                   height: 1.4,
                 ),
               ),
@@ -731,6 +749,7 @@ class _BackupFilePickerSheetState extends State<_BackupFilePickerSheet> {
   @override
   Widget build(BuildContext context) {
     final s = widget.strings;
+    final tokens = context.pulseTheme;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
@@ -738,7 +757,7 @@ class _BackupFilePickerSheetState extends State<_BackupFilePickerSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(s.selectBackupToRestore, style: AppTheme.sectionTitleStyle),
+            Text(s.selectBackupToRestore, style: tokens.sectionTitleStyle),
             const SizedBox(height: 12),
             if (_files.isEmpty)
               Padding(
@@ -746,7 +765,7 @@ class _BackupFilePickerSheetState extends State<_BackupFilePickerSheet> {
                 child: Center(
                   child: Text(
                     s.noBackupFilesFound,
-                    style: const TextStyle(color: AppTheme.muted),
+                    style: TextStyle(color: tokens.muted),
                   ),
                 ),
               )
@@ -758,62 +777,65 @@ class _BackupFilePickerSheetState extends State<_BackupFilePickerSheet> {
                   separatorBuilder: (_, _) => const SizedBox(height: 8),
                   itemBuilder: (context, index) {
                     final item = _files[index];
-                    return Material(
-                      color: AppTheme.surfaceBright,
-                      borderRadius: BorderRadius.circular(14),
-                      child: ListTile(
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        leading: Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: AppTheme.primarySurface,
-                            borderRadius: BorderRadius.circular(12),
+                    return Container(
+                      decoration: tokens.insetDecoration(radius: 14),
+                      child: Material(
+                        type: MaterialType.transparency,
+                        borderRadius: BorderRadius.circular(14),
+                        child: ListTile(
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
                           ),
-                          child: const Icon(
-                            Icons.lock_outline_rounded,
-                            color: AppTheme.primary,
-                            size: 20,
+                          leading: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: tokens.iconWellDecoration(
+                              tintColor: tokens.primaryText,
+                              softBackground: tokens.primarySurface,
+                              radius: 12,
+                            ),
+                            child: Icon(
+                              Icons.lock_outline_rounded,
+                              color: tokens.iconWellForeground(
+                                tokens.primaryText,
+                              ),
+                              size: 20,
+                            ),
                           ),
-                        ),
-                        title: Text(
-                          item.fileName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.ink,
+                          title: Text(
+                            item.fileName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: tokens.ink,
+                            ),
                           ),
-                        ),
-                        subtitle: Text(
-                          '${s.formatDateTime(item.modifiedAt)} · ${FinanceFormatter.compactBytes(item.sizeBytes)}',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: AppTheme.muted,
+                          subtitle: Text(
+                            '${s.formatDateTime(item.modifiedAt)} · ${FinanceFormatter.compactBytes(item.sizeBytes)}',
+                            style: TextStyle(fontSize: 11, color: tokens.muted),
                           ),
-                        ),
-                        trailing: IconButton(
-                          tooltip: s.delete,
-                          onPressed: () async {
-                            final deleted = await widget.onDelete(item);
-                            if (deleted && mounted) {
-                              setState(() {
-                                _files.removeWhere(
-                                  (f) => f.file.path == item.file.path,
-                                );
-                              });
-                            }
-                          },
-                          icon: const Icon(
-                            Icons.delete_outline_rounded,
-                            size: 19,
-                            color: AppTheme.expense,
+                          trailing: IconButton(
+                            tooltip: s.delete,
+                            onPressed: () async {
+                              final deleted = await widget.onDelete(item);
+                              if (deleted && mounted) {
+                                setState(() {
+                                  _files.removeWhere(
+                                    (f) => f.file.path == item.file.path,
+                                  );
+                                });
+                              }
+                            },
+                            icon: Icon(
+                              Icons.delete_outline_rounded,
+                              size: 19,
+                              color: tokens.expense,
+                            ),
                           ),
+                          onTap: () => Navigator.of(context).pop(item),
                         ),
-                        onTap: () => Navigator.of(context).pop(item),
                       ),
                     );
                   },

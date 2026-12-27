@@ -111,11 +111,10 @@ class _PulseToastOverlayState extends State<_PulseToastOverlay>
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
     final isError = widget.isError;
-    final accent = isError ? AppTheme.expense : AppTheme.income;
-    final softSurface = isError
-        ? AppTheme.expenseSurface
-        : AppTheme.incomeSurface;
+    final accent = isError ? tokens.expense : tokens.income;
+    final softSurface = isError ? tokens.expenseSurface : tokens.incomeSurface;
 
     return Positioned(
       top: MediaQuery.paddingOf(context).top + 12,
@@ -130,31 +129,36 @@ class _PulseToastOverlayState extends State<_PulseToastOverlay>
               child: FadeTransition(
                 opacity: _controller,
                 child: Material(
-                  color: AppTheme.surface,
+                  color: tokens.surface,
                   elevation: 5,
-                  shadowColor: AppTheme.ink.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(AppTheme.radiusPanel),
+                  shadowColor: tokens.ink.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(
+                    tokens.dynamicPanelRadius,
+                  ),
                   child: Container(
                     padding: const EdgeInsets.fromLTRB(14, 12, 16, 12),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(AppTheme.radiusPanel),
-                      border: Border.all(color: AppTheme.line, width: 0.8),
+                      borderRadius: BorderRadius.circular(
+                        tokens.dynamicPanelRadius,
+                      ),
+                      border: Border.all(color: tokens.line, width: 0.9),
                     ),
                     child: Row(
                       children: [
                         Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: softSurface,
-                            borderRadius: BorderRadius.circular(14),
+                          width: 42,
+                          height: 42,
+                          decoration: tokens.iconWellDecoration(
+                            tintColor: accent,
+                            softBackground: softSurface,
+                            radius: 13,
                           ),
                           child: Icon(
                             isError
                                 ? Icons.error_outline_rounded
                                 : Icons.check_circle_outline_rounded,
-                            color: accent,
-                            size: 24,
+                            color: tokens.iconWellForeground(accent),
+                            size: 22,
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -167,8 +171,8 @@ class _PulseToastOverlayState extends State<_PulseToastOverlay>
                                 widget.title,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AppTheme.ink,
+                                style: TextStyle(
+                                  color: tokens.ink,
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
                                   height: 1.2,
@@ -179,8 +183,8 @@ class _PulseToastOverlayState extends State<_PulseToastOverlay>
                                 widget.message,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AppTheme.secondary,
+                                style: TextStyle(
+                                  color: tokens.secondary,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w400,
                                   height: 1.35,

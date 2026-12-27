@@ -102,8 +102,8 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
     final strings = ref.watch(appStringsProvider);
 
     return Container(
-      decoration: const BoxDecoration(
-        color: AppTheme.background,
+      decoration: BoxDecoration(
+        color: context.pulseTheme.background,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: SafeArea(
@@ -120,7 +120,7 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
                     width: 42,
                     height: 5,
                     decoration: BoxDecoration(
-                      color: AppTheme.line,
+                      color: context.pulseTheme.line,
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
@@ -128,10 +128,10 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
                 const SizedBox(height: 24),
                 Text(
                   _isEditing ? strings.editBudget : strings.createBudget,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w500,
-                    color: AppTheme.ink,
+                    color: context.pulseTheme.ink,
                   ),
                 ),
                 const SizedBox(height: 7),
@@ -139,7 +139,10 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
                   strings.isId
                       ? 'Atur batas pengeluaran untuk ${strings.formatMonthYear(widget.month)}.'
                       : 'Set your spending limit for ${strings.formatMonthYear(widget.month)}.',
-                  style: const TextStyle(fontSize: 12, color: AppTheme.muted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: context.pulseTheme.muted,
+                  ),
                 ),
                 const SizedBox(height: 24),
                 Text(
@@ -154,7 +157,7 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
                   initialValue: _category,
                   decoration: InputDecoration(
                     filled: true,
-                    fillColor: AppTheme.surfaceInset,
+                    fillColor: context.pulseTheme.surfaceInset,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
                       borderSide: BorderSide.none,
@@ -197,14 +200,14 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   decoration: InputDecoration(
                     prefixText: 'Rp ',
-                    prefixStyle: const TextStyle(
+                    prefixStyle: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w500,
-                      color: AppTheme.ink,
+                      color: context.pulseTheme.ink,
                     ),
                     hintText: '0',
                     filled: true,
-                    fillColor: AppTheme.surfaceInset,
+                    fillColor: context.pulseTheme.surfaceInset,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
                       borderSide: BorderSide.none,
@@ -225,21 +228,23 @@ class _BudgetFormSheetState extends ConsumerState<BudgetFormSheet> {
                   child: ElevatedButton(
                     onPressed: _isSaving ? null : _saveBudget,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.primarySurface,
-                      foregroundColor: AppTheme.primary,
+                      backgroundColor: context.pulseTheme.primarySurface,
+                      foregroundColor: context.pulseTheme.primaryText,
                       elevation: 2,
-                      shadowColor: AppTheme.shadowDark.withValues(alpha: 0.42),
+                      shadowColor: context.pulseTheme.shadowDark.withValues(
+                        alpha: 0.42,
+                      ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
                     ),
                     child: _isSaving
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 22,
                             height: 22,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: AppTheme.primary,
+                              color: context.pulseTheme.primaryText,
                             ),
                           )
                         : Text(

@@ -15,10 +15,8 @@ import '../features/wallets/presentation/pages/wallets_page.dart';
 import '../shared/widgets/pulse_toast.dart';
 import 'theme/app_theme.dart';
 
-/// Main tabbed application shell with lazy tab initialization.
-///
-/// Only the Home tab is constructed at startup; Activity, Insights, and Profile
-/// are mounted on first visit and kept alive inside an IndexedStack thereafter.
+/// Main tabbed application shell with lazy tab initialization and style-aware
+/// navigation chrome across Clean Minimal, Neumorphism, Flat Design, and Bento Cards.
 class PulseShell extends ConsumerStatefulWidget {
   const PulseShell({super.key});
 
@@ -72,6 +70,7 @@ class _PulseShellState extends ConsumerState<PulseShell>
     DashboardPage(
       onSeeAll: () => _selectPage(1),
       onOpenNotifications: _openNotificationsPage,
+      onOpenWallets: _openWalletsPage,
     ),
     null,
     null,
@@ -140,10 +139,12 @@ class _PulseShellState extends ConsumerState<PulseShell>
   @override
   Widget build(BuildContext context) {
     final strings = ref.watch(appStringsProvider);
+    final tokens = context.pulseTheme;
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: AppTheme.background,
+      extendBody: tokens.styleId == PulseInterfaceStyleId.bentoCards,
+      backgroundColor: tokens.background,
       body: IndexedStack(
         index: _selectedIndex,
         children: [
@@ -158,7 +159,7 @@ class _PulseShellState extends ConsumerState<PulseShell>
         maintainState: true,
         maintainAnimation: true,
         maintainSize: true,
-        child: _NeumorphicAddButton(
+        child: _StyledAddButton(
           tooltip: strings.addTransactionTooltip,
           onPressed: _openAddTransaction,
         ),
@@ -169,43 +170,83 @@ class _PulseShellState extends ConsumerState<PulseShell>
         maintainState: true,
         maintainAnimation: true,
         maintainSize: true,
-        child: BottomAppBar(
-          height: 72,
-          color: AppTheme.background,
-          elevation: 0,
-          notchMargin: 6,
-          shape: const CircularNotchedRectangle(),
-          child: Row(
-            children: [
-              _NavItem(
-                icon: Icons.home_rounded,
-                label: strings.navHome,
-                selected: _selectedIndex == 0,
-                onTap: () => _selectPage(0),
-              ),
-              _NavItem(
-                icon: Icons.receipt_long_rounded,
-                label: strings.navActivity,
-                selected: _selectedIndex == 1,
-                onTap: () => _selectPage(1),
-              ),
-              const Expanded(child: SizedBox()),
-              _NavItem(
-                icon: Icons.analytics_outlined,
-                label: strings.navInsights,
-                selected: _selectedIndex == 2,
-                onTap: () => _selectPage(2),
-              ),
-              _NavItem(
-                icon: Icons.person_outline_rounded,
-                label: strings.navProfile,
-                selected: _selectedIndex == 3,
-                onTap: () => _selectPage(3),
-              ),
-            ],
+        child: _buildNavigationChrome(tokens, strings),
+      ),
+    );
+  }
+
+  Widget _buildNavigationChrome(PulseThemeTokens tokens, dynamic strings) {
+    if (tokens.styleId == PulseInterfaceStyleId.bentoCards) {
+      return SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+          child: Container(
+            height: 64,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            decoration: tokens.raisedDecoration(radius: 26),
+            child: _buildDockedNavRow(strings),
           ),
         ),
+      );
+    }
+
+    final isFlat = tokens.styleId == PulseInterfaceStyleId.flatDesign;
+    final isMinimal = tokens.styleId == PulseInterfaceStyleId.cleanMinimal;
+    final topBorderColor = isFlat
+        ? (tokens.isDark
+              ? tokens.line
+              : Color.lerp(tokens.line, tokens.ink, 0.35)!)
+        : tokens.line;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: isMinimal || isFlat ? tokens.surface : tokens.background,
+        border: Border(
+          top: BorderSide(color: topBorderColor, width: isFlat ? 1.6 : 0.75),
+        ),
       ),
+      child: BottomAppBar(
+        height: 70,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        color: Colors.transparent,
+        elevation: 0,
+        notchMargin: isFlat ? 4 : 6,
+        shape: isFlat ? null : const CircularNotchedRectangle(),
+        child: _buildDockedNavRow(strings),
+      ),
+    );
+  }
+
+  Widget _buildDockedNavRow(dynamic strings) {
+    return Row(
+      children: [
+        _NavItem(
+          icon: Icons.home_rounded,
+          label: strings.navHome as String,
+          selected: _selectedIndex == 0,
+          onTap: () => _selectPage(0),
+        ),
+        _NavItem(
+          icon: Icons.receipt_long_rounded,
+          label: strings.navActivity as String,
+          selected: _selectedIndex == 1,
+          onTap: () => _selectPage(1),
+        ),
+        const Expanded(child: SizedBox()),
+        _NavItem(
+          icon: Icons.analytics_outlined,
+          label: strings.navInsights as String,
+          selected: _selectedIndex == 2,
+          onTap: () => _selectPage(2),
+        ),
+        _NavItem(
+          icon: Icons.person_outline_rounded,
+          label: strings.navProfile as String,
+          selected: _selectedIndex == 3,
+          onTap: () => _selectPage(3),
+        ),
+      ],
     );
   }
 }
@@ -225,8 +266,132 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppTheme.primary : AppTheme.muted;
+    final tokens = context.pulseTheme;
+    final styleId = tokens.styleId;
 
+    if (styleId == PulseInterfaceStyleId.flatDesign) {
+      final fg = selected ? tokens.onPrimary : tokens.muted;
+      return Expanded(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: Material(
+            color: selected ? tokens.primary : Colors.transparent,
+            borderRadius: BorderRadius.circular(5),
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(5),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(icon, color: fg, size: 20),
+                    const SizedBox(height: 2),
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: selected
+                            ? FontWeight.w800
+                            : FontWeight.w600,
+                        color: fg,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (styleId == PulseInterfaceStyleId.cleanMinimal) {
+      final fg = selected ? tokens.ink : tokens.muted;
+      return Expanded(
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: fg, size: 21),
+              const SizedBox(height: 3),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                  color: fg,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Container(
+                width: selected ? 14 : 0,
+                height: 2,
+                decoration: BoxDecoration(
+                  color: tokens.ink,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (styleId == PulseInterfaceStyleId.bentoCards) {
+      final pillBg = selected
+          ? (tokens.isDark ? tokens.primary : tokens.ink)
+          : Colors.transparent;
+      final fg = selected
+          ? (tokens.isDark ? tokens.onPrimary : tokens.surface)
+          : tokens.muted;
+      return Expanded(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(18),
+            child: AnimatedContainer(
+              duration: AppTheme.motionFast,
+              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+              decoration: BoxDecoration(
+                color: pillBg,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, color: fg, size: 19),
+                  const SizedBox(height: 2),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      color: fg,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    // Neumorphism: recessed/raised tactile pill well.
+    final fg = selected ? tokens.primaryText : tokens.muted;
     return Expanded(
       child: InkWell(
         onTap: onTap,
@@ -238,15 +403,11 @@ class _NavItem extends StatelessWidget {
             AnimatedContainer(
               duration: AppTheme.motionFast,
               curve: Curves.easeOutCubic,
-              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               decoration: selected
-                  ? AppTheme.raisedDecoration(
-                      radius: 13,
-                      color: AppTheme.primarySurface,
-                      depth: 0.5,
-                    )
-                  : BoxDecoration(borderRadius: BorderRadius.circular(13)),
-              child: Icon(icon, color: color, size: 22),
+                  ? tokens.insetDecoration(radius: 14, color: tokens.background)
+                  : BoxDecoration(borderRadius: BorderRadius.circular(14)),
+              child: Icon(icon, color: fg, size: 21),
             ),
             const SizedBox(height: 3),
             Text(
@@ -256,7 +417,7 @@ class _NavItem extends StatelessWidget {
               style: TextStyle(
                 fontSize: 10,
                 fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                color: color,
+                color: fg,
               ),
             ),
           ],
@@ -266,17 +427,17 @@ class _NavItem extends StatelessWidget {
   }
 }
 
-class _NeumorphicAddButton extends StatefulWidget {
-  const _NeumorphicAddButton({required this.tooltip, required this.onPressed});
+class _StyledAddButton extends StatefulWidget {
+  const _StyledAddButton({required this.tooltip, required this.onPressed});
 
   final String tooltip;
   final VoidCallback onPressed;
 
   @override
-  State<_NeumorphicAddButton> createState() => _NeumorphicAddButtonState();
+  State<_StyledAddButton> createState() => _StyledAddButtonState();
 }
 
-class _NeumorphicAddButtonState extends State<_NeumorphicAddButton> {
+class _StyledAddButtonState extends State<_StyledAddButton> {
   bool _isPressed = false;
 
   void _setPressed(bool pressed) {
@@ -286,7 +447,11 @@ class _NeumorphicAddButtonState extends State<_NeumorphicAddButton> {
 
   @override
   Widget build(BuildContext context) {
-    const radius = 22.0;
+    final tokens = context.pulseTheme;
+    final radius = tokens.style.fabRadius;
+    final size = tokens.styleId == PulseInterfaceStyleId.flatDesign
+        ? 56.0
+        : 60.0;
 
     return Tooltip(
       message: widget.tooltip,
@@ -295,14 +460,14 @@ class _NeumorphicAddButtonState extends State<_NeumorphicAddButton> {
         button: true,
         label: widget.tooltip,
         child: SizedBox(
-          width: 64,
-          height: 64,
+          width: size,
+          height: size,
           child: AnimatedContainer(
             duration: AppTheme.motionFast,
             curve: Curves.easeOutCubic,
             decoration: _isPressed
-                ? AppTheme.fabPressedDecoration(radius: radius)
-                : AppTheme.fabRaisedDecoration(radius: radius),
+                ? tokens.fabPressedDecoration(radius: radius)
+                : tokens.fabRaisedDecoration(radius: radius),
             child: Material(
               color: Colors.transparent,
               borderRadius: BorderRadius.circular(radius),
@@ -310,13 +475,13 @@ class _NeumorphicAddButtonState extends State<_NeumorphicAddButton> {
                 onTap: widget.onPressed,
                 onHighlightChanged: _setPressed,
                 borderRadius: BorderRadius.circular(radius),
-                splashColor: AppTheme.primary.withValues(alpha: 0.12),
+                splashColor: tokens.primary.withValues(alpha: 0.14),
                 highlightColor: Colors.transparent,
-                child: const Center(
+                child: Center(
                   child: Icon(
                     Icons.add_rounded,
-                    size: 36,
-                    color: AppTheme.primary,
+                    size: 32,
+                    color: tokens.fabIconColor,
                   ),
                 ),
               ),

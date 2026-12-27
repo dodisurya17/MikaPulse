@@ -25,24 +25,19 @@ class DashboardRecentTransactions extends ConsumerWidget {
     final walletNames = ref.watch(walletNamesByIdProvider);
     final transactions = summary.recentTransactions;
 
+    final tokens = context.pulseTheme;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              strings.recentTransactions,
-              style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w500,
-                color: AppTheme.ink,
-              ),
-            ),
+            Text(strings.recentTransactions, style: tokens.sectionTitleStyle),
             TextButton(
               onPressed: onSeeAll,
               style: TextButton.styleFrom(
-                foregroundColor: AppTheme.primary,
+                foregroundColor: tokens.primaryText,
                 padding: EdgeInsets.zero,
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -52,7 +47,7 @@ class DashboardRecentTransactions extends ConsumerWidget {
                 strings.seeAll,
                 style: const TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -65,7 +60,7 @@ class DashboardRecentTransactions extends ConsumerWidget {
             child: Center(
               child: Text(
                 strings.noTransactionsInPeriod,
-                style: const TextStyle(fontSize: 13, color: AppTheme.muted),
+                style: TextStyle(fontSize: 13, color: tokens.muted),
               ),
             ),
           )
@@ -98,12 +93,18 @@ class DashboardRecentTransactions extends ConsumerWidget {
                     ? Icons.arrow_downward_rounded
                     : DashboardCategoryStyle.icon(transaction.category),
                 color: isIncome
-                    ? AppTheme.income
-                    : DashboardCategoryStyle.color(transaction.category),
+                    ? tokens.income
+                    : AppTheme.categoryIconColor(
+                        transaction.category,
+                        isDark: tokens.isDark,
+                      ),
                 background: isIncome
-                    ? AppTheme.incomeSurface
-                    : DashboardCategoryStyle.background(transaction.category),
-                amountColor: isIncome ? AppTheme.income : AppTheme.expense,
+                    ? tokens.incomeSurface
+                    : AppTheme.categoryIconSurface(
+                        transaction.category,
+                        isDark: tokens.isDark,
+                      ),
+                amountColor: isIncome ? tokens.income : tokens.expense,
               ),
             );
           }),

@@ -118,9 +118,20 @@ void main() {
   });
 
   testWidgets(
-    'Profile shows Local Encrypted Backup and Language toggle without Mika',
+    'Profile shows Appearance, Local Encrypted Backup, Language toggle, and Odi Surya credit without Mika',
     (tester) async {
       await pumpProfilePage(tester);
+
+      final appearanceMenu = find.byKey(
+        const ValueKey('profile-appearance-menu-item'),
+      );
+      await tester.scrollUntilVisible(
+        appearanceMenu,
+        220,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(appearanceMenu, findsOneWidget);
+      expect(find.text('Ocean Mist · Clean Minimal'), findsOneWidget);
 
       final backupTitle = find.text('Local Encrypted Backup');
       await tester.scrollUntilVisible(
@@ -139,6 +150,19 @@ void main() {
       expect(indoOption, findsOneWidget);
       expect(find.text("Notifikasi Mika's Corner"), findsNothing);
 
+      final watermark = find.text('Created by Odi Surya');
+      await tester.scrollUntilVisible(
+        watermark,
+        220,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(watermark, findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        indoOption,
+        -220,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(indoOption);
       await tester.pump(const Duration(milliseconds: 200));
 

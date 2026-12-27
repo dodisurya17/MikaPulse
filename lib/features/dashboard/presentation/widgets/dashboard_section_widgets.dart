@@ -28,74 +28,93 @@ class DashboardSummaryCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
+    final tokens = context.pulseTheme;
+    final isMinimal = tokens.styleId == PulseInterfaceStyleId.cleanMinimal;
+    final isFlat = tokens.styleId == PulseInterfaceStyleId.flatDesign;
+
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 30,
+              height: 30,
+              decoration: tokens.iconWellDecoration(
+                tintColor: color,
+                softBackground: background,
+                radius: 10,
+              ),
+              child: Icon(
+                icon,
+                color: tokens.iconWellForeground(color),
+                size: 16,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                isFlat ? title.toUpperCase() : title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: isFlat ? 11 : 12,
+                  fontWeight: isFlat ? FontWeight.w700 : FontWeight.w500,
+                  color: tokens.muted,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            amount,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: tokens.ink,
+            ),
+          ),
+        ),
+        const SizedBox(height: 9),
+        _buildComparison(strings, tokens),
+      ],
+    );
+
+    if (isMinimal) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        child: content,
+      );
+    }
 
     return Container(
       padding: const EdgeInsets.all(15),
-      decoration: AppTheme.raisedDecoration(radius: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 30,
-                height: 30,
-                decoration: AppTheme.raisedDecoration(
-                  radius: 10,
-                  color: background,
-                  depth: 0.34,
-                ),
-                child: Icon(icon, color: color, size: 17),
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: AppTheme.muted),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 15),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              amount,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-                color: AppTheme.ink,
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          _buildComparison(strings),
-        ],
+      decoration: tokens.raisedDecoration(
+        radius: 20,
+        accentEdgeColor: isFlat ? color : null,
       ),
+      child: content,
     );
   }
 
-  Widget _buildComparison(AppStrings strings) {
+  Widget _buildComparison(AppStrings strings, PulseThemeTokens tokens) {
     final percentage = changePercentage;
 
     if (percentage == null) {
       return Row(
         children: [
-          const Icon(
-            Icons.info_outline_rounded,
-            size: 12,
-            color: AppTheme.muted,
-          ),
+          Icon(Icons.info_outline_rounded, size: 12, color: tokens.muted),
           const SizedBox(width: 4),
           Flexible(
             child: Text(
               strings.newThisPeriod,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 9, color: AppTheme.muted),
+              style: TextStyle(fontSize: 9.5, color: tokens.muted),
             ),
           ),
         ],
@@ -107,10 +126,10 @@ class DashboardSummaryCard extends ConsumerWidget {
     final isFavorable = isUnchanged || (isExpense ? !isIncrease : isIncrease);
 
     final comparisonColor = isUnchanged
-        ? AppTheme.muted
+        ? tokens.muted
         : isFavorable
-        ? AppTheme.income
-        : AppTheme.expense;
+        ? tokens.income
+        : tokens.expense;
 
     final comparisonIcon = isUnchanged
         ? Icons.remove_rounded
@@ -133,7 +152,7 @@ class DashboardSummaryCard extends ConsumerWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 9,
+              fontSize: 9.5,
               fontWeight: FontWeight.w500,
               color: comparisonColor,
             ),
@@ -168,17 +187,19 @@ class DashboardTransactionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
+
     return Row(
       children: [
         Container(
-          width: 46,
-          height: 46,
-          decoration: AppTheme.raisedDecoration(
-            radius: 15,
-            color: background,
-            depth: 0.42,
+          width: 44,
+          height: 44,
+          decoration: tokens.iconWellDecoration(
+            tintColor: color,
+            softBackground: background,
+            radius: 14,
           ),
-          child: Icon(icon, color: color),
+          child: Icon(icon, color: tokens.iconWellForeground(color), size: 20),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -189,18 +210,18 @@ class DashboardTransactionTile extends StatelessWidget {
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
-                  color: AppTheme.ink,
+                  color: tokens.ink,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 3),
               Text(
                 '$category • $walletName',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 11, color: AppTheme.muted),
+                style: TextStyle(fontSize: 11, color: tokens.muted),
               ),
             ],
           ),
@@ -209,9 +230,9 @@ class DashboardTransactionTile extends StatelessWidget {
         Text(
           amount,
           style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-            color: amountColor ?? AppTheme.ink,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            color: amountColor ?? tokens.ink,
           ),
         ),
       ],

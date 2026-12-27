@@ -26,6 +26,8 @@ class DashboardBudgetSection extends ConsumerWidget {
     final budgetsAsync = ref.watch(monthlyBudgetsProvider(month));
     final expensesAsync = ref.watch(monthlyExpenseTotalsProvider(month));
 
+    final tokens = context.pulseTheme;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -34,18 +36,14 @@ class DashboardBudgetSection extends ConsumerWidget {
             Expanded(
               child: Text(
                 strings.monthlyBudget,
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w500,
-                  color: AppTheme.ink,
-                ),
+                style: tokens.sectionTitleStyle,
               ),
             ),
             Text(
               strings.formatShortMonthYear(month),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 10,
-                color: AppTheme.muted,
+                color: tokens.muted,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -53,10 +51,10 @@ class DashboardBudgetSection extends ConsumerWidget {
               onPressed: () => _openBudgetPage(context),
               child: Text(
                 strings.manage,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: AppTheme.primary,
+                  fontWeight: FontWeight.w600,
+                  color: tokens.primaryText,
                 ),
               ),
             ),
@@ -72,25 +70,25 @@ class DashboardBudgetSection extends ConsumerWidget {
           ),
           error: (error, stackTrace) => Text(
             strings.unableToLoadBudgets,
-            style: const TextStyle(color: AppTheme.muted),
+            style: TextStyle(color: tokens.muted),
           ),
           data: (budgets) {
             if (budgets.isEmpty) {
               return InkWell(
                 onTap: () => _openBudgetPage(context),
-                borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+                borderRadius: BorderRadius.circular(tokens.dynamicCardRadius),
                 child: Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(20),
-                  decoration: AppTheme.raisedDecoration(
+                  decoration: tokens.raisedDecoration(
                     radius: AppTheme.radiusCard,
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.account_balance_wallet_outlined,
                         size: 32,
-                        color: AppTheme.primary,
+                        color: tokens.primaryText,
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -99,26 +97,26 @@ class DashboardBudgetSection extends ConsumerWidget {
                           children: [
                             Text(
                               strings.noBudgetsYet,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w500,
-                                color: AppTheme.ink,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: tokens.ink,
                               ),
                             ),
-                            const SizedBox(height: 5),
+                            const SizedBox(height: 4),
                             Text(
                               strings.createFirstBudget,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
-                                color: AppTheme.muted,
+                                color: tokens.muted,
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const Icon(
+                      Icon(
                         Icons.arrow_forward_ios_rounded,
                         size: 15,
-                        color: AppTheme.primary,
+                        color: tokens.primaryText,
                       ),
                     ],
                   ),
@@ -135,7 +133,7 @@ class DashboardBudgetSection extends ConsumerWidget {
               ),
               error: (error, stackTrace) => Text(
                 strings.unableToCalculateBudget,
-                style: const TextStyle(color: AppTheme.muted),
+                style: TextStyle(color: tokens.muted),
               ),
               data: (expenseTotals) {
                 final totalBudget = budgets.fold<int>(
@@ -157,11 +155,11 @@ class DashboardBudgetSection extends ConsumerWidget {
 
                 return InkWell(
                   onTap: () => _openBudgetPage(context),
-                  borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+                  borderRadius: BorderRadius.circular(tokens.dynamicCardRadius),
                   child: Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(18),
-                    decoration: AppTheme.raisedDecoration(
+                    decoration: tokens.raisedDecoration(
                       radius: AppTheme.radiusCard,
                     ),
                     child: Column(
@@ -169,36 +167,36 @@ class DashboardBudgetSection extends ConsumerWidget {
                       children: [
                         Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.account_balance_wallet_rounded,
-                              color: AppTheme.primary,
+                              color: tokens.primaryText,
                               size: 20,
                             ),
                             const SizedBox(width: 9),
                             Expanded(
                               child: Text(
                                 strings.totalMonthlyBudget,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w500,
-                                  color: AppTheme.ink,
+                                  color: tokens.ink,
                                 ),
                               ),
                             ),
-                            const Icon(
+                            Icon(
                               Icons.arrow_forward_ios_rounded,
                               size: 13,
-                              color: AppTheme.muted,
+                              color: tokens.muted,
                             ),
                           ],
                         ),
                         const SizedBox(height: 18),
                         Text(
                           FinanceFormatter.rupiah(totalBudget),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 23,
-                            fontWeight: FontWeight.w500,
-                            color: AppTheme.ink,
+                            fontWeight: FontWeight.w600,
+                            color: tokens.ink,
                           ),
                         ),
                         const SizedBox(height: 5),
@@ -206,10 +204,7 @@ class DashboardBudgetSection extends ConsumerWidget {
                           strings.spentAmount(
                             FinanceFormatter.rupiah(totalSpent),
                           ),
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: AppTheme.muted,
-                          ),
+                          style: TextStyle(fontSize: 11, color: tokens.muted),
                         ),
                         const SizedBox(height: 17),
                         ClipRRect(
@@ -217,9 +212,9 @@ class DashboardBudgetSection extends ConsumerWidget {
                           child: LinearProgressIndicator(
                             value: progress,
                             minHeight: 8,
-                            backgroundColor: AppTheme.primarySurface,
+                            backgroundColor: tokens.primarySurface,
                             valueColor: AlwaysStoppedAnimation(
-                              isExceeded ? AppTheme.expense : AppTheme.primary,
+                              isExceeded ? tokens.expense : tokens.primary,
                             ),
                           ),
                         ),
@@ -233,18 +228,18 @@ class DashboardBudgetSection extends ConsumerWidget {
                                   : strings.percentUsed(usedPercentage.round()),
                               style: TextStyle(
                                 fontSize: 11,
-                                fontWeight: FontWeight.w500,
+                                fontWeight: FontWeight.w600,
                                 color: isExceeded
-                                    ? AppTheme.expense
-                                    : AppTheme.primary,
+                                    ? tokens.expense
+                                    : tokens.primaryText,
                               ),
                             ),
                             Text(
                               '${remaining < 0 ? strings.overBudget : strings.remaining} '
                               '${FinanceFormatter.rupiah(remaining.abs())}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
-                                color: AppTheme.muted,
+                                color: tokens.muted,
                               ),
                             ),
                           ],
@@ -252,10 +247,7 @@ class DashboardBudgetSection extends ConsumerWidget {
                         const SizedBox(height: 12),
                         Text(
                           strings.budgetCategoriesFootnote(budgets.length),
-                          style: const TextStyle(
-                            fontSize: 10,
-                            color: AppTheme.muted,
-                          ),
+                          style: TextStyle(fontSize: 10, color: tokens.muted),
                         ),
                       ],
                     ),

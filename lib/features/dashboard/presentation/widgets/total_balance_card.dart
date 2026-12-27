@@ -61,22 +61,35 @@ class _TotalBalanceCardState extends ConsumerState<TotalBalanceCard> {
   @override
   Widget build(BuildContext context) {
     final strings = ref.watch(appStringsProvider);
-    final borderRadius = BorderRadius.circular(AppTheme.radiusCard);
+    final tokens = context.pulseTheme;
+    final radiusValue = tokens.dynamicCardRadius;
+    final borderRadius = BorderRadius.circular(radiusValue);
     final hasCustomImage =
         widget.backgroundImagePath != null &&
         widget.backgroundImagePath!.isNotEmpty;
+    final isFlat = tokens.styleId == PulseInterfaceStyleId.flatDesign;
 
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
         borderRadius: borderRadius,
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.shadowDark.withValues(alpha: 0.28),
-            offset: const Offset(0, 8),
-            blurRadius: 18,
-          ),
-        ],
+        border: isFlat
+            ? Border.all(
+                color: tokens.isDark ? tokens.line : tokens.ink,
+                width: 1.8,
+              )
+            : null,
+        boxShadow: isFlat
+            ? const []
+            : [
+                BoxShadow(
+                  color: tokens.shadowDark.withValues(
+                    alpha: tokens.isDark ? 0.45 : 0.28,
+                  ),
+                  offset: const Offset(0, 8),
+                  blurRadius: 18,
+                ),
+              ],
       ),
       child: ClipRRect(
         borderRadius: borderRadius,
@@ -303,14 +316,20 @@ class _DefaultFinanceCardBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
+    final isFlat = tokens.styleId == PulseInterfaceStyleId.flatDesign;
+
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF1D4ED8), Color(0xFF2563EB), Color(0xFF1E3A5F)],
-          stops: [0.0, 0.52, 1.0],
-        ),
+      decoration: BoxDecoration(
+        color: isFlat ? tokens.heroStart : null,
+        gradient: isFlat
+            ? null
+            : LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [tokens.heroStart, tokens.heroMid, tokens.heroEnd],
+                stops: const [0.0, 0.52, 1.0],
+              ),
       ),
       child: Stack(
         children: [
@@ -321,7 +340,7 @@ class _DefaultFinanceCardBackdrop extends StatelessWidget {
               width: 140,
               height: 140,
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
+                shape: isFlat ? BoxShape.rectangle : BoxShape.circle,
                 color: Colors.white.withValues(alpha: 0.09),
               ),
             ),
@@ -333,8 +352,8 @@ class _DefaultFinanceCardBackdrop extends StatelessWidget {
               width: 120,
               height: 120,
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: const Color(0xFF82AEFF).withValues(alpha: 0.14),
+                shape: isFlat ? BoxShape.rectangle : BoxShape.circle,
+                color: tokens.heroAccent.withValues(alpha: 0.16),
               ),
             ),
           ),

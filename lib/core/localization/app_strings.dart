@@ -587,9 +587,19 @@ class AppStrings {
   String get currencySubtitle =>
       _t('Indonesian Rupiah (IDR)', 'Rupiah Indonesia (IDR)');
   String get about => _t('About', 'Tentang');
+  String get appearanceTitle => _t('Appearance', 'Tampilan');
+  String get colorThemeSection => _t('Color Theme', 'Tema Warna');
+  String get interfaceStyleSection => _t('Interface Style', 'Gaya Antarmuka');
+  String get createBackupShort => _t('Create Backup', 'Buat Cadangan');
+  String get restoreShort => _t('Restore', 'Pulihkan');
+  String get dailyBackupShort => _t('Daily backup', 'Cadangan harian');
+  String get openSettingsShort => _t('Open settings', 'Buka pengaturan');
+  String get permissionOffShort => _t('Blocked by Android', 'Diblokir Android');
+  String get reminderTimeCompact => '07:00 · 15:00 · 23:00';
+  String get createdByWatermark => 'Created by Odi Surya';
   String get aboutSubtitle => _t(
-    'Offline personal finance workspace | Version 1.0.0',
-    'Pengelola keuangan pribadi offline | Versi 1.0.0',
+    'Offline personal finance workspace · Version 1.0.0',
+    'Pengelola keuangan pribadi offline · Versi 1.0.0',
   );
 
   // Local Encrypted Backup & Restore
