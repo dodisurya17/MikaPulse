@@ -17,26 +17,30 @@ class PulseStyleBackdrop extends StatelessWidget {
 
     switch (tokens.styleId) {
       case PulseInterfaceStyleId.glassmorphism:
-        return RepaintBoundary(
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              ColoredBox(color: tokens.background),
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: CustomPaint(
-                    painter: _GlassAmbientBackdropPainter(
-                      primary: tokens.primary,
-                      accent: tokens.accent,
-                      heroSurface: tokens.heroSurface,
-                      isDark: tokens.isDark,
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            Positioned.fill(
+              child: RepaintBoundary(
+                child: ColoredBox(
+                  color: tokens.background,
+                  child: IgnorePointer(
+                    child: CustomPaint(
+                      isComplex: true,
+                      willChange: false,
+                      painter: _GlassAmbientBackdropPainter(
+                        primary: tokens.primary,
+                        accent: tokens.accent,
+                        heroSurface: tokens.heroSurface,
+                        isDark: tokens.isDark,
+                      ),
                     ),
                   ),
                 ),
               ),
-              child,
-            ],
-          ),
+            ),
+            child,
+          ],
         );
 
       case PulseInterfaceStyleId.bentoCards:
@@ -65,47 +69,55 @@ class PulseStyleBackdrop extends StatelessWidget {
         );
 
       case PulseInterfaceStyleId.retroTerminal:
-        return RepaintBoundary(
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              ColoredBox(color: tokens.background),
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: CustomPaint(
-                    painter: _TerminalGridBackdropPainter(
-                      lineColor: tokens.isDark
-                          ? tokens.primary.withValues(alpha: 0.08)
-                          : tokens.ink.withValues(alpha: 0.055),
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            Positioned.fill(
+              child: RepaintBoundary(
+                child: ColoredBox(
+                  color: tokens.background,
+                  child: IgnorePointer(
+                    child: CustomPaint(
+                      isComplex: true,
+                      willChange: false,
+                      painter: _TerminalGridBackdropPainter(
+                        lineColor: tokens.isDark
+                            ? tokens.primary.withValues(alpha: 0.08)
+                            : tokens.ink.withValues(alpha: 0.055),
+                      ),
                     ),
                   ),
                 ),
               ),
-              child,
-            ],
-          ),
+            ),
+            child,
+          ],
         );
 
       case PulseInterfaceStyleId.cyberpunkHud:
-        return RepaintBoundary(
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              ColoredBox(color: tokens.background),
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: CustomPaint(
-                    painter: _CyberpunkHudBackdropPainter(
-                      primary: tokens.primary,
-                      accent: tokens.accent,
-                      isDark: tokens.isDark,
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            Positioned.fill(
+              child: RepaintBoundary(
+                child: ColoredBox(
+                  color: tokens.background,
+                  child: IgnorePointer(
+                    child: CustomPaint(
+                      isComplex: true,
+                      willChange: false,
+                      painter: _CyberpunkHudBackdropPainter(
+                        primary: tokens.primary,
+                        accent: tokens.accent,
+                        isDark: tokens.isDark,
+                      ),
                     ),
                   ),
                 ),
               ),
-              child,
-            ],
-          ),
+            ),
+            child,
+          ],
         );
 
       case PulseInterfaceStyleId.claymorphism:

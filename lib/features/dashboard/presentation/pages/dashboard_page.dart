@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_theme.dart';
+import '../../../../core/refresh/pulse_refresh_coordinator.dart';
 import '../../../../core/utils/currency_formatter.dart';
+import '../../../../shared/widgets/pulse_refresh_indicator.dart';
 import '../../../../shared/widgets/pulse_style_backdrop.dart';
 import '../../../profile/data/profile_media_provider.dart';
 import '../../data/dashboard_summary_provider.dart';
@@ -40,58 +42,81 @@ class DashboardPage extends ConsumerWidget {
       backgroundColor: tokens.background,
       body: PulseStyleBackdrop(
         child: summaryAsync.when(
-          data: (summary) => SafeArea(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(
-                tokens.styleId == PulseInterfaceStyleId.bentoCards ? 14 : 20,
-                18,
-                tokens.styleId == PulseInterfaceStyleId.bentoCards ? 14 : 20,
-                112,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  DashboardHeader(onOpenNotifications: onOpenNotifications),
-                  SizedBox(height: gap * 0.72),
-                  DashboardMonthSelector(selectedMonth: selectedMonth),
-                  SizedBox(height: gap * 0.72),
-                  _DashboardBalanceSection(totalBalance: summary.totalBalance),
-                  SizedBox(height: gap * 0.78),
-                  _buildFinancialSummary(summary, tokens),
-                  if (tokens.style.usesOpenMinimalSections) ...[
-                    const SizedBox(height: 18),
-                    Divider(height: 1, color: tokens.line),
-                    const SizedBox(height: 22),
-                  ] else
+          data: (summary) {
+            final topInset = MediaQuery.paddingOf(context).top;
+            return PulseRefreshIndicator(
+              edgeOffset: topInset,
+              onRefresh: () => ref
+                  .read(pulseRefreshCoordinatorProvider)
+                  .refresh(PulseRefreshScope.home),
+              child: SingleChildScrollView(
+                key: const PageStorageKey<String>('dashboard-scroll'),
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(
+                  tokens.styleId == PulseInterfaceStyleId.bentoCards ? 14 : 20,
+                  topInset + 18,
+                  tokens.styleId == PulseInterfaceStyleId.bentoCards ? 14 : 20,
+                  112,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    DashboardHeader(onOpenNotifications: onOpenNotifications),
+                    SizedBox(height: gap * 0.72),
+                    DashboardMonthSelector(selectedMonth: selectedMonth),
+                    SizedBox(height: gap * 0.72),
+                    RepaintBoundary(
+                      child: _DashboardBalanceSection(
+                        totalBalance: summary.totalBalance,
+                      ),
+                    ),
+                    SizedBox(height: gap * 0.78),
+                    _buildFinancialSummary(summary, tokens),
+                    if (tokens.style.usesOpenMinimalSections) ...[
+                      const SizedBox(height: 18),
+                      Divider(height: 1, color: tokens.line),
+                      const SizedBox(height: 22),
+                    ] else
+                      SizedBox(height: gap),
+                    RepaintBoundary(
+                      child: Consumer(
+                        builder: (context, ref, _) => MikaCornerCard(
+                          refreshTick: ref.watch(mikaCornerRefreshTickProvider),
+                        ),
+                      ),
+                    ),
                     SizedBox(height: gap),
-                  const MikaCornerCard(),
-                  SizedBox(height: gap),
-                  const OutstandingLoansCard(),
-                  SizedBox(height: gap),
-                  DashboardSpendingOverview(
-                    summary: summary,
-                    formatRupiah: _formatRupiah,
-                  ),
-                  SizedBox(height: gap),
-                  DashboardCategorySummary(
-                    summary: summary,
-                    formatRupiah: _formatRupiah,
-                  ),
-                  SizedBox(height: gap),
-                  DashboardBudgetSection(
-                    selectedMonth: selectedMonth,
-                    formatRupiah: _formatRupiah,
-                  ),
-                  SizedBox(height: gap),
-                  DashboardRecentTransactions(
-                    summary: summary,
-                    formatRupiah: _formatRupiah,
-                    onSeeAll: onSeeAll,
-                  ),
-                ],
+                    const RepaintBoundary(child: OutstandingLoansCard()),
+                    SizedBox(height: gap),
+                    RepaintBoundary(
+                      child: DashboardSpendingOverview(
+                        summary: summary,
+                        formatRupiah: _formatRupiah,
+                      ),
+                    ),
+                    SizedBox(height: gap),
+                    RepaintBoundary(
+                      child: DashboardCategorySummary(
+                        summary: summary,
+                        formatRupiah: _formatRupiah,
+                      ),
+                    ),
+                    SizedBox(height: gap),
+                    DashboardBudgetSection(
+                      selectedMonth: selectedMonth,
+                      formatRupiah: _formatRupiah,
+                    ),
+                    SizedBox(height: gap),
+                    DashboardRecentTransactions(
+                      summary: summary,
+                      formatRupiah: _formatRupiah,
+                      onSeeAll: onSeeAll,
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ),
+            );
+          },
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, stackTrace) {
             debugPrint('Dashboard error: $error');
@@ -116,7 +141,8 @@ class DashboardPage extends ConsumerWidget {
       final netFlow = summary.totalIncome - summary.totalExpense;
       final netPositive = netFlow >= 0;
 
-      return IntrinsicHeight(
+      return SizedBox(
+        height: 192,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -169,7 +195,7 @@ class DashboardPage extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 8),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -196,7 +222,7 @@ class DashboardPage extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
@@ -362,38 +388,38 @@ class DashboardPage extends ConsumerWidget {
             bottom: BorderSide(color: tokens.line.withValues(alpha: 0.75)),
           ),
         ),
-        child: IntrinsicHeight(
-          child: Row(
-            children: [
-              Expanded(
-                child: DashboardSummaryCard(
-                  title: 'Income',
-                  amount: _formatRupiah(summary.totalIncome),
-                  icon: Icons.arrow_downward_rounded,
-                  color: tokens.income,
-                  background: tokens.incomeSurface,
-                  changePercentage: summary.incomeChangePercentage,
-                  isExpense: false,
-                ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: DashboardSummaryCard(
+                title: 'Income',
+                amount: _formatRupiah(summary.totalIncome),
+                icon: Icons.arrow_downward_rounded,
+                color: tokens.income,
+                background: tokens.incomeSurface,
+                changePercentage: summary.incomeChangePercentage,
+                isExpense: false,
               ),
-              VerticalDivider(
-                width: 24,
-                thickness: 0.75,
-                color: tokens.line.withValues(alpha: 0.8),
+            ),
+            Container(
+              width: 0.75,
+              height: 64,
+              margin: const EdgeInsets.symmetric(horizontal: 12),
+              color: tokens.line.withValues(alpha: 0.8),
+            ),
+            Expanded(
+              child: DashboardSummaryCard(
+                title: 'Expenses',
+                amount: _formatRupiah(summary.totalExpense),
+                icon: Icons.arrow_upward_rounded,
+                color: tokens.expense,
+                background: tokens.expenseSurface,
+                changePercentage: summary.expenseChangePercentage,
+                isExpense: true,
               ),
-              Expanded(
-                child: DashboardSummaryCard(
-                  title: 'Expenses',
-                  amount: _formatRupiah(summary.totalExpense),
-                  icon: Icons.arrow_upward_rounded,
-                  color: tokens.expense,
-                  background: tokens.expenseSurface,
-                  changePercentage: summary.expenseChangePercentage,
-                  isExpense: true,
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       );
     }

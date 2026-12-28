@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_theme.dart';
+import '../../../../core/refresh/pulse_refresh_coordinator.dart';
 import '../../../../core/utils/currency_formatter.dart';
+import '../../../../shared/widgets/pulse_refresh_indicator.dart';
 import '../../../../shared/widgets/pulse_toast.dart';
 import '../../../../core/database/app_database.dart';
 import '../../data/budget_provider.dart';
@@ -125,42 +127,31 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
       monthlyExpenseTotalsProvider(_selectedMonth),
     );
 
+    final topInset = MediaQuery.paddingOf(context).top;
+
     return Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: tokens.background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(tokens),
+      body: budgetsAsync.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, stackTrace) {
+          debugPrint('Budget loading error: $error');
 
-            Expanded(
-              child: budgetsAsync.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (error, stackTrace) {
-                  debugPrint('Budget loading error: $error');
+          return const Center(child: Text('Unable to load budgets.'));
+        },
+        data: (budgets) {
+          return expensesAsync.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (error, stackTrace) {
+              debugPrint('Expense totals error: $error');
 
-                  return const Center(child: Text('Unable to load budgets.'));
-                },
-                data: (budgets) {
-                  return expensesAsync.when(
-                    loading: () =>
-                        const Center(child: CircularProgressIndicator()),
-                    error: (error, stackTrace) {
-                      debugPrint('Expense totals error: $error');
-
-                      return const Center(
-                        child: Text('Unable to calculate expenses.'),
-                      );
-                    },
-                    data: (expenseTotals) {
-                      return _buildContent(budgets, expenseTotals, tokens);
-                    },
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
+              return const Center(child: Text('Unable to calculate expenses.'));
+            },
+            data: (expenseTotals) {
+              return _buildContent(budgets, expenseTotals, tokens, topInset);
+            },
+          );
+        },
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openBudgetForm(),
@@ -175,34 +166,31 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
 
   // HEADER
   Widget _buildHeader(PulseThemeTokens tokens) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Monthly Budget', style: tokens.pageTitleStyle),
-                const SizedBox(height: 5),
-                Text(
-                  'Manage your monthly spending limits.',
-                  style: TextStyle(fontSize: 12, color: tokens.muted),
-                ),
-              ],
-            ),
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Monthly Budget', style: tokens.pageTitleStyle),
+              const SizedBox(height: 5),
+              Text(
+                'Manage your monthly spending limits.',
+                style: TextStyle(fontSize: 12, color: tokens.muted),
+              ),
+            ],
           ),
-          Container(
-            width: 44,
-            height: 44,
-            decoration: tokens.raisedDecoration(radius: 15),
-            child: Icon(
-              Icons.account_balance_wallet_outlined,
-              color: tokens.primaryText,
-            ),
+        ),
+        Container(
+          width: 44,
+          height: 44,
+          decoration: tokens.raisedDecoration(radius: 15),
+          child: Icon(
+            Icons.account_balance_wallet_outlined,
+            color: tokens.primaryText,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -211,6 +199,7 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
     List<BudgetEntry> budgets,
     Map<String, int> expenseTotals,
     PulseThemeTokens tokens,
+    double topInset,
   ) {
     final totalBudget = budgets.fold<int>(
       0,
@@ -222,52 +211,62 @@ class _BudgetPageState extends ConsumerState<BudgetPage> {
       (total, budget) => total + (expenseTotals[budget.category] ?? 0),
     );
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 100),
-      children: [
-        _buildMonthSelector(tokens),
+    return PulseRefreshIndicator(
+      edgeOffset: topInset,
+      onRefresh: () => ref
+          .read(pulseRefreshCoordinatorProvider)
+          .refresh(PulseRefreshScope.budgets),
+      child: ListView(
+        key: const PageStorageKey<String>('budget-list'),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(20, topInset + 22, 20, 100),
+        children: [
+          _buildHeader(tokens),
+          const SizedBox(height: 18),
+          _buildMonthSelector(tokens),
 
-        const SizedBox(height: 20),
+          const SizedBox(height: 20),
 
-        _buildOverviewCard(totalBudget, totalSpent, budgets.length, tokens),
+          _buildOverviewCard(totalBudget, totalSpent, budgets.length, tokens),
 
-        const SizedBox(height: 26),
+          const SizedBox(height: 26),
 
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Category Budgets',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w500,
-                  color: tokens.ink,
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Category Budgets',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w500,
+                    color: tokens.ink,
+                  ),
                 ),
               ),
-            ),
-            Text(
-              '${budgets.length} categories',
-              style: TextStyle(fontSize: 11, color: tokens.muted),
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 14),
-
-        if (budgets.isEmpty)
-          _buildEmptyState(tokens)
-        else
-          ...budgets.map((budget) {
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: _buildBudgetCard(
-                budget,
-                expenseTotals[budget.category] ?? 0,
-                tokens,
+              Text(
+                '${budgets.length} categories',
+                style: TextStyle(fontSize: 11, color: tokens.muted),
               ),
-            );
-          }),
-      ],
+            ],
+          ),
+
+          const SizedBox(height: 14),
+
+          if (budgets.isEmpty)
+            _buildEmptyState(tokens)
+          else
+            ...budgets.map((budget) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _buildBudgetCard(
+                  budget,
+                  expenseTotals[budget.category] ?? 0,
+                  tokens,
+                ),
+              );
+            }),
+        ],
+      ),
     );
   }
 

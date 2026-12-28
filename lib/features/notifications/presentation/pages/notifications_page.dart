@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_theme.dart';
+import '../../../../core/refresh/pulse_refresh_coordinator.dart';
+import '../../../../shared/widgets/pulse_refresh_indicator.dart';
 import '../../data/notification_provider.dart';
 
 class NotificationsPage extends ConsumerWidget {
@@ -45,116 +47,134 @@ class NotificationsPage extends ConsumerWidget {
         error: (error, stackTrace) =>
             const Center(child: Text('Unable to load notifications.')),
         data: (items) {
-          if (items.isEmpty) return const _EmptyNotifications();
+          if (items.isEmpty) {
+            return PulseRefreshIndicator(
+              onRefresh: () => ref
+                  .read(pulseRefreshCoordinatorProvider)
+                  .refresh(PulseRefreshScope.notifications),
+              child: ListView(
+                key: const PageStorageKey<String>('notifications-list'),
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: const [SizedBox(height: 120), _EmptyNotifications()],
+              ),
+            );
+          }
 
-          return ListView.separated(
-            padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
-            itemCount: items.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 10),
-            itemBuilder: (context, index) {
-              final item = items[index];
-              final color = _notificationColor(item.type, tokens);
+          return PulseRefreshIndicator(
+            onRefresh: () => ref
+                .read(pulseRefreshCoordinatorProvider)
+                .refresh(PulseRefreshScope.notifications),
+            child: ListView.separated(
+              key: const PageStorageKey<String>('notifications-list'),
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
+              itemCount: items.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 10),
+              itemBuilder: (context, index) {
+                final item = items[index];
+                final color = _notificationColor(item.type, tokens);
 
-              return Container(
-                decoration: tokens.raisedDecoration(
-                  radius: AppTheme.radiusCard,
-                  color: item.isRead ? tokens.surface : tokens.primarySurface,
-                  depth: 0.65,
-                ),
-                child: Material(
-                  type: MaterialType.transparency,
-                  borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-                  child: InkWell(
+                return Container(
+                  decoration: tokens.raisedDecoration(
+                    radius: AppTheme.radiusCard,
+                    color: item.isRead ? tokens.surface : tokens.primarySurface,
+                    depth: 0.65,
+                  ),
+                  child: Material(
+                    type: MaterialType.transparency,
                     borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-                    onTap: item.isRead
-                        ? null
-                        : () => repository.markAsRead(item.id),
-                    child: Padding(
-                      padding: const EdgeInsets.all(15),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            width: 42,
-                            height: 42,
-                            decoration: BoxDecoration(
-                              color: color.withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(14),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+                      onTap: item.isRead
+                          ? null
+                          : () => repository.markAsRead(item.id),
+                      child: Padding(
+                        padding: const EdgeInsets.all(15),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              width: 42,
+                              height: 42,
+                              decoration: BoxDecoration(
+                                color: color.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Icon(
+                                _notificationIcon(item.type),
+                                color: color,
+                              ),
                             ),
-                            child: Icon(
-                              _notificationIcon(item.type),
-                              color: color,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        item.title,
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w500,
-                                          color: tokens.ink,
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          item.title,
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w500,
+                                            color: tokens.ink,
+                                          ),
                                         ),
                                       ),
+                                      if (!item.isRead)
+                                        Container(
+                                          width: 7,
+                                          height: 7,
+                                          decoration: BoxDecoration(
+                                            color: tokens.primaryText,
+                                            shape: BoxShape.circle,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    item.message,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      height: 1.4,
+                                      color: tokens.muted,
                                     ),
-                                    if (!item.isRead)
-                                      Container(
-                                        width: 7,
-                                        height: 7,
-                                        decoration: BoxDecoration(
-                                          color: tokens.primaryText,
-                                          shape: BoxShape.circle,
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                                const SizedBox(height: 5),
-                                Text(
-                                  item.message,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    height: 1.4,
-                                    color: tokens.muted,
                                   ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  DateFormat(
-                                    'dd/MM/yyyy · HH:mm',
-                                  ).format(item.createdAt),
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: tokens.muted,
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    DateFormat(
+                                      'dd/MM/yyyy · HH:mm',
+                                    ).format(item.createdAt),
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: tokens.muted,
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 4),
-                          IconButton(
-                            tooltip: 'Delete notification',
-                            visualDensity: VisualDensity.compact,
-                            onPressed: () =>
-                                repository.deleteNotification(item.id),
-                            icon: Icon(
-                              Icons.close_rounded,
-                              size: 17,
-                              color: tokens.muted,
+                            const SizedBox(width: 4),
+                            IconButton(
+                              tooltip: 'Delete notification',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () =>
+                                  repository.deleteNotification(item.id),
+                              icon: Icon(
+                                Icons.close_rounded,
+                                size: 17,
+                                color: tokens.muted,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           );
         },
       ),

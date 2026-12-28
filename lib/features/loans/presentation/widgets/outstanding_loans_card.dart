@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_theme.dart';
 import '../../../../core/utils/currency_formatter.dart';
-import '../../../../shared/widgets/pulse_glass_surface.dart';
 import '../../data/loan_provider.dart';
 import '../../domain/loan_models.dart';
 import '../pages/loans_page.dart';
@@ -143,14 +142,6 @@ class OutstandingLoansCard extends ConsumerWidget {
           ? accentColor
           : null,
     );
-
-    if (tokens.styleId == PulseInterfaceStyleId.glassmorphism) {
-      return PulseGlassSurface(
-        sigma: 12,
-        borderRadius: radius,
-        child: Container(decoration: decoration, child: body),
-      );
-    }
 
     return Container(decoration: decoration, child: body);
   }

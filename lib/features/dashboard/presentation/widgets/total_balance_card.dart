@@ -131,14 +131,14 @@ class _TotalBalanceCardState extends State<TotalBalanceCard> {
       PulseInterfaceStyleId.cyberpunkHud => [
         BoxShadow(
           color: tokens.primary.withValues(alpha: tokens.isDark ? 0.45 : 0.3),
-          blurRadius: 16,
+          blurRadius: 12,
         ),
       ],
       PulseInterfaceStyleId.claymorphism => [
         BoxShadow(
           color: tokens.primary.withValues(alpha: tokens.isDark ? 0.45 : 0.28),
-          offset: const Offset(0, 12),
-          blurRadius: 22,
+          offset: const Offset(0, 9),
+          blurRadius: 14,
           spreadRadius: -3,
         ),
       ],
@@ -147,13 +147,13 @@ class _TotalBalanceCardState extends State<TotalBalanceCard> {
           color: tokens.isDark
               ? tokens.shadowLight.withValues(alpha: 0.42)
               : Colors.white.withValues(alpha: 0.94),
-          offset: const Offset(-5, -5),
-          blurRadius: 12,
+          offset: const Offset(-4, -4),
+          blurRadius: 9,
         ),
         BoxShadow(
           color: tokens.shadowDark.withValues(alpha: tokens.isDark ? 0.8 : 0.7),
-          offset: const Offset(6, 8),
-          blurRadius: 16,
+          offset: const Offset(5, 6),
+          blurRadius: 11,
         ),
       ],
       _ => [
@@ -161,8 +161,8 @@ class _TotalBalanceCardState extends State<TotalBalanceCard> {
           color: tokens.shadowDark.withValues(
             alpha: tokens.isDark ? 0.5 : 0.28,
           ),
-          offset: const Offset(0, 8),
-          blurRadius: 18,
+          offset: const Offset(0, 6),
+          blurRadius: 12,
         ),
       ],
     };

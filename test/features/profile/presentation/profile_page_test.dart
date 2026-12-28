@@ -10,6 +10,8 @@ import 'package:shared_preferences_platform_interface/types.dart';
 
 import 'package:myfinance/core/database/app_database.dart';
 import 'package:myfinance/core/database/database_provider.dart';
+import 'package:myfinance/features/backup/presentation/pages/backup_page.dart';
+import 'package:myfinance/features/profile/presentation/pages/appearance_page.dart';
 import 'package:myfinance/features/profile/presentation/pages/profile_page.dart';
 
 final InMemorySharedPreferencesAsync testPreferences =
@@ -123,52 +125,82 @@ void main() {
     },
   );
 
-  testWidgets('profile offers Total Balance background customization', (
-    tester,
-  ) async {
-    await pumpProfilePage(tester);
+  testWidgets(
+    'Appearance menu contains Total Balance background customization and layout preferences',
+    (tester) async {
+      await pumpProfilePage(tester);
 
-    final editor = find.text('Choose & crop photo');
-    await tester.scrollUntilVisible(
-      editor,
-      220,
-      scrollable: find.byType(Scrollable).first,
-    );
+      // Simplified Profile screen no longer shows Total Balance cards inline.
+      expect(find.text('Total Balance background'), findsNothing);
+      expect(find.text('Total Balance layout'), findsNothing);
 
-    expect(find.text('Total Balance background'), findsOneWidget);
-    expect(editor, findsOneWidget);
-    expect(find.text('Use Mika default'), findsNothing);
+      await tester.tap(find.text('Appearance'));
+      await pumpSheetTransition(tester);
+      expect(find.byType(AppearancePage), findsOneWidget);
 
-    await unmountProfilePage(tester);
-  });
+      final editor = find.text('Choose & crop photo');
+      await tester.scrollUntilVisible(
+        editor,
+        240,
+        scrollable: find.byType(Scrollable).first,
+      );
 
-  testWidgets('Total Balance layout choices are saved in preferences', (
-    tester,
-  ) async {
-    await pumpProfilePage(tester);
+      expect(find.text('Total Balance background'), findsOneWidget);
+      expect(editor, findsOneWidget);
+      expect(find.text('Use Mika default'), findsNothing);
 
-    final centerOption = find.text('Center');
-    await tester.scrollUntilVisible(
-      centerOption,
-      220,
-      scrollable: find.byType(Scrollable).first,
-    );
+      final centerOption = find.text('Center');
+      await tester.scrollUntilVisible(
+        centerOption,
+        220,
+        scrollable: find.byType(Scrollable).first,
+      );
 
-    expect(find.text('Total Balance layout'), findsOneWidget);
-    expect(find.text('Left'), findsOneWidget);
-    expect(centerOption, findsOneWidget);
-    expect(find.text('Right'), findsOneWidget);
+      expect(find.text('Total Balance layout'), findsOneWidget);
+      expect(find.text('Left'), findsOneWidget);
+      expect(centerOption, findsOneWidget);
+      expect(find.text('Right'), findsOneWidget);
 
-    await tester.tap(centerOption);
-    await tester.pump(const Duration(milliseconds: 180));
+      await tester.tap(centerOption);
+      await tester.pump(const Duration(milliseconds: 180));
 
-    final savedAlignment = await SharedPreferencesAsync().getString(
-      'pulse_total_balance_alignment',
-    );
-    expect(savedAlignment, 'center');
+      final savedAlignment = await SharedPreferencesAsync().getString(
+        'pulse_total_balance_alignment',
+      );
+      expect(savedAlignment, 'center');
 
-    await unmountProfilePage(tester);
-  });
+      await unmountProfilePage(tester);
+    },
+  );
+
+  testWidgets(
+    'profile includes Backup entry opening Cloud Backup and Local Backup',
+    (tester) async {
+      await pumpProfilePage(tester);
+
+      // Simplified Profile screen hides full backup cards behind the Backup menu.
+      expect(find.text('Cloud Backup'), findsNothing);
+      expect(find.text('Local Backup'), findsNothing);
+
+      final backupTile = find.text('Backup');
+      await tester.scrollUntilVisible(
+        backupTile,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(backupTile, findsOneWidget);
+      expect(find.text('Cloud & local backup'), findsOneWidget);
+
+      await tester.tap(backupTile);
+      await pumpSheetTransition(tester);
+
+      expect(find.byType(BackupPage), findsOneWidget);
+      expect(find.text('Cloud Backup'), findsOneWidget);
+      expect(find.text('Local Backup'), findsOneWidget);
+
+      await unmountProfilePage(tester);
+    },
+  );
 
   testWidgets('Profile shows Mika Corner notifications instead of AI setup', (
     tester,

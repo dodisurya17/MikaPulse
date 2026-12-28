@@ -7,7 +7,9 @@ import '../../data/insights_provider.dart';
 import '../../domain/insights_calculator.dart';
 import '../../domain/financial_health_calculator.dart';
 import '../../../../app/theme/app_theme.dart';
+import '../../../../core/refresh/pulse_refresh_coordinator.dart';
 import '../../../../core/utils/currency_formatter.dart';
+import '../../../../shared/widgets/pulse_refresh_indicator.dart';
 import '../../../../shared/widgets/pulse_rule.dart';
 import '../../../../shared/widgets/pulse_segmented_control.dart';
 import '../../../../shared/widgets/pulse_style_backdrop.dart';
@@ -59,25 +61,25 @@ class InsightsPage extends ConsumerWidget {
     final tokens = context.pulseTheme;
     final insightsAsync = ref.watch(insightsProvider);
 
+    final topInset = MediaQuery.paddingOf(context).top;
+
     return Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: tokens.background,
       body: PulseStyleBackdrop(
-        child: SafeArea(
-          child: insightsAsync.when(
-            loading: () =>
-                Center(child: CircularProgressIndicator(color: tokens.primary)),
-            error: (error, stack) => Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  'Failed to load insights.\n$error',
-                  textAlign: TextAlign.center,
-                ),
+        child: insightsAsync.when(
+          loading: () =>
+              Center(child: CircularProgressIndicator(color: tokens.primary)),
+          error: (error, stack) => Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                'Failed to load insights.\n$error',
+                textAlign: TextAlign.center,
               ),
             ),
-            data: (summary) => _buildContent(tokens, summary, ref),
           ),
+          data: (summary) => _buildContent(tokens, summary, ref, topInset),
         ),
       ),
     );
@@ -471,44 +473,53 @@ class InsightsPage extends ConsumerWidget {
     PulseThemeTokens tokens,
     InsightsSummary summary,
     WidgetRef ref,
+    double topInset,
   ) {
     final now = DateTime.now();
     final selectedPeriod = ref.watch(insightsPeriodProvider);
     final financialHealthAsync = ref.watch(financialHealthProvider);
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 110),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildHeader(tokens, now),
-          const SizedBox(height: 28),
-          _buildSummaryCard(tokens, summary),
-          const SizedBox(height: 28),
+    return PulseRefreshIndicator(
+      edgeOffset: topInset,
+      onRefresh: () => ref
+          .read(pulseRefreshCoordinatorProvider)
+          .refresh(PulseRefreshScope.insights),
+      child: SingleChildScrollView(
+        key: const PageStorageKey<String>('insights-scroll'),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(20, topInset + 24, 20, 110),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildHeader(tokens, now),
+            const SizedBox(height: 28),
+            _buildSummaryCard(tokens, summary),
+            const SizedBox(height: 28),
 
-          _buildSectionTitle(tokens, 'Financial Health', 'This month'),
-          const SizedBox(height: 14),
-          _buildFinancialHealthCard(tokens, financialHealthAsync),
+            _buildSectionTitle(tokens, 'Financial Health', 'This month'),
+            const SizedBox(height: 14),
+            _buildFinancialHealthCard(tokens, financialHealthAsync),
 
-          const SizedBox(height: 28),
+            const SizedBox(height: 28),
 
-          _buildExpenseComparisonCard(tokens, summary),
-          const SizedBox(height: 28),
+            _buildExpenseComparisonCard(tokens, summary),
+            const SizedBox(height: 28),
 
-          _buildCashFlowHeader(tokens, ref, selectedPeriod),
-          const SizedBox(height: 14),
-          _buildCashFlowCard(tokens, summary),
+            _buildCashFlowHeader(tokens, ref, selectedPeriod),
+            const SizedBox(height: 14),
+            _buildCashFlowCard(tokens, summary),
 
-          const SizedBox(height: 28),
-          _buildSectionTitle(tokens, 'Expense Breakdown', 'This month'),
-          const SizedBox(height: 14),
-          _buildExpenseCard(tokens, summary),
+            const SizedBox(height: 28),
+            _buildSectionTitle(tokens, 'Expense Breakdown', 'This month'),
+            const SizedBox(height: 14),
+            _buildExpenseCard(tokens, summary),
 
-          const SizedBox(height: 28),
-          _buildSectionTitle(tokens, 'Top Spending Categories', 'This month'),
-          const SizedBox(height: 14),
-          _buildCategoryList(tokens, summary),
-        ],
+            const SizedBox(height: 28),
+            _buildSectionTitle(tokens, 'Top Spending Categories', 'This month'),
+            const SizedBox(height: 14),
+            _buildCategoryList(tokens, summary),
+          ],
+        ),
       ),
     );
   }

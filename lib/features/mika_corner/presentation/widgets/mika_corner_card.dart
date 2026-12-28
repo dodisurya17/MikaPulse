@@ -9,7 +9,11 @@ import 'package:myfinance/shared/widgets/mika_avatar.dart';
 
 /// Kartu companion offline yang hanya muncul di Home.
 class MikaCornerCard extends StatefulWidget {
-  const MikaCornerCard({super.key});
+  const MikaCornerCard({super.key, this.refreshTick = 0});
+
+  /// Incremented by Home pull-to-refresh so Mika Corner reloads today's
+  /// greeting and saved answer without requiring a ProviderScope dependency.
+  final int refreshTick;
 
   @override
   State<MikaCornerCard> createState() => _MikaCornerCardState();
@@ -100,6 +104,27 @@ class _MikaCornerCardState extends State<MikaCornerCard>
         alignmentPolicy: ScrollPositionAlignmentPolicy.explicit,
       );
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant MikaCornerCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.refreshTick != oldWidget.refreshTick) {
+      _refreshForToday();
+    }
+  }
+
+  void _refreshForToday() {
+    final currentDate = _dateOnly(DateTime.now());
+    if (currentDate != _today) {
+      setState(() {
+        _today = currentDate;
+        _savedAnswer = null;
+        _isEditingAnswer = false;
+        _answerController.clear();
+      });
+    }
+    _loadAnswer();
   }
 
   @override

@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_theme.dart';
+import '../../../../core/refresh/pulse_refresh_coordinator.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../shared/widgets/mika_avatar.dart';
+import '../../../../shared/widgets/pulse_refresh_indicator.dart';
 import '../../../../core/database/app_database.dart';
 import '../../data/wallet_provider.dart';
 import '../widgets/wallet_form_sheet.dart';
@@ -137,28 +139,21 @@ class WalletsPage extends ConsumerWidget {
     final tokens = context.pulseTheme;
     final balancesAsync = ref.watch(walletBalancesProvider);
 
+    final topInset = MediaQuery.paddingOf(context).top;
+
     return Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: tokens.background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(context, tokens),
-            Expanded(
-              child: balancesAsync.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (error, stackTrace) {
-                  debugPrint('Wallet loading error: $error');
+      body: balancesAsync.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, stackTrace) {
+          debugPrint('Wallet loading error: $error');
 
-                  return const Center(child: Text('Unable to load wallets.'));
-                },
-                data: (walletBalances) {
-                  return _buildContent(context, ref, walletBalances, tokens);
-                },
-              ),
-            ),
-          ],
-        ),
+          return const Center(child: Text('Unable to load wallets.'));
+        },
+        data: (walletBalances) {
+          return _buildContent(context, ref, walletBalances, tokens, topInset);
+        },
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openWalletForm(context, ref),
@@ -172,35 +167,32 @@ class WalletsPage extends ConsumerWidget {
   }
 
   Widget _buildHeader(BuildContext context, PulseThemeTokens tokens) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('My Wallets', style: tokens.pageTitleStyle),
-                const SizedBox(height: 5),
-                Text(
-                  'Manage your money across accounts.',
-                  style: TextStyle(fontSize: 12, color: tokens.muted),
-                ),
-              ],
-            ),
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('My Wallets', style: tokens.pageTitleStyle),
+              const SizedBox(height: 5),
+              Text(
+                'Manage your money across accounts.',
+                style: TextStyle(fontSize: 12, color: tokens.muted),
+              ),
+            ],
           ),
-          Container(
-            width: 44,
-            height: 44,
-            decoration: tokens.raisedDecoration(radius: 15),
-            child: const MikaAvatar(
-              expression: MikaExpression.confident,
-              width: 42,
-              height: 42,
-            ),
+        ),
+        Container(
+          width: 44,
+          height: 44,
+          decoration: tokens.raisedDecoration(radius: 15),
+          child: const MikaAvatar(
+            expression: MikaExpression.confident,
+            width: 42,
+            height: 42,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -209,6 +201,7 @@ class WalletsPage extends ConsumerWidget {
     WidgetRef ref,
     List<WalletBalance> walletBalances,
     PulseThemeTokens tokens,
+    double topInset,
   ) {
     final activeWallets = walletBalances
         .where((item) => !item.wallet.isArchived)
@@ -223,60 +216,36 @@ class WalletsPage extends ConsumerWidget {
       (total, item) => total + item.balance,
     );
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 100),
-      children: [
-        _buildOverviewCard(
-          totalBalance: totalBalance,
-          activeCount: activeWallets.length,
-          archivedCount: archivedWallets.length,
-          tokens: tokens,
-        ),
-
-        const SizedBox(height: 18),
-
-        TransferSection(walletBalances: walletBalances),
-
-        const SizedBox(height: 26),
-
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Active Wallets',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w500,
-                  color: tokens.ink,
-                ),
-              ),
-            ),
-            Text(
-              '${activeWallets.length} wallets',
-              style: TextStyle(fontSize: 11, color: tokens.muted),
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 14),
-
-        if (activeWallets.isEmpty)
-          _buildEmptyState(context, ref, tokens)
-        else
-          ...activeWallets.map(
-            (item) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: _buildWalletCard(context, ref, item, tokens),
-            ),
+    return PulseRefreshIndicator(
+      edgeOffset: topInset,
+      onRefresh: () => ref
+          .read(pulseRefreshCoordinatorProvider)
+          .refresh(PulseRefreshScope.wallets),
+      child: ListView(
+        key: const PageStorageKey<String>('wallets-list'),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(20, topInset + 22, 20, 100),
+        children: [
+          _buildHeader(context, tokens),
+          const SizedBox(height: 18),
+          _buildOverviewCard(
+            totalBalance: totalBalance,
+            activeCount: activeWallets.length,
+            archivedCount: archivedWallets.length,
+            tokens: tokens,
           ),
 
-        if (archivedWallets.isNotEmpty) ...[
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
+
+          TransferSection(walletBalances: walletBalances),
+
+          const SizedBox(height: 26),
+
           Row(
             children: [
               Expanded(
                 child: Text(
-                  'Archived Wallets',
+                  'Active Wallets',
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w500,
@@ -285,20 +254,54 @@ class WalletsPage extends ConsumerWidget {
                 ),
               ),
               Text(
-                '${archivedWallets.length} wallets',
+                '${activeWallets.length} wallets',
                 style: TextStyle(fontSize: 11, color: tokens.muted),
               ),
             ],
           ),
+
           const SizedBox(height: 14),
-          ...archivedWallets.map(
-            (item) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: _buildWalletCard(context, ref, item, tokens),
+
+          if (activeWallets.isEmpty)
+            _buildEmptyState(context, ref, tokens)
+          else
+            ...activeWallets.map(
+              (item) => Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _buildWalletCard(context, ref, item, tokens),
+              ),
             ),
-          ),
+
+          if (archivedWallets.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Archived Wallets',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w500,
+                      color: tokens.ink,
+                    ),
+                  ),
+                ),
+                Text(
+                  '${archivedWallets.length} wallets',
+                  style: TextStyle(fontSize: 11, color: tokens.muted),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            ...archivedWallets.map(
+              (item) => Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _buildWalletCard(context, ref, item, tokens),
+              ),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 

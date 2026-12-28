@@ -5,7 +5,9 @@ import 'dart:async';
 
 import '../../../../app/theme/app_theme.dart';
 import '../../../../core/finance/pulse_financial_math.dart';
+import '../../../../core/refresh/pulse_refresh_coordinator.dart';
 import '../../../../core/utils/currency_formatter.dart';
+import '../../../../shared/widgets/pulse_refresh_indicator.dart';
 import '../../../../shared/widgets/pulse_style_backdrop.dart';
 import '../../../../shared/widgets/pulse_toast.dart';
 import '../../../../core/database/app_database.dart';
@@ -251,60 +253,56 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
     final walletNames = ref.watch(walletNamesByIdProvider);
     final categories = ref.watch(transactionCategoriesProvider);
 
+    final topInset = MediaQuery.paddingOf(context).top;
+
     return Scaffold(
       resizeToAvoidBottomInset: false,
       backgroundColor: tokens.background,
       body: PulseStyleBackdrop(
-        child: SafeArea(
-          child: transactionsAsync.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (error, stackTrace) {
-              debugPrint('Activity error: $error');
+        child: transactionsAsync.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, stackTrace) {
+            debugPrint('Activity error: $error');
 
-              return const Center(child: Text('Unable to load transactions.'));
-            },
-            data: (allTransactions) {
-              return walletsAsync.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (error, stackTrace) {
-                  debugPrint('Wallet loading error: $error');
+            return const Center(child: Text('Unable to load transactions.'));
+          },
+          data: (allTransactions) {
+            return walletsAsync.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, stackTrace) {
+                debugPrint('Wallet loading error: $error');
 
-                  return const Center(child: Text('Unable to load wallets.'));
-                },
-                data: (wallets) {
-                  final computed = _computeActivityData(
-                    allTransactions,
-                    walletNames,
-                  );
+                return const Center(child: Text('Unable to load wallets.'));
+              },
+              data: (wallets) {
+                final computed = _computeActivityData(
+                  allTransactions,
+                  walletNames,
+                );
 
-                  return Column(
-                    children: [
-                      _buildHeader(tokens, allTransactions.length),
-
-                      Expanded(
-                        child: _buildActivityList(
-                          tokens: tokens,
-                          categories: categories,
-                          wallets: wallets,
-                          totalIncome: computed.totalIncome,
-                          totalExpense: computed.totalExpense,
-                          filteredCount: computed.filteredCount,
-                          groups: computed.groups,
-                          walletNames: walletNames,
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              );
-            },
-          ),
+                return _buildActivityList(
+                  topInset: topInset,
+                  transactionCount: allTransactions.length,
+                  tokens: tokens,
+                  categories: categories,
+                  wallets: wallets,
+                  totalIncome: computed.totalIncome,
+                  totalExpense: computed.totalExpense,
+                  filteredCount: computed.filteredCount,
+                  groups: computed.groups,
+                  walletNames: walletNames,
+                );
+              },
+            );
+          },
         ),
       ),
     );
   }
 
   Widget _buildActivityList({
+    required double topInset,
+    required int transactionCount,
     required PulseThemeTokens tokens,
     required List<String> categories,
     required List<WalletEntry> wallets,
@@ -314,9 +312,12 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
     required Map<DateTime, List<TransactionEntry>> groups,
     required Map<int, String> walletNames,
   }) {
-    // Keep the filter/summary controls as a short fixed prefix, then build
-    // date groups lazily so long histories do not construct every tile at once.
+    // Keep the page header and filter/summary controls as a short fixed prefix
+    // inside the refreshable scroll view so pull-to-refresh drops consistently
+    // from the very top edge of the screen.
     final headerItems = <Widget>[
+      _buildHeader(tokens, transactionCount),
+      const SizedBox(height: 18),
       const OutstandingLoansCard(compact: true),
       const SizedBox(height: 16),
       _buildSearchField(tokens),
@@ -333,68 +334,73 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
     final groupEntries = groups.entries.toList(growable: false);
     final hasGroups = groupEntries.isNotEmpty;
 
-    return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-      itemCount: headerItems.length + (hasGroups ? groupEntries.length : 1),
-      itemBuilder: (context, index) {
-        if (index < headerItems.length) return headerItems[index];
-        if (!hasGroups) return _buildEmptyState(tokens);
+    return PulseRefreshIndicator(
+      edgeOffset: topInset,
+      onRefresh: () => ref
+          .read(pulseRefreshCoordinatorProvider)
+          .refresh(PulseRefreshScope.activity),
+      child: ListView.builder(
+        key: const PageStorageKey<String>('activity-list'),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(20, topInset + 22, 20, 112),
+        itemCount: headerItems.length + (hasGroups ? groupEntries.length : 1),
+        itemBuilder: (context, index) {
+          if (index < headerItems.length) return headerItems[index];
+          if (!hasGroups) return _buildEmptyState(tokens);
 
-        final entry = groupEntries[index - headerItems.length];
-        return _buildDateGroup(tokens, entry.key, entry.value, walletNames);
-      },
+          final entry = groupEntries[index - headerItems.length];
+          return _buildDateGroup(tokens, entry.key, entry.value, walletNames);
+        },
+      ),
     );
   }
 
   // HEADER
   Widget _buildHeader(PulseThemeTokens tokens, int transactionCount) {
     final isFlat = tokens.styleId == PulseInterfaceStyleId.flatDesign;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
-      child: Row(
-        children: [
-          if (isFlat) ...[
-            Container(
-              width: 5,
-              height: 36,
-              decoration: BoxDecoration(
-                color: tokens.primary,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(width: 10),
-          ],
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Activity', style: tokens.pageTitleStyle),
-
-                const SizedBox(height: 5),
-
-                Text(
-                  '$transactionCount transactions recorded',
-                  style: TextStyle(fontSize: 12, color: tokens.muted),
-                ),
-              ],
-            ),
-          ),
-
+    return Row(
+      children: [
+        if (isFlat) ...[
           Container(
-            width: 44,
-            height: 44,
-            decoration: tokens.iconWellDecoration(
-              fill: tokens.primarySurface,
-              accentColor: tokens.primary,
-              radius: tokens.dynamicControlRadius,
-            ),
-            child: Icon(
-              Icons.receipt_long_rounded,
-              color: tokens.iconWellForeground(tokens.primaryText),
+            width: 5,
+            height: 36,
+            decoration: BoxDecoration(
+              color: tokens.primary,
+              borderRadius: BorderRadius.circular(2),
             ),
           ),
+          const SizedBox(width: 10),
         ],
-      ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Activity', style: tokens.pageTitleStyle),
+
+              const SizedBox(height: 5),
+
+              Text(
+                '$transactionCount transactions recorded',
+                style: TextStyle(fontSize: 12, color: tokens.muted),
+              ),
+            ],
+          ),
+        ),
+
+        Container(
+          width: 44,
+          height: 44,
+          decoration: tokens.iconWellDecoration(
+            fill: tokens.primarySurface,
+            accentColor: tokens.primary,
+            radius: tokens.dynamicControlRadius,
+          ),
+          child: Icon(
+            Icons.receipt_long_rounded,
+            color: tokens.iconWellForeground(tokens.primaryText),
+          ),
+        ),
+      ],
     );
   }
 

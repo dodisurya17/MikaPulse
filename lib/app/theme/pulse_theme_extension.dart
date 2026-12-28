@@ -377,13 +377,13 @@ class PulseThemeTokens extends ThemeExtension<PulseThemeTokens> {
             boxShadow: [
               BoxShadow(
                 color: shadowLight.withValues(alpha: 0.48),
-                offset: Offset(-4 * depth, -4 * depth),
-                blurRadius: 10 * depth,
+                offset: Offset(-3.5 * depth, -3.5 * depth),
+                blurRadius: 8 * depth,
               ),
               BoxShadow(
                 color: shadowDark.withValues(alpha: 0.82),
-                offset: Offset(6 * depth, 7 * depth),
-                blurRadius: 15 * depth,
+                offset: Offset(5 * depth, 6 * depth),
+                blurRadius: 11 * depth,
               ),
             ],
           );
@@ -406,13 +406,13 @@ class PulseThemeTokens extends ThemeExtension<PulseThemeTokens> {
           boxShadow: [
             BoxShadow(
               color: Colors.white.withValues(alpha: 0.96),
-              offset: Offset(-5 * depth, -5 * depth),
-              blurRadius: 12 * depth,
+              offset: Offset(-4 * depth, -4 * depth),
+              blurRadius: 9 * depth,
             ),
             BoxShadow(
               color: shadowDark.withValues(alpha: 0.78),
-              offset: Offset(6 * depth, 7 * depth),
-              blurRadius: 15 * depth,
+              offset: Offset(5 * depth, 6 * depth),
+              blurRadius: 11 * depth,
             ),
           ],
         );
@@ -443,8 +443,8 @@ class PulseThemeTokens extends ThemeExtension<PulseThemeTokens> {
               color: (isDark ? Colors.black : primary).withValues(
                 alpha: isDark ? 0.35 : 0.14,
               ),
-              offset: Offset(0, 8 * depth),
-              blurRadius: 20 * depth,
+              offset: Offset(0, 6 * depth),
+              blurRadius: 12 * depth,
               spreadRadius: -2,
             ),
           ],
@@ -549,8 +549,8 @@ class PulseThemeTokens extends ThemeExtension<PulseThemeTokens> {
               color: (isDark ? Colors.black : shadowDark).withValues(
                 alpha: isDark ? 0.45 : 0.32,
               ),
-              offset: Offset(0, 6 * depth),
-              blurRadius: 12 * depth,
+              offset: Offset(0, 5 * depth),
+              blurRadius: 9 * depth,
               spreadRadius: -2,
             ),
           ],
@@ -635,14 +635,14 @@ class PulseThemeTokens extends ThemeExtension<PulseThemeTokens> {
               color: (isDark ? Colors.black : primary).withValues(
                 alpha: isDark ? 0.55 : 0.22,
               ),
-              offset: Offset(0, 10 * depth),
-              blurRadius: 20 * depth,
+              offset: Offset(0, 8 * depth),
+              blurRadius: 13 * depth,
               spreadRadius: -3,
             ),
             BoxShadow(
               color: shadowDark.withValues(alpha: isDark ? 0.42 : 0.30),
-              offset: Offset(0, 3 * depth),
-              blurRadius: 6 * depth,
+              offset: Offset(0, 2.5 * depth),
+              blurRadius: 5 * depth,
             ),
           ],
         );

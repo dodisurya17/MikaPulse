@@ -6,8 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_theme.dart';
 import '../../../../app/theme/pulse_theme_provider.dart';
-import '../../../backup/presentation/widgets/pulse_backup_card.dart';
-import '../../../backup/presentation/widgets/pulse_local_backup_card.dart';
+import '../../../backup/presentation/pages/backup_page.dart';
 import '../../../notifications/presentation/widgets/pulse_notification_settings_card.dart';
 import '../../../../shared/widgets/pulse_style_backdrop.dart';
 import '../../../../shared/widgets/pulse_toast.dart';
@@ -260,116 +259,16 @@ class ProfilePage extends ConsumerWidget {
     }
   }
 
-  Future<void> _changeBalanceBackground(
-    BuildContext context,
-    WidgetRef ref,
-  ) async {
-    final tokens = context.pulseTheme;
-    final service = ref.read(profileMediaImageServiceProvider);
-    final oldPath = ref.read(profileMediaProvider).balanceBackgroundPath;
-    String? newPath;
-    var committed = false;
-
-    try {
-      newPath = await service.pickCropAndSave(
-        filePrefix: 'total-balance-background',
-        toolbarTitle: 'Adjust Total Balance background',
-        aspectRatio: 2.08,
-        circleCrop: false,
-        toolbarColor: tokens.background,
-        toolbarWidgetColor: tokens.primaryText,
-        backgroundColor: tokens.background,
-      );
-      if (newPath == null) return;
-      if (!context.mounted) {
-        await service.deleteManagedFile(newPath);
-        return;
-      }
-
-      await ref
-          .read(profileMediaProvider.notifier)
-          .setBalanceBackgroundPath(newPath);
-      committed = true;
-      try {
-        await service.deleteManagedFile(oldPath);
-      } catch (cleanupError) {
-        debugPrint(
-          'Old Total Balance background cleanup failed: $cleanupError',
-        );
-      }
-      if (!context.mounted) return;
-      PulseToast.show(
-        context,
-        'Total Balance background has been updated.',
-        title: 'Appearance updated',
-      );
-    } catch (error) {
-      if (!committed && newPath != null) {
-        await service.deleteManagedFile(newPath);
-      }
-      if (!context.mounted) return;
-      PulseToast.show(
-        context,
-        error.toString().replaceFirst('Exception: ', ''),
-        isError: true,
-        title: 'Background could not be updated',
-      );
-    }
-  }
-
-  Future<void> _resetBalanceBackground(
-    BuildContext context,
-    WidgetRef ref,
-  ) async {
-    final service = ref.read(profileMediaImageServiceProvider);
-    final oldPath = ref.read(profileMediaProvider).balanceBackgroundPath;
-
-    try {
-      await ref
-          .read(profileMediaProvider.notifier)
-          .setBalanceBackgroundPath(null);
-      await service.deleteManagedFile(oldPath);
-      if (!context.mounted) return;
-      PulseToast.show(
-        context,
-        'The original Mika background is active again.',
-        title: 'Appearance restored',
-      );
-    } catch (error) {
-      if (!context.mounted) return;
-      PulseToast.show(
-        context,
-        error.toString().replaceFirst('Exception: ', ''),
-        isError: true,
-        title: 'Background could not be restored',
-      );
-    }
-  }
-
-  Future<void> _changeBalanceContentAlignment(
-    BuildContext context,
-    WidgetRef ref,
-    TotalBalanceContentAlignment alignment,
-  ) async {
-    try {
-      await ref
-          .read(profileMediaProvider.notifier)
-          .setBalanceAlignment(alignment);
-    } catch (error) {
-      if (!context.mounted) return;
-      PulseToast.show(
-        context,
-        error.toString().replaceFirst('Exception: ', ''),
-        isError: true,
-        title: 'Layout preference could not be saved',
-      );
-    }
-  }
-
   void _openAppearancePage(BuildContext context) {
     Navigator.of(
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => const AppearancePage()));
+  }
+
+  void _openBackupPage(BuildContext context) {
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const BackupPage()));
   }
 
   @override
@@ -388,6 +287,7 @@ class ProfilePage extends ConsumerWidget {
       body: PulseStyleBackdrop(
         child: SafeArea(
           child: ListView(
+            key: const PageStorageKey<String>('profile-list'),
             padding: const EdgeInsets.fromLTRB(20, 22, 20, 100),
             children: [
               Text('Profile', style: tokens.pageTitleStyle),
@@ -422,22 +322,7 @@ class ProfilePage extends ConsumerWidget {
                 subtitle: '$activeThemeName · $activeStyleName',
                 onTap: () => _openAppearancePage(context),
               ),
-              const SizedBox(height: 12),
-              _TotalBalanceBackgroundCard(
-                imagePath: profileMedia.balanceBackgroundPath,
-                onChange: () => _changeBalanceBackground(context, ref),
-                onReset: profileMedia.balanceBackgroundPath == null
-                    ? null
-                    : () => _resetBalanceBackground(context, ref),
-              ),
-              const SizedBox(height: 12),
-              _TotalBalanceLayoutCard(
-                alignment: profileMedia.balanceAlignment,
-                onChanged: (alignment) => unawaited(
-                  _changeBalanceContentAlignment(context, ref, alignment),
-                ),
-              ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 24),
               const _SectionLabel('Financial management'),
               const SizedBox(height: 12),
               _ProfileMenuItem(
@@ -449,9 +334,12 @@ class ProfilePage extends ConsumerWidget {
               const SizedBox(height: 24),
               const _SectionLabel('Data & backup'),
               const SizedBox(height: 12),
-              const PulseBackupCard(),
-              const SizedBox(height: 12),
-              const PulseLocalBackupCard(),
+              _ProfileMenuItem(
+                icon: Icons.backup_outlined,
+                title: 'Backup',
+                subtitle: 'Cloud & local backup',
+                onTap: () => _openBackupPage(context),
+              ),
               const SizedBox(height: 24),
               const _SectionLabel('Preferences'),
               const SizedBox(height: 12),
@@ -567,231 +455,6 @@ class _ProfileInitial extends StatelessWidget {
           fontSize: 22,
           fontWeight: FontWeight.w500,
           color: tokens.primaryText,
-        ),
-      ),
-    );
-  }
-}
-
-class _TotalBalanceBackgroundCard extends StatelessWidget {
-  const _TotalBalanceBackgroundCard({
-    required this.imagePath,
-    required this.onChange,
-    this.onReset,
-  });
-
-  final String? imagePath;
-  final VoidCallback onChange;
-  final VoidCallback? onReset;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.pulseTheme;
-    return Container(
-      padding: const EdgeInsets.all(15),
-      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: SizedBox(
-                  width: 76,
-                  height: 52,
-                  child: imagePath == null
-                      ? Image.asset(
-                          pulseDefaultBalanceBackgroundAsset,
-                          fit: BoxFit.cover,
-                          alignment: Alignment.centerLeft,
-                          cacheWidth: 228,
-                          filterQuality: FilterQuality.medium,
-                        )
-                      : Image.file(
-                          File(imagePath!),
-                          fit: BoxFit.cover,
-                          cacheWidth: 228,
-                          filterQuality: FilterQuality.medium,
-                          errorBuilder: (context, error, stackTrace) =>
-                              Image.asset(
-                                pulseDefaultBalanceBackgroundAsset,
-                                fit: BoxFit.cover,
-                                cacheWidth: 228,
-                                filterQuality: FilterQuality.medium,
-                              ),
-                        ),
-                ),
-              ),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Total Balance background',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: tokens.ink,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Choose, crop, and position your photo.',
-                      style: TextStyle(fontSize: 10, color: tokens.muted),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 13),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: onChange,
-              icon: const Icon(Icons.crop, size: 18),
-              label: const Text('Choose & crop photo'),
-            ),
-          ),
-          if (onReset != null) ...[
-            const SizedBox(height: 4),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: onReset,
-                icon: const Icon(Icons.restart_alt_rounded, size: 17),
-                label: const Text('Use Mika default'),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _TotalBalanceLayoutCard extends StatelessWidget {
-  const _TotalBalanceLayoutCard({
-    required this.alignment,
-    required this.onChanged,
-  });
-
-  final TotalBalanceContentAlignment alignment;
-  final ValueChanged<TotalBalanceContentAlignment> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.pulseTheme;
-    return Container(
-      padding: const EdgeInsets.all(15),
-      decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Total Balance layout',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: tokens.ink,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Choose how the balance information is aligned.',
-            style: TextStyle(fontSize: 10, color: tokens.muted),
-          ),
-          const SizedBox(height: 13),
-          Row(
-            children: [
-              _BalanceLayoutOption(
-                label: 'Left',
-                icon: Icons.format_align_left_rounded,
-                selected: alignment == TotalBalanceContentAlignment.left,
-                onTap: () => onChanged(TotalBalanceContentAlignment.left),
-              ),
-              const SizedBox(width: 8),
-              _BalanceLayoutOption(
-                label: 'Center',
-                icon: Icons.format_align_center_rounded,
-                selected: alignment == TotalBalanceContentAlignment.center,
-                onTap: () => onChanged(TotalBalanceContentAlignment.center),
-              ),
-              const SizedBox(width: 8),
-              _BalanceLayoutOption(
-                label: 'Right',
-                icon: Icons.format_align_right_rounded,
-                selected: alignment == TotalBalanceContentAlignment.right,
-                onTap: () => onChanged(TotalBalanceContentAlignment.right),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BalanceLayoutOption extends StatelessWidget {
-  const _BalanceLayoutOption({
-    required this.label,
-    required this.icon,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.pulseTheme;
-    return Expanded(
-      child: Semantics(
-        button: true,
-        selected: selected,
-        label: '$label alignment',
-        child: Material(
-          color: selected ? tokens.primarySurface : tokens.surface,
-          borderRadius: BorderRadius.circular(13),
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(13),
-            child: AnimatedContainer(
-              duration: AppTheme.motionFast,
-              padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(13),
-                border: Border.all(
-                  color: selected ? tokens.primaryText : tokens.line,
-                  width: selected ? 1.3 : 0.8,
-                ),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    icon,
-                    size: 20,
-                    color: selected ? tokens.primaryText : tokens.muted,
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                      color: selected ? tokens.primaryText : tokens.secondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
         ),
       ),
     );

@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../app/theme/app_theme.dart';
 import '../../../../core/utils/currency_formatter.dart';
-import '../../../../shared/widgets/pulse_glass_surface.dart';
 
 class DashboardSummaryCard extends StatelessWidget {
   final String title;
@@ -148,14 +147,6 @@ class DashboardSummaryCard extends StatelessWidget {
           ? color
           : null,
     );
-
-    if (styleId == PulseInterfaceStyleId.glassmorphism) {
-      return PulseGlassSurface(
-        sigma: 12,
-        borderRadius: BorderRadius.circular(tokens.dynamicCardRadius),
-        child: Container(decoration: decoration, child: innerContent),
-      );
-    }
 
     return Container(decoration: decoration, child: innerContent);
   }
