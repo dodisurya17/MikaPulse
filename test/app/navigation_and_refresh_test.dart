@@ -139,6 +139,7 @@ void main() {
       PulseRefreshCoordinator? coordinator,
       bool disableAnimations = false,
       PulseThemeId themeId = PulseThemeId.oceanMist,
+      VoidCallback? onExitApp,
     }) {
       return ProviderScope(
         overrides: [
@@ -156,7 +157,7 @@ void main() {
               child: child!,
             );
           },
-          home: const PulseShell(),
+          home: PulseShell(onExitApp: onExitApp),
         ),
       );
     }
@@ -412,6 +413,62 @@ void main() {
 
         await tester.pumpWidget(const SizedBox.shrink());
         await pumpTransition(tester);
+      },
+    );
+
+    testWidgets(
+      'system back button at root shows exit confirmation dialog, stays open on Cancel, and exits on Confirm',
+      (tester) async {
+        var exitCalls = 0;
+        await tester.pumpWidget(buildTestShell(onExitApp: () => exitCalls++));
+        await tester.pumpAndSettle();
+
+        // System back when AddTransactionSheet is open closes modal without exit dialog.
+        await tester.tap(find.byIcon(Icons.add_rounded).first);
+        await tester.pumpAndSettle();
+        expect(find.byType(AddTransactionSheet), findsOneWidget);
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byType(AddTransactionSheet), findsNothing);
+        expect(
+          find.byKey(const ValueKey('pulse-exit-confirm-dialog')),
+          findsNothing,
+        );
+        expect(exitCalls, 0);
+
+        // System back at root PulseShell shows exit confirmation popup.
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('pulse-exit-confirm-dialog')),
+          findsOneWidget,
+        );
+        expect(find.text('Exit Mika PULSE?'), findsOneWidget);
+        expect(exitCalls, 0);
+
+        // Cancel keeps the app open.
+        await tester.tap(
+          find.byKey(const ValueKey('pulse-exit-cancel-button')),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('pulse-exit-confirm-dialog')),
+          findsNothing,
+        );
+        expect(exitCalls, 0);
+
+        // Back again -> Confirm exits the app.
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey('pulse-exit-confirm-button')),
+        );
+        await tester.pumpAndSettle();
+        expect(exitCalls, 1);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
       },
     );
   });

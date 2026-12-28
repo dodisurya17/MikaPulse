@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,7 +20,11 @@ import '../shared/widgets/pulse_glass_surface.dart';
 import '../shared/widgets/pulse_toast.dart';
 
 class PulseShell extends StatefulWidget {
-  const PulseShell({super.key});
+  const PulseShell({super.key, this.onExitApp});
+
+  /// Optional override used by widget tests to observe confirmed app exits
+  /// without calling [SystemNavigator.pop].
+  final VoidCallback? onExitApp;
 
   @override
   State<PulseShell> createState() => _PulseShellState();
@@ -42,6 +47,7 @@ class _PulseShellState extends State<PulseShell>
   double _slideDirection = 1.0;
   double _horizontalDragDelta = 0;
   bool _keyboardVisible = false;
+  bool _isExitDialogOpen = false;
 
   @override
   void initState() {
@@ -251,6 +257,64 @@ class _PulseShellState extends State<PulseShell>
     _horizontalDragDelta = 0;
   }
 
+  Future<void> _confirmExitApp() async {
+    if (_isExitDialogOpen || !mounted) return;
+    _isExitDialogOpen = true;
+    try {
+      final shouldExit = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) {
+          final tokens = dialogContext.pulseTheme;
+          return AlertDialog(
+            key: const ValueKey('pulse-exit-confirm-dialog'),
+            backgroundColor: tokens.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(tokens.dynamicCardRadius),
+            ),
+            title: Text(
+              'Exit Mika PULSE?',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: tokens.ink,
+              ),
+            ),
+            content: Text(
+              'Are you sure you want to close the app?',
+              style: TextStyle(fontSize: 13.5, color: tokens.muted),
+            ),
+            actions: [
+              TextButton(
+                key: const ValueKey('pulse-exit-cancel-button'),
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text('Cancel', style: TextStyle(color: tokens.muted)),
+              ),
+              TextButton(
+                key: const ValueKey('pulse-exit-confirm-button'),
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                style: TextButton.styleFrom(foregroundColor: tokens.expense),
+                child: const Text(
+                  'Exit',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          );
+        },
+      );
+
+      if (!mounted || shouldExit != true) return;
+      final exitHandler = widget.onExitApp;
+      if (exitHandler != null) {
+        exitHandler();
+      } else {
+        await SystemNavigator.pop();
+      }
+    } finally {
+      _isExitDialogOpen = false;
+    }
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -273,73 +337,82 @@ class _PulseShellState extends State<PulseShell>
         styleId == PulseInterfaceStyleId.claymorphism ||
         styleId == PulseInterfaceStyleId.cyberpunkHud;
 
-    return Scaffold(
-      resizeToAvoidBottomInset: false,
-      extendBody: isFloatingDock,
-      backgroundColor: tokens.background,
-      body: GestureDetector(
-        key: const ValueKey('pulse-main-swipe-area'),
-        behavior: HitTestBehavior.translucent,
-        onHorizontalDragStart: _keyboardVisible
-            ? null
-            : _handleHorizontalDragStart,
-        onHorizontalDragUpdate: _keyboardVisible
-            ? null
-            : _handleHorizontalDragUpdate,
-        onHorizontalDragEnd: _keyboardVisible ? null : _handleHorizontalDragEnd,
-        onHorizontalDragCancel: _keyboardVisible
-            ? null
-            : _handleHorizontalDragCancel,
-        child: AnimatedBuilder(
-          animation: _slideCurve,
-          child: FadeTransition(
-            opacity: _fadeAnimation,
-            child: RepaintBoundary(
-              child: ValueListenableBuilder<int>(
-                valueListenable: _selectedIndexNotifier,
-                builder: (context, selectedIndex, _) => IndexedStack(
-                  index: selectedIndex,
-                  children: [
-                    _pageForIndex(0),
-                    _pageForIndex(1),
-                    _pageForIndex(2),
-                    _pageForIndex(3),
-                  ],
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        unawaited(_confirmExitApp());
+      },
+      child: Scaffold(
+        resizeToAvoidBottomInset: false,
+        extendBody: isFloatingDock,
+        backgroundColor: tokens.background,
+        body: GestureDetector(
+          key: const ValueKey('pulse-main-swipe-area'),
+          behavior: HitTestBehavior.translucent,
+          onHorizontalDragStart: _keyboardVisible
+              ? null
+              : _handleHorizontalDragStart,
+          onHorizontalDragUpdate: _keyboardVisible
+              ? null
+              : _handleHorizontalDragUpdate,
+          onHorizontalDragEnd: _keyboardVisible
+              ? null
+              : _handleHorizontalDragEnd,
+          onHorizontalDragCancel: _keyboardVisible
+              ? null
+              : _handleHorizontalDragCancel,
+          child: AnimatedBuilder(
+            animation: _slideCurve,
+            child: FadeTransition(
+              opacity: _fadeAnimation,
+              child: RepaintBoundary(
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _selectedIndexNotifier,
+                  builder: (context, selectedIndex, _) => IndexedStack(
+                    index: selectedIndex,
+                    children: [
+                      _pageForIndex(0),
+                      _pageForIndex(1),
+                      _pageForIndex(2),
+                      _pageForIndex(3),
+                    ],
+                  ),
                 ),
               ),
             ),
+            builder: (context, child) {
+              final t = 1.0 - _slideCurve.value;
+              return FractionalTranslation(
+                key: const ValueKey('pulse-main-tab-slide'),
+                translation: Offset(
+                  _slideDirection * _slideOffsetFraction * t,
+                  0,
+                ),
+                child: child,
+              );
+            },
           ),
-          builder: (context, child) {
-            final t = 1.0 - _slideCurve.value;
-            return FractionalTranslation(
-              key: const ValueKey('pulse-main-tab-slide'),
-              translation: Offset(
-                _slideDirection * _slideOffsetFraction * t,
-                0,
-              ),
-              child: child,
-            );
-          },
         ),
-      ),
-      floatingActionButton: Visibility(
-        visible: !_keyboardVisible,
-        maintainState: true,
-        maintainAnimation: true,
-        maintainSize: true,
-        child: _StyledAddButton(onPressed: _openAddTransaction),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      bottomNavigationBar: Visibility(
-        visible: !_keyboardVisible,
-        maintainState: true,
-        maintainAnimation: true,
-        maintainSize: true,
-        child: RepaintBoundary(
-          child: ValueListenableBuilder<int>(
-            valueListenable: _selectedIndexNotifier,
-            builder: (context, selectedIndex, _) =>
-                _buildNavigationChrome(tokens, selectedIndex),
+        floatingActionButton: Visibility(
+          visible: !_keyboardVisible,
+          maintainState: true,
+          maintainAnimation: true,
+          maintainSize: true,
+          child: _StyledAddButton(onPressed: _openAddTransaction),
+        ),
+        floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+        bottomNavigationBar: Visibility(
+          visible: !_keyboardVisible,
+          maintainState: true,
+          maintainAnimation: true,
+          maintainSize: true,
+          child: RepaintBoundary(
+            child: ValueListenableBuilder<int>(
+              valueListenable: _selectedIndexNotifier,
+              builder: (context, selectedIndex, _) =>
+                  _buildNavigationChrome(tokens, selectedIndex),
+            ),
           ),
         ),
       ),
