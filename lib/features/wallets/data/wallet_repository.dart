@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../savings/domain/savings_models.dart';
 
 class WalletRepository {
   final AppDatabase _database;
@@ -128,9 +129,23 @@ class WalletRepository {
         (sum, r) => sum + r.amount,
       );
 
+      final savingsMovements = await (_database.select(
+        _database.savingsMovements,
+      )..where((m) => m.walletId.equals(id) & m.isVoided.equals(false))).get();
+      var savingsOut = 0;
+      var savingsIn = 0;
+      for (final movement in savingsMovements) {
+        if (SavingsMovementType.fromStorageKey(movement.type) ==
+            SavingsMovementType.withdrawal) {
+          savingsIn += movement.amount;
+        } else {
+          savingsOut += movement.amount;
+        }
+      }
+
       // Current Balance =
       // Initial Balance + Income - Expense + Transfer In - Transfer Out
-      // - Loan Out + Loan Repayment In.
+      // - Loan Out + Loan Repayment In - Savings Out + Savings In.
       //
       // Solve the equation for Initial Balance.
       final adjustedInitialBalance =
@@ -140,7 +155,9 @@ class WalletRepository {
           transferIn +
           transferOut +
           loansOut -
-          repaymentsIn;
+          repaymentsIn +
+          savingsOut -
+          savingsIn;
 
       return (_database.update(
         _database.wallets,
@@ -165,6 +182,18 @@ class WalletRepository {
 
       if (isActiveWallet && activeWallets.length <= 1) {
         throw StateError('At least one active wallet is required.');
+      }
+
+      final linkedGoals =
+          await (_database.select(_database.savingsGoals)..where(
+                (g) =>
+                    g.fundingWalletId.equals(id) & g.isArchived.equals(false),
+              ))
+              .get();
+      if (linkedGoals.isNotEmpty) {
+        throw StateError(
+          'Reassign active savings goals using this wallet before archiving it.',
+        );
       }
     }
 

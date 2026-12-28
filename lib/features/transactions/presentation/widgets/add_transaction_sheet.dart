@@ -8,6 +8,7 @@ import '../../../../app/theme/app_theme.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../shared/widgets/pulse_toast.dart';
 import '../../data/transaction_provider.dart';
+import '../../../savings/domain/savings_models.dart';
 import '../../../wallets/data/wallet_provider.dart';
 import '../../domain/utils/transaction_timestamp.dart';
 
@@ -226,23 +227,40 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
 
     try {
       final repository = ref.read(transactionRepositoryProvider);
+      final normalizedType = _type.toLowerCase();
 
       if (widget.transaction == null) {
-        await repository.addTransaction(
+        final createdId = await repository.addTransaction(
           title: _category,
           amount: amount,
-          type: _type.toLowerCase(),
+          type: normalizedType,
           category: _category,
           transactionDate: transactionDate,
           walletId: selectedWalletId,
           note: note.isEmpty ? null : note,
         );
+
+        if (!mounted) return;
+
+        if (normalizedType == 'income') {
+          Navigator.pop(
+            context,
+            RecordedIncomeEvent(
+              transactionId: createdId,
+              walletId: selectedWalletId,
+              amount: amount,
+              category: _category,
+              transactionDate: transactionDate,
+            ),
+          );
+          return;
+        }
       } else {
         await repository.updateTransaction(
           id: widget.transaction!.id,
           title: _category,
           amount: amount,
-          type: _type.toLowerCase(),
+          type: normalizedType,
           category: _category,
           transactionDate: transactionDate,
           walletId: selectedWalletId,

@@ -790,6 +790,9 @@ class PulseBackupService {
     'app_profiles',
     'loans',
     'loan_repayments',
+    'savings_goals',
+    'savings_movements',
+    'savings_income_reminder_events',
   ];
 
   Future<SharedPreferences> _freshPreferences() async {
@@ -1235,6 +1238,15 @@ class PulseBackupService {
       final loanRepaymentRows = await _database
           .select(_database.loanRepayments)
           .get();
+      final savingsGoalRows = await _database
+          .select(_database.savingsGoals)
+          .get();
+      final savingsMovementRows = await _database
+          .select(_database.savingsMovements)
+          .get();
+      final savingsReminderEventRows = await _database
+          .select(_database.savingsIncomeReminderEvents)
+          .get();
 
       final data = <String, Object?>{
         'transactions': transactionRows
@@ -1374,6 +1386,50 @@ class PulseBackupService {
                 'note': row.note,
                 'isVoided': row.isVoided,
                 'createdAt': row.createdAt.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+        'savings_goals': savingsGoalRows
+            .map(
+              (row) => <String, Object?>{
+                'id': row.id,
+                'name': row.name,
+                'targetAmount': row.targetAmount,
+                'fundingWalletId': row.fundingWalletId,
+                'targetDate': row.targetDate?.toIso8601String(),
+                'description': row.description,
+                'reminderEnabled': row.reminderEnabled,
+                'contributionPercentage': row.contributionPercentage,
+                'isArchived': row.isArchived,
+                'createdAt': row.createdAt.toIso8601String(),
+                'updatedAt': row.updatedAt.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+        'savings_movements': savingsMovementRows
+            .map(
+              (row) => <String, Object?>{
+                'id': row.id,
+                'goalId': row.goalId,
+                'walletId': row.walletId,
+                'type': row.type,
+                'amount': row.amount,
+                'movementDate': row.movementDate.toIso8601String(),
+                'linkedIncomeTransactionId': row.linkedIncomeTransactionId,
+                'note': row.note,
+                'isVoided': row.isVoided,
+                'createdAt': row.createdAt.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+        'savings_income_reminder_events': savingsReminderEventRows
+            .map(
+              (row) => <String, Object?>{
+                'id': row.id,
+                'incomeTransactionId': row.incomeTransactionId,
+                'outcome': row.outcome,
+                'savingsMovementId': row.savingsMovementId,
+                'handledAt': row.handledAt.toIso8601String(),
               },
             )
             .toList(growable: false),

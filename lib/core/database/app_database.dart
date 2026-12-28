@@ -14,6 +14,9 @@ import 'app_notifications.dart';
 import 'app_profiles.dart';
 import 'loans.dart';
 import 'loan_repayments.dart';
+import 'savings_goals.dart';
+import 'savings_movements.dart';
+import 'savings_income_reminder_events.dart';
 
 part 'app_database.g.dart';
 
@@ -30,6 +33,9 @@ part 'app_database.g.dart';
     AppProfiles,
     Loans,
     LoanRepayments,
+    SavingsGoals,
+    SavingsMovements,
+    SavingsIncomeReminderEvents,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -38,7 +44,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -158,6 +164,42 @@ class AppDatabase extends _$AppDatabase {
         await customStatement(
           'CREATE INDEX IF NOT EXISTS idx_loan_repayments_date '
           'ON loan_repayments (repayment_date)',
+        );
+      }
+
+      if (from < 10) {
+        // Additive, non-destructive migration for Savings Goals, internal
+        // contribution/withdrawal subledger, and idempotent income reminders.
+        await m.createTable(savingsGoals);
+        await m.createTable(savingsMovements);
+        await m.createTable(savingsIncomeReminderEvents);
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_savings_goals_wallet '
+          'ON savings_goals (funding_wallet_id)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_savings_goals_archived '
+          'ON savings_goals (is_archived)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_savings_movements_goal '
+          'ON savings_movements (goal_id)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_savings_movements_wallet '
+          'ON savings_movements (wallet_id)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_savings_movements_date '
+          'ON savings_movements (movement_date)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_savings_movements_income '
+          'ON savings_movements (linked_income_transaction_id)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_savings_income_reminders_tx '
+          'ON savings_income_reminder_events (income_transaction_id)',
         );
       }
     },

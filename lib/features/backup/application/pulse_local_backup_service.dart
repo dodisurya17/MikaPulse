@@ -120,7 +120,7 @@ class PulseLocalBackupService {
     }
 
     final payload = await _buildBackupPayload();
-    final plaintext = await Isolate.run<String>(() => jsonEncode(payload));
+    final plaintext = await _encodeJsonInIsolate(payload);
     final encryptedEnvelope = await _crypto.encryptWithPassphrase(
       plaintext,
       passphrase,
@@ -228,7 +228,7 @@ class PulseLocalBackupService {
     final rawContent = await file.readAsString();
     final Object? rawDecoded;
     try {
-      rawDecoded = await Isolate.run<Object?>(() => jsonDecode(rawContent));
+      rawDecoded = await _decodeJsonInIsolate(rawContent);
     } catch (_) {
       throw const PulseBackupCorruptedException();
     }
@@ -250,9 +250,7 @@ class PulseLocalBackupService {
       );
       final Object? innerDecoded;
       try {
-        innerDecoded = await Isolate.run<Object?>(
-          () => jsonDecode(decryptedJson),
-        );
+        innerDecoded = await _decodeJsonInIsolate(decryptedJson);
       } catch (_) {
         throw const PulseBackupCorruptedException();
       }
@@ -281,6 +279,11 @@ class PulseLocalBackupService {
     final profilesRaw = _readRowList(data['app_profiles']);
     final loansRaw = _readRowList(data['loans']);
     final loanRepaymentsRaw = _readRowList(data['loan_repayments']);
+    final savingsGoalsRaw = _readRowList(data['savings_goals']);
+    final savingsMovementsRaw = _readRowList(data['savings_movements']);
+    final savingsReminderEventsRaw = _readRowList(
+      data['savings_income_reminder_events'],
+    );
 
     final totalRecords =
         walletsRaw.length +
@@ -293,10 +296,16 @@ class PulseLocalBackupService {
         notificationsRaw.length +
         profilesRaw.length +
         loansRaw.length +
-        loanRepaymentsRaw.length;
+        loanRepaymentsRaw.length +
+        savingsGoalsRaw.length +
+        savingsMovementsRaw.length +
+        savingsReminderEventsRaw.length;
 
     await _database.transaction(() async {
       // Delete child tables before parent tables to satisfy FK constraints.
+      await _database.delete(_database.savingsIncomeReminderEvents).go();
+      await _database.delete(_database.savingsMovements).go();
+      await _database.delete(_database.savingsGoals).go();
       await _database.delete(_database.loanRepayments).go();
       await _database.delete(_database.loans).go();
       await _database.delete(_database.transfers).go();
@@ -511,6 +520,76 @@ class PulseLocalBackupService {
             ),
           );
         }
+
+        if (savingsGoalsRaw.isNotEmpty) {
+          batch.insertAll(
+            _database.savingsGoals,
+            savingsGoalsRaw.map(
+              (row) => SavingsGoalsCompanion(
+                id: Value(_requireInt(row, 'id')),
+                name: Value(_requireString(row, 'name')),
+                targetAmount: Value(_requireInt(row, 'targetAmount')),
+                fundingWalletId: Value(_requireInt(row, 'fundingWalletId')),
+                targetDate: Value(
+                  row['targetDate'] == null
+                      ? null
+                      : _parseDateTime(row['targetDate']),
+                ),
+                description: Value(_optionalString(row, 'description')),
+                reminderEnabled: Value(
+                  _optionalBool(row, 'reminderEnabled') ?? true,
+                ),
+                contributionPercentage: Value(
+                  _optionalDouble(row, 'contributionPercentage') ?? 10.0,
+                ),
+                isArchived: Value(_optionalBool(row, 'isArchived') ?? false),
+                createdAt: Value(_parseDateTime(row['createdAt'])),
+                updatedAt: Value(_parseDateTime(row['updatedAt'])),
+              ),
+            ),
+          );
+        }
+
+        if (savingsMovementsRaw.isNotEmpty) {
+          batch.insertAll(
+            _database.savingsMovements,
+            savingsMovementsRaw.map(
+              (row) => SavingsMovementsCompanion(
+                id: Value(_requireInt(row, 'id')),
+                goalId: Value(_requireInt(row, 'goalId')),
+                walletId: Value(_requireInt(row, 'walletId')),
+                type: Value(_requireString(row, 'type')),
+                amount: Value(_requireInt(row, 'amount')),
+                movementDate: Value(_parseDateTime(row['movementDate'])),
+                linkedIncomeTransactionId: Value(
+                  _optionalInt(row, 'linkedIncomeTransactionId'),
+                ),
+                note: Value(_optionalString(row, 'note')),
+                isVoided: Value(_optionalBool(row, 'isVoided') ?? false),
+                createdAt: Value(_parseDateTime(row['createdAt'])),
+              ),
+            ),
+          );
+        }
+
+        if (savingsReminderEventsRaw.isNotEmpty) {
+          batch.insertAll(
+            _database.savingsIncomeReminderEvents,
+            savingsReminderEventsRaw.map(
+              (row) => SavingsIncomeReminderEventsCompanion(
+                id: Value(_requireInt(row, 'id')),
+                incomeTransactionId: Value(
+                  _requireInt(row, 'incomeTransactionId'),
+                ),
+                outcome: Value(_requireString(row, 'outcome')),
+                savingsMovementId: Value(
+                  _optionalInt(row, 'savingsMovementId'),
+                ),
+                handledAt: Value(_parseDateTime(row['handledAt'])),
+              ),
+            ),
+          );
+        }
       });
 
       if (walletsRaw.isEmpty) {
@@ -557,6 +636,15 @@ class PulseLocalBackupService {
       final loanRows = await _database.select(_database.loans).get();
       final loanRepaymentRows = await _database
           .select(_database.loanRepayments)
+          .get();
+      final savingsGoalRows = await _database
+          .select(_database.savingsGoals)
+          .get();
+      final savingsMovementRows = await _database
+          .select(_database.savingsMovements)
+          .get();
+      final savingsReminderEventRows = await _database
+          .select(_database.savingsIncomeReminderEvents)
           .get();
 
       final data = <String, Object?>{
@@ -700,6 +788,50 @@ class PulseLocalBackupService {
               },
             )
             .toList(growable: false),
+        'savings_goals': savingsGoalRows
+            .map(
+              (row) => <String, Object?>{
+                'id': row.id,
+                'name': row.name,
+                'targetAmount': row.targetAmount,
+                'fundingWalletId': row.fundingWalletId,
+                'targetDate': row.targetDate?.toIso8601String(),
+                'description': row.description,
+                'reminderEnabled': row.reminderEnabled,
+                'contributionPercentage': row.contributionPercentage,
+                'isArchived': row.isArchived,
+                'createdAt': row.createdAt.toIso8601String(),
+                'updatedAt': row.updatedAt.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+        'savings_movements': savingsMovementRows
+            .map(
+              (row) => <String, Object?>{
+                'id': row.id,
+                'goalId': row.goalId,
+                'walletId': row.walletId,
+                'type': row.type,
+                'amount': row.amount,
+                'movementDate': row.movementDate.toIso8601String(),
+                'linkedIncomeTransactionId': row.linkedIncomeTransactionId,
+                'note': row.note,
+                'isVoided': row.isVoided,
+                'createdAt': row.createdAt.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+        'savings_income_reminder_events': savingsReminderEventRows
+            .map(
+              (row) => <String, Object?>{
+                'id': row.id,
+                'incomeTransactionId': row.incomeTransactionId,
+                'outcome': row.outcome,
+                'savingsMovementId': row.savingsMovementId,
+                'handledAt': row.handledAt.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
       };
 
       final recordCounts = <String, int>{
@@ -727,6 +859,12 @@ class PulseLocalBackupService {
     final value = preferences.getString(_lastLocalBackupAtKey);
     return value == null ? null : DateTime.tryParse(value);
   }
+
+  static Future<String> _encodeJsonInIsolate(Map<String, Object?> payload) =>
+      Isolate.run<String>(() => jsonEncode(payload));
+
+  static Future<Object?> _decodeJsonInIsolate(String raw) =>
+      Isolate.run<Object?>(() => jsonDecode(raw));
 
   static String _formatTimestamp(DateTime dt) {
     String two(int n) => n.toString().padLeft(2, '0');
@@ -757,6 +895,13 @@ class PulseLocalBackupService {
     final value = row[key];
     if (value == null) return null;
     if (value is int) return value;
+    throw const PulseBackupCorruptedException();
+  }
+
+  static double? _optionalDouble(Map<String, dynamic> row, String key) {
+    final value = row[key];
+    if (value == null) return null;
+    if (value is num) return value.toDouble();
     throw const PulseBackupCorruptedException();
   }
 

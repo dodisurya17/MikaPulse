@@ -9,6 +9,7 @@ import '../../../../shared/widgets/pulse_style_backdrop.dart';
 import '../../../profile/data/profile_media_provider.dart';
 import '../../data/dashboard_summary_provider.dart';
 import '../../../loans/presentation/widgets/outstanding_loans_card.dart';
+import '../../../savings/presentation/widgets/savings_goals_summary_card.dart';
 import '../../../mika_corner/presentation/widgets/mika_corner_card.dart';
 import '../widgets/dashboard_budget_section.dart';
 import '../widgets/dashboard_category_summary.dart';
@@ -87,6 +88,8 @@ class DashboardPage extends ConsumerWidget {
                     ),
                     SizedBox(height: gap),
                     const RepaintBoundary(child: OutstandingLoansCard()),
+                    SizedBox(height: gap * 0.72),
+                    const RepaintBoundary(child: SavingsGoalsSummaryCard()),
                     SizedBox(height: gap),
                     RepaintBoundary(
                       child: DashboardSpendingOverview(

@@ -4,6 +4,8 @@ import '../../../core/database/app_database.dart';
 import '../../../core/database/database_provider.dart';
 import '../../../core/finance/pulse_financial_math.dart';
 import '../../loans/data/loan_provider.dart';
+import '../../savings/data/savings_provider.dart';
+import '../../savings/domain/savings_models.dart';
 import '../../transactions/data/transaction_provider.dart';
 import 'wallet_repository.dart';
 import 'transfer_repository.dart';
@@ -17,6 +19,8 @@ class WalletBalance {
   final int totalTransferOut;
   final int totalLoanOut;
   final int totalLoanRepaymentIn;
+  final int totalSavingsOut;
+  final int totalSavingsIn;
 
   const WalletBalance({
     required this.wallet,
@@ -26,9 +30,12 @@ class WalletBalance {
     required this.totalTransferOut,
     this.totalLoanOut = 0,
     this.totalLoanRepaymentIn = 0,
+    this.totalSavingsOut = 0,
+    this.totalSavingsIn = 0,
   });
 
-  // Actual wallet balance: lending reduces cash; repayment increases cash.
+  // Actual available wallet balance: lending and savings contributions reduce
+  // available cash; loan repayments and savings withdrawals increase cash.
   int get balance =>
       wallet.initialBalance +
       totalIncome -
@@ -36,7 +43,9 @@ class WalletBalance {
       totalTransferIn -
       totalTransferOut -
       totalLoanOut +
-      totalLoanRepaymentIn;
+      totalLoanRepaymentIn -
+      totalSavingsOut +
+      totalSavingsIn;
 }
 
 // Wallet repository provider.
@@ -91,6 +100,7 @@ final walletBalancesProvider = Provider<AsyncValue<List<WalletBalance>>>((ref) {
   final transfersAsync = ref.watch(transfersProvider);
   final loansAsync = ref.watch(loansStreamProvider);
   final repaymentsAsync = ref.watch(loanRepaymentsStreamProvider);
+  final savingsMovementsAsync = ref.watch(savingsMovementsStreamProvider);
 
   return walletsAsync.when(
     data: (wallets) {
@@ -102,83 +112,119 @@ final walletBalancesProvider = Provider<AsyncValue<List<WalletBalance>>>((ref) {
                 data: (loans) {
                   return repaymentsAsync.when(
                     data: (repayments) {
-                      final incomeByWallet = <int, int>{};
-                      final expenseByWallet = <int, int>{};
-                      final transferInByWallet = <int, int>{};
-                      final transferOutByWallet = <int, int>{};
-                      final loanOutByWallet = <int, int>{};
-                      final loanRepaymentInByWallet = <int, int>{};
+                      return savingsMovementsAsync.when(
+                        data: (savingsMovements) {
+                          final incomeByWallet = <int, int>{};
+                          final expenseByWallet = <int, int>{};
+                          final transferInByWallet = <int, int>{};
+                          final transferOutByWallet = <int, int>{};
+                          final loanOutByWallet = <int, int>{};
+                          final loanRepaymentInByWallet = <int, int>{};
+                          final savingsOutByWallet = <int, int>{};
+                          final savingsInByWallet = <int, int>{};
 
-                      for (final transaction in transactions) {
-                        final walletId = transaction.walletId;
-                        if (walletId == null) continue;
+                          for (final transaction in transactions) {
+                            final walletId = transaction.walletId;
+                            if (walletId == null) continue;
 
-                        if (PulseFinancialMath.isIncomeType(transaction.type)) {
-                          incomeByWallet.update(
-                            walletId,
-                            (total) => total + transaction.amount,
-                            ifAbsent: () => transaction.amount,
-                          );
-                        } else if (PulseFinancialMath.isExpenseType(
-                          transaction.type,
-                        )) {
-                          expenseByWallet.update(
-                            walletId,
-                            (total) => total + transaction.amount,
-                            ifAbsent: () => transaction.amount,
-                          );
-                        }
-                      }
+                            if (PulseFinancialMath.isIncomeType(
+                              transaction.type,
+                            )) {
+                              incomeByWallet.update(
+                                walletId,
+                                (total) => total + transaction.amount,
+                                ifAbsent: () => transaction.amount,
+                              );
+                            } else if (PulseFinancialMath.isExpenseType(
+                              transaction.type,
+                            )) {
+                              expenseByWallet.update(
+                                walletId,
+                                (total) => total + transaction.amount,
+                                ifAbsent: () => transaction.amount,
+                              );
+                            }
+                          }
 
-                      for (final transfer in transfers) {
-                        transferInByWallet.update(
-                          transfer.destinationWalletId,
-                          (total) => total + transfer.amount,
-                          ifAbsent: () => transfer.amount,
-                        );
-                        transferOutByWallet.update(
-                          transfer.sourceWalletId,
-                          (total) => total + transfer.amount,
-                          ifAbsent: () => transfer.amount,
-                        );
-                      }
-
-                      for (final loan in loans) {
-                        if (loan.isVoided) continue;
-                        loanOutByWallet.update(
-                          loan.sourceWalletId,
-                          (total) => total + loan.amount,
-                          ifAbsent: () => loan.amount,
-                        );
-                      }
-
-                      for (final repayment in repayments) {
-                        if (repayment.isVoided) continue;
-                        loanRepaymentInByWallet.update(
-                          repayment.destinationWalletId,
-                          (total) => total + repayment.amount,
-                          ifAbsent: () => repayment.amount,
-                        );
-                      }
-
-                      final balances = wallets
-                          .map((wallet) {
-                            return WalletBalance(
-                              wallet: wallet,
-                              totalIncome: incomeByWallet[wallet.id] ?? 0,
-                              totalExpense: expenseByWallet[wallet.id] ?? 0,
-                              totalTransferIn:
-                                  transferInByWallet[wallet.id] ?? 0,
-                              totalTransferOut:
-                                  transferOutByWallet[wallet.id] ?? 0,
-                              totalLoanOut: loanOutByWallet[wallet.id] ?? 0,
-                              totalLoanRepaymentIn:
-                                  loanRepaymentInByWallet[wallet.id] ?? 0,
+                          for (final transfer in transfers) {
+                            transferInByWallet.update(
+                              transfer.destinationWalletId,
+                              (total) => total + transfer.amount,
+                              ifAbsent: () => transfer.amount,
                             );
-                          })
-                          .toList(growable: false);
+                            transferOutByWallet.update(
+                              transfer.sourceWalletId,
+                              (total) => total + transfer.amount,
+                              ifAbsent: () => transfer.amount,
+                            );
+                          }
 
-                      return AsyncData<List<WalletBalance>>(balances);
+                          for (final loan in loans) {
+                            if (loan.isVoided) continue;
+                            loanOutByWallet.update(
+                              loan.sourceWalletId,
+                              (total) => total + loan.amount,
+                              ifAbsent: () => loan.amount,
+                            );
+                          }
+
+                          for (final repayment in repayments) {
+                            if (repayment.isVoided) continue;
+                            loanRepaymentInByWallet.update(
+                              repayment.destinationWalletId,
+                              (total) => total + repayment.amount,
+                              ifAbsent: () => repayment.amount,
+                            );
+                          }
+
+                          for (final movement in savingsMovements) {
+                            if (movement.isVoided) continue;
+                            if (SavingsMovementType.fromStorageKey(
+                                  movement.type,
+                                ) ==
+                                SavingsMovementType.withdrawal) {
+                              savingsInByWallet.update(
+                                movement.walletId,
+                                (total) => total + movement.amount,
+                                ifAbsent: () => movement.amount,
+                              );
+                            } else {
+                              savingsOutByWallet.update(
+                                movement.walletId,
+                                (total) => total + movement.amount,
+                                ifAbsent: () => movement.amount,
+                              );
+                            }
+                          }
+
+                          final balances = wallets
+                              .map((wallet) {
+                                return WalletBalance(
+                                  wallet: wallet,
+                                  totalIncome: incomeByWallet[wallet.id] ?? 0,
+                                  totalExpense: expenseByWallet[wallet.id] ?? 0,
+                                  totalTransferIn:
+                                      transferInByWallet[wallet.id] ?? 0,
+                                  totalTransferOut:
+                                      transferOutByWallet[wallet.id] ?? 0,
+                                  totalLoanOut: loanOutByWallet[wallet.id] ?? 0,
+                                  totalLoanRepaymentIn:
+                                      loanRepaymentInByWallet[wallet.id] ?? 0,
+                                  totalSavingsOut:
+                                      savingsOutByWallet[wallet.id] ?? 0,
+                                  totalSavingsIn:
+                                      savingsInByWallet[wallet.id] ?? 0,
+                                );
+                              })
+                              .toList(growable: false);
+
+                          return AsyncData<List<WalletBalance>>(balances);
+                        },
+                        loading: () =>
+                            const AsyncLoading<List<WalletBalance>>(),
+                        error: (error, stackTrace) =>
+                            AsyncError<List<WalletBalance>>(error, stackTrace),
+                      );
                     },
                     loading: () => const AsyncLoading<List<WalletBalance>>(),
                     error: (error, stackTrace) =>

@@ -1,8 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/dashboard/presentation/pages/dashboard_page.dart';
+import '../features/savings/data/savings_provider.dart';
+import '../features/savings/domain/savings_models.dart';
+import '../features/savings/presentation/widgets/income_savings_reminder_sheet.dart';
 import '../features/transactions/presentation/widgets/add_transaction_sheet.dart';
 import '../features/transactions/presentation/pages/activity_page.dart';
 import '../features/insights/presentation/pages/insights_page.dart';
@@ -130,7 +134,7 @@ class _PulseShellState extends State<PulseShell>
   }
 
   Future<void> _openAddTransaction() async {
-    final result = await showModalBottomSheet<bool>(
+    final result = await showModalBottomSheet<Object?>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -139,12 +143,59 @@ class _PulseShellState extends State<PulseShell>
 
     if (!mounted) return;
 
-    if (result == true) {
+    if (result == true || result is RecordedIncomeEvent) {
       PulseToast.show(
         context,
         'Transaction saved successfully.',
         title: 'Transaction successful',
       );
+    }
+
+    if (result is RecordedIncomeEvent) {
+      await _maybePromptIncomeSavingsReminder(result);
+    }
+  }
+
+  Future<void> _maybePromptIncomeSavingsReminder(
+    RecordedIncomeEvent incomeEvent,
+  ) async {
+    try {
+      final container = ProviderScope.containerOf(context, listen: false);
+      final savingsRepo = container.read(savingsRepositoryProvider);
+      final eligibleGoals = await savingsRepo.findEligibleGoalsForIncome(
+        incomeTransactionId: incomeEvent.transactionId,
+        walletId: incomeEvent.walletId,
+      );
+
+      if (!mounted || eligibleGoals.isEmpty) return;
+
+      final outcome = await showModalBottomSheet<IncomeSavingsReminderOutcome>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => IncomeSavingsReminderSheet(
+          incomeEvent: incomeEvent,
+          eligibleGoals: eligibleGoals,
+        ),
+      );
+
+      if (outcome == null) {
+        // User dismissed the sheet without picking a button — record skip so
+        // this income transaction never re-prompts.
+        await savingsRepo.markIncomeReminderSkipped(incomeEvent.transactionId);
+        return;
+      }
+
+      if (!mounted) return;
+      if (outcome == IncomeSavingsReminderOutcome.contributed) {
+        PulseToast.show(
+          context,
+          'Savings contribution recorded.',
+          title: 'Saved!',
+        );
+      }
+    } catch (error) {
+      debugPrint('Income savings reminder check skipped: $error');
     }
   }
 

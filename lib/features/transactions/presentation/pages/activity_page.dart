@@ -15,6 +15,7 @@ import '../../data/transaction_provider.dart';
 import '../widgets/add_transaction_sheet.dart';
 import '../widgets/transaction_detail_sheet.dart';
 import '../../../loans/presentation/widgets/outstanding_loans_card.dart';
+import '../../../savings/presentation/widgets/savings_goals_summary_card.dart';
 import '../../../wallets/data/wallet_provider.dart';
 import '../../../../shared/widgets/pulse_segmented_control.dart';
 
@@ -318,7 +319,13 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
     final headerItems = <Widget>[
       _buildHeader(tokens, transactionCount),
       const SizedBox(height: 18),
-      const OutstandingLoansCard(compact: true),
+      const Row(
+        children: [
+          Expanded(child: OutstandingLoansCard(compact: true)),
+          SizedBox(width: 10),
+          Expanded(child: SavingsGoalsSummaryCard(compact: true)),
+        ],
+      ),
       const SizedBox(height: 16),
       _buildSearchField(tokens),
       const SizedBox(height: 16),

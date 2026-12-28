@@ -14,6 +14,7 @@ enum PulseRefreshScope {
   home,
   activity,
   loans,
+  savings,
   insights,
   wallets,
   budgets,
@@ -91,6 +92,8 @@ class PulseRefreshCoordinator {
           database.budgets,
           database.loans,
           database.loanRepayments,
+          database.savingsGoals,
+          database.savingsMovements,
           database.appNotifications,
         ]);
         onMikaCornerRefresh?.call();
@@ -99,12 +102,17 @@ class PulseRefreshCoordinator {
         await _verifyTables(<TableInfo<Table, dynamic>>[
           database.transactions,
           database.wallets,
+          database.loans,
+          database.loanRepayments,
+          database.savingsGoals,
+          database.savingsMovements,
         ]);
 
       case PulseRefreshScope.loans:
         await _verifyTables(<TableInfo<Table, dynamic>>[
           database.loans,
           database.loanRepayments,
+          database.savingsMovements,
           database.wallets,
         ]);
         if (onLoanReminderResync != null) {
@@ -115,6 +123,14 @@ class PulseRefreshCoordinator {
           }
         }
 
+      case PulseRefreshScope.savings:
+        await _verifyTables(<TableInfo<Table, dynamic>>[
+          database.savingsGoals,
+          database.savingsMovements,
+          database.savingsIncomeReminderEvents,
+          database.wallets,
+        ]);
+
       case PulseRefreshScope.insights:
         await _verifyTables(<TableInfo<Table, dynamic>>[
           database.transactions,
@@ -123,6 +139,8 @@ class PulseRefreshCoordinator {
           database.budgets,
           database.loans,
           database.loanRepayments,
+          database.savingsGoals,
+          database.savingsMovements,
         ]);
 
       case PulseRefreshScope.wallets:
@@ -132,6 +150,8 @@ class PulseRefreshCoordinator {
           database.transfers,
           database.loans,
           database.loanRepayments,
+          database.savingsGoals,
+          database.savingsMovements,
         ]);
 
       case PulseRefreshScope.budgets:

@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/finance/pulse_financial_math.dart';
 import '../../../core/utils/currency_formatter.dart';
+import '../../savings/domain/savings_models.dart';
 import '../application/loan_reminder_scheduler.dart';
 import '../domain/loan_models.dart';
 
@@ -625,13 +626,31 @@ class LoanRepository {
       (sum, r) => sum + r.amount,
     );
 
+    final walletSavings =
+        await (_database.select(_database.savingsMovements)..where(
+              (m) => m.walletId.equals(walletId) & m.isVoided.equals(false),
+            ))
+            .get();
+    var savingsOut = 0;
+    var savingsIn = 0;
+    for (final movement in walletSavings) {
+      if (SavingsMovementType.fromStorageKey(movement.type) ==
+          SavingsMovementType.withdrawal) {
+        savingsIn += movement.amount;
+      } else {
+        savingsOut += movement.amount;
+      }
+    }
+
     return wallet.initialBalance +
         income -
         expense +
         transferIn -
         transferOut -
         loansOut +
-        repaymentsIn;
+        repaymentsIn -
+        savingsOut +
+        savingsIn;
   }
 
   Future<WalletEntry> _requireExistingWallet(int walletId) async {
