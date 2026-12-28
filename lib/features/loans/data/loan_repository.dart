@@ -2,8 +2,8 @@ import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/finance/pulse_financial_math.dart';
+import '../../../core/finance/wallet_ledger_helper.dart';
 import '../../../core/utils/currency_formatter.dart';
-import '../../savings/domain/savings_models.dart';
 import '../application/loan_reminder_scheduler.dart';
 import '../domain/loan_models.dart';
 
@@ -74,6 +74,11 @@ class LoanRepository {
 
     final createdDetails = await _database.transaction(() async {
       await _requireActiveWallet(sourceWalletId);
+      await WalletLedgerHelper.assertSavingsWalletAllocationIntegrity(
+        _database,
+        sourceWalletId,
+        balanceDelta: -amount,
+      );
       final availableBalance = await _computeWalletBalance(sourceWalletId);
       if (amount > availableBalance) {
         throw ArgumentError(
@@ -197,6 +202,17 @@ class LoanRepository {
       if (amount > balanceBeforeThisLoan) {
         throw ArgumentError(
           'Insufficient wallet balance (${PulseFormatter.rupiah(balanceBeforeThisLoan)} available).',
+        );
+      }
+
+      final savingsDelta = sourceWalletId == existing.sourceWalletId
+          ? existing.amount - amount
+          : -amount;
+      if (savingsDelta < 0) {
+        await WalletLedgerHelper.assertSavingsWalletAllocationIntegrity(
+          _database,
+          sourceWalletId,
+          balanceDelta: savingsDelta,
         );
       }
 
@@ -574,84 +590,8 @@ class LoanRepository {
     }
   }
 
-  Future<int> _computeWalletBalance(int walletId) async {
-    final wallet = await (_database.select(
-      _database.wallets,
-    )..where((w) => w.id.equals(walletId))).getSingle();
-
-    final transactions = await (_database.select(
-      _database.transactions,
-    )..where((t) => t.walletId.equals(walletId))).get();
-    var income = 0;
-    var expense = 0;
-    for (final tx in transactions) {
-      if (PulseFinancialMath.isIncomeType(tx.type)) {
-        income += tx.amount;
-      } else if (PulseFinancialMath.isExpenseType(tx.type)) {
-        expense += tx.amount;
-      }
-    }
-
-    final transfers =
-        await (_database.select(_database.transfers)..where(
-              (t) =>
-                  t.sourceWalletId.equals(walletId) |
-                  t.destinationWalletId.equals(walletId),
-            ))
-            .get();
-    var transferIn = 0;
-    var transferOut = 0;
-    for (final tr in transfers) {
-      if (tr.destinationWalletId == walletId) transferIn += tr.amount;
-      if (tr.sourceWalletId == walletId) transferOut += tr.amount;
-    }
-
-    final outgoingLoans =
-        await (_database.select(_database.loans)..where(
-              (l) =>
-                  l.sourceWalletId.equals(walletId) & l.isVoided.equals(false),
-            ))
-            .get();
-    final loansOut = outgoingLoans.fold<int>(0, (sum, l) => sum + l.amount);
-
-    final incomingRepayments =
-        await (_database.select(_database.loanRepayments)..where(
-              (r) =>
-                  r.destinationWalletId.equals(walletId) &
-                  r.isVoided.equals(false),
-            ))
-            .get();
-    final repaymentsIn = incomingRepayments.fold<int>(
-      0,
-      (sum, r) => sum + r.amount,
-    );
-
-    final walletSavings =
-        await (_database.select(_database.savingsMovements)..where(
-              (m) => m.walletId.equals(walletId) & m.isVoided.equals(false),
-            ))
-            .get();
-    var savingsOut = 0;
-    var savingsIn = 0;
-    for (final movement in walletSavings) {
-      if (SavingsMovementType.fromStorageKey(movement.type) ==
-          SavingsMovementType.withdrawal) {
-        savingsIn += movement.amount;
-      } else {
-        savingsOut += movement.amount;
-      }
-    }
-
-    return wallet.initialBalance +
-        income -
-        expense +
-        transferIn -
-        transferOut -
-        loansOut +
-        repaymentsIn -
-        savingsOut +
-        savingsIn;
-  }
+  Future<int> _computeWalletBalance(int walletId) =>
+      WalletLedgerHelper.computeWalletBalance(_database, walletId);
 
   Future<WalletEntry> _requireExistingWallet(int walletId) async {
     final wallet = await (_database.select(

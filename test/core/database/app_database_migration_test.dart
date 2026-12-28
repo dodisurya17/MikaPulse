@@ -554,5 +554,158 @@ void main() {
         }
       },
     );
+
+    test(
+      'upgrades schema v10 to v11, adds Savings Wallet & transfer columns, marks legacy virtual records, and preserves all data',
+      () async {
+        final directory = await Directory.systemTemp.createTemp(
+          'pulse_migration_v10_to_v11_test_',
+        );
+        final databaseFile = File(
+          '${directory.path}${Platform.pathSeparator}pulse_database.sqlite',
+        );
+
+        AppDatabase? database;
+
+        try {
+          database = AppDatabase.forTesting(NativeDatabase(databaseFile));
+          final wallet = (await database.select(database.wallets).get()).single;
+
+          await (database.update(database.wallets)
+                ..where((w) => w.id.equals(wallet.id)))
+              .write(const WalletsCompanion(initialBalance: Value(3000000)));
+
+          final goalId = await database
+              .into(database.savingsGoals)
+              .insert(
+                SavingsGoalsCompanion.insert(
+                  name: 'Legacy Goal',
+                  targetAmount: 1000000,
+                  fundingWalletId: wallet.id,
+                ),
+              );
+          await database
+              .into(database.savingsMovements)
+              .insert(
+                SavingsMovementsCompanion.insert(
+                  goalId: goalId,
+                  walletId: wallet.id,
+                  type: 'contribution',
+                  amount: 250000,
+                  movementDate: DateTime(2026, 12, 20),
+                ),
+              );
+
+          // Simulate a real v10 database (user_version = 10, transfer_id = NULL,
+          // is_legacy_virtual = 0 before upgrade).
+          await database.customStatement(
+            'UPDATE savings_movements SET is_legacy_virtual = 0, transfer_id = NULL',
+          );
+          await database.customStatement('PRAGMA user_version = 10');
+          await database.close();
+          database = null;
+
+          // Reopen at schema v11; must execute non-destructive onUpgrade(10 -> 11).
+          database = AppDatabase.forTesting(NativeDatabase(databaseFile));
+
+          final walletsAfter = await database.select(database.wallets).get();
+          final goalsAfter = await database.select(database.savingsGoals).get();
+          final movementsAfter = await database
+              .select(database.savingsMovements)
+              .get();
+
+          expect(walletsAfter, hasLength(1));
+          expect(walletsAfter.single.initialBalance, 3000000);
+          expect(walletsAfter.single.isSavingsWallet, isFalse);
+          expect(goalsAfter, hasLength(1));
+          expect(goalsAfter.single.name, 'Legacy Goal');
+          expect(movementsAfter, hasLength(1));
+          expect(movementsAfter.single.amount, 250000);
+          expect(movementsAfter.single.isLegacyVirtual, isTrue);
+          expect(movementsAfter.single.transferId, equals(null));
+
+          final indexRows = await database
+              .customSelect(
+                "SELECT name FROM sqlite_master WHERE type = 'index'",
+              )
+              .get();
+          final indexNames = indexRows
+              .map((row) => row.read<String>('name'))
+              .toSet();
+          expect(indexNames, contains('idx_transfers_kind'));
+          expect(indexNames, contains('idx_transfers_savings_goal'));
+          expect(indexNames, contains('idx_savings_movements_transfer'));
+        } finally {
+          await database?.close();
+          if (await directory.exists()) {
+            await directory.delete(recursive: true);
+          }
+        }
+      },
+    );
+
+    test(
+      'upgrades schema v11 to v12, adds soft-delete columns & index to savings_goals, and preserves all data',
+      () async {
+        final directory = await Directory.systemTemp.createTemp(
+          'pulse_migration_v11_to_v12_test_',
+        );
+        final databaseFile = File(
+          '${directory.path}${Platform.pathSeparator}pulse_database.sqlite',
+        );
+
+        AppDatabase? database;
+
+        try {
+          database = AppDatabase.forTesting(NativeDatabase(databaseFile));
+          final wallet = (await database.select(database.wallets).get()).single;
+          await (database.update(
+            database.wallets,
+          )..where((w) => w.id.equals(wallet.id))).write(
+            const WalletsCompanion(
+              initialBalance: Value(1586000),
+              isSavingsWallet: Value(true),
+            ),
+          );
+
+          await database
+              .into(database.savingsGoals)
+              .insert(
+                SavingsGoalsCompanion.insert(
+                  name: 'Neo Bank Goal',
+                  targetAmount: 5000000,
+                  fundingWalletId: wallet.id,
+                ),
+              );
+
+          await database.customStatement('PRAGMA user_version = 11');
+          await database.close();
+          database = null;
+
+          database = AppDatabase.forTesting(NativeDatabase(databaseFile));
+
+          final goalsAfter = await database.select(database.savingsGoals).get();
+          expect(goalsAfter, hasLength(1));
+          expect(goalsAfter.single.name, 'Neo Bank Goal');
+          expect(goalsAfter.single.isDeleted, isFalse);
+          expect(goalsAfter.single.deletedAt, equals(null));
+
+          final indexRows = await database
+              .customSelect(
+                "SELECT name FROM sqlite_master WHERE type = 'index'",
+              )
+              .get();
+          final indexNames = indexRows
+              .map((row) => row.read<String>('name'))
+              .toSet();
+          expect(indexNames, contains('idx_savings_goals_deleted'));
+        } finally {
+          await database?.close();
+          if (await directory.exists()) {
+            await directory.delete(recursive: true);
+          }
+        }
+      },
+    );
   });
 }

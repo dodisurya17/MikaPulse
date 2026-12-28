@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/finance/wallet_ledger_helper.dart';
+import '../../../core/utils/currency_formatter.dart';
 import '../../savings/domain/savings_models.dart';
 
 class WalletRepository {
@@ -22,6 +24,7 @@ class WalletRepository {
     required String name,
     required String type,
     int initialBalance = 0,
+    bool isSavingsWallet = false,
   }) async {
     final normalizedName = name.trim();
 
@@ -40,16 +43,19 @@ class WalletRepository {
             name: normalizedName,
             type: type,
             initialBalance: Value(initialBalance),
+            isSavingsWallet: Value(isSavingsWallet),
           ),
         );
   }
 
-  // Update wallet using its desired current balance.
+  // Update wallet using its desired current balance and optional Savings Wallet
+  // designation.
   Future<int> updateWallet({
     required int id,
     required String name,
     required String type,
     required int currentBalance,
+    bool? isSavingsWallet,
   }) async {
     final normalizedName = name.trim();
 
@@ -70,6 +76,68 @@ class WalletRepository {
         throw StateError('Wallet not found.');
       }
 
+      final nextIsSavingsWallet =
+          isSavingsWallet ?? existingWallet.isSavingsWallet;
+
+      // Guard disabling Savings Wallet designation when goals, allocations, or
+      // unreconciled savings balances still depend on this wallet.
+      if (existingWallet.isSavingsWallet && !nextIsSavingsWallet) {
+        final activeGoals =
+            await (_database.select(_database.savingsGoals)..where(
+                  (g) =>
+                      g.fundingWalletId.equals(id) &
+                      g.isArchived.equals(false) &
+                      g.isDeleted.equals(false),
+                ))
+                .get();
+        if (activeGoals.isNotEmpty) {
+          throw StateError(
+            'Cannot disable Savings Wallet while ${activeGoals.length} active '
+            'savings ${activeGoals.length == 1 ? 'goal depends' : 'goals depend'} '
+            'on it. Archive or move those goals first.',
+          );
+        }
+
+        final totalAllocated =
+            await WalletLedgerHelper.computeTotalGoalAllocationsForWallet(
+              _database,
+              id,
+            );
+        if (totalAllocated > 0) {
+          throw StateError(
+            'Cannot disable Savings Wallet while ${PulseFormatter.rupiah(totalAllocated)} '
+            'remains allocated to savings goals. Withdraw goal allocations first.',
+          );
+        }
+
+        final actualBalance = await WalletLedgerHelper.computeWalletBalance(
+          _database,
+          id,
+        );
+        if (actualBalance > 0 || currentBalance > 0) {
+          throw StateError(
+            'Transfer out or reconcile the remaining ${PulseFormatter.rupiah(actualBalance)} '
+            'savings balance before disabling Savings Wallet.',
+          );
+        }
+      }
+
+      // Guard manual balance adjustments on a Savings Wallet so balance never
+      // drops below allocated goals.
+      if (nextIsSavingsWallet) {
+        final totalAllocated =
+            await WalletLedgerHelper.computeTotalGoalAllocationsForWallet(
+              _database,
+              id,
+            );
+        if (currentBalance < totalAllocated) {
+          throw StateError(
+            'Balance cannot be lower than allocated savings goals '
+            '(${PulseFormatter.rupiah(totalAllocated)} allocated).',
+          );
+        }
+      }
+
       // Get all transactions associated with this wallet.
       final transactions = await (_database.select(
         _database.transactions,
@@ -79,22 +147,22 @@ class WalletRepository {
       var totalExpense = 0;
 
       for (final transaction in transactions) {
-        final type = transaction.type.toLowerCase();
+        final txType = transaction.type.toLowerCase();
 
-        if (type == 'income') {
+        if (txType == 'income') {
           totalIncome += transaction.amount;
-        } else if (type == 'expense') {
+        } else if (txType == 'expense') {
           totalExpense += transaction.amount;
         }
       }
 
-      // Include transfers so future balance corrections
-      // remain accurate after the transfer feature is enabled.
+      // Include non-voided transfers (standard + real savings transfers).
       final transfers =
           await (_database.select(_database.transfers)..where(
                 (t) =>
-                    t.sourceWalletId.equals(id) |
-                    t.destinationWalletId.equals(id),
+                    (t.sourceWalletId.equals(id) |
+                        t.destinationWalletId.equals(id)) &
+                    t.isVoided.equals(false),
               ))
               .get();
 
@@ -129,25 +197,28 @@ class WalletRepository {
         (sum, r) => sum + r.amount,
       );
 
-      final savingsMovements = await (_database.select(
-        _database.savingsMovements,
-      )..where((m) => m.walletId.equals(id) & m.isVoided.equals(false))).get();
-      var savingsOut = 0;
-      var savingsIn = 0;
-      for (final movement in savingsMovements) {
+      final legacySavingsMovements =
+          await (_database.select(_database.savingsMovements)..where(
+                (m) =>
+                    m.walletId.equals(id) &
+                    m.isVoided.equals(false) &
+                    m.isLegacyVirtual.equals(true),
+              ))
+              .get();
+      var legacySavingsOut = 0;
+      var legacySavingsIn = 0;
+      for (final movement in legacySavingsMovements) {
         if (SavingsMovementType.fromStorageKey(movement.type) ==
             SavingsMovementType.withdrawal) {
-          savingsIn += movement.amount;
+          legacySavingsIn += movement.amount;
         } else {
-          savingsOut += movement.amount;
+          legacySavingsOut += movement.amount;
         }
       }
 
       // Current Balance =
       // Initial Balance + Income - Expense + Transfer In - Transfer Out
-      // - Loan Out + Loan Repayment In - Savings Out + Savings In.
-      //
-      // Solve the equation for Initial Balance.
+      // - Loan Out + Loan Repayment In - Legacy Savings Out + Legacy Savings In.
       final adjustedInitialBalance =
           currentBalance -
           totalIncome +
@@ -156,8 +227,8 @@ class WalletRepository {
           transferOut +
           loansOut -
           repaymentsIn +
-          savingsOut -
-          savingsIn;
+          legacySavingsOut -
+          legacySavingsIn;
 
       return (_database.update(
         _database.wallets,
@@ -166,6 +237,7 @@ class WalletRepository {
           name: Value(normalizedName),
           type: Value(type),
           initialBalance: Value(adjustedInitialBalance),
+          isSavingsWallet: Value(nextIsSavingsWallet),
         ),
       );
     });
@@ -187,7 +259,9 @@ class WalletRepository {
       final linkedGoals =
           await (_database.select(_database.savingsGoals)..where(
                 (g) =>
-                    g.fundingWalletId.equals(id) & g.isArchived.equals(false),
+                    g.fundingWalletId.equals(id) &
+                    g.isArchived.equals(false) &
+                    g.isDeleted.equals(false),
               ))
               .get();
       if (linkedGoals.isNotEmpty) {

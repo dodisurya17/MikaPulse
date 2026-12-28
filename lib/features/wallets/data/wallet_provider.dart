@@ -147,6 +147,7 @@ final walletBalancesProvider = Provider<AsyncValue<List<WalletBalance>>>((ref) {
                           }
 
                           for (final transfer in transfers) {
+                            if (transfer.isVoided) continue;
                             transferInByWallet.update(
                               transfer.destinationWalletId,
                               (total) => total + transfer.amount,
@@ -178,7 +179,13 @@ final walletBalancesProvider = Provider<AsyncValue<List<WalletBalance>>>((ref) {
                           }
 
                           for (final movement in savingsMovements) {
-                            if (movement.isVoided) continue;
+                            // Only legacy v10 virtual allocations adjust wallet
+                            // balances directly. Real v11+ savings transfers
+                            // move balances via `transfers` (zero double-count).
+                            if (movement.isVoided ||
+                                !movement.isLegacyVirtual) {
+                              continue;
+                            }
                             if (SavingsMovementType.fromStorageKey(
                                   movement.type,
                                 ) ==

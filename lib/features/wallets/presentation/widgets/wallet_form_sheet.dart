@@ -10,8 +10,14 @@ import '../../data/wallet_provider.dart';
 class WalletFormSheet extends ConsumerStatefulWidget {
   final WalletEntry? wallet;
   final int? currentBalance;
+  final bool initialIsSavingsWallet;
 
-  const WalletFormSheet({super.key, this.wallet, this.currentBalance});
+  const WalletFormSheet({
+    super.key,
+    this.wallet,
+    this.currentBalance,
+    this.initialIsSavingsWallet = false,
+  });
 
   @override
   ConsumerState<WalletFormSheet> createState() => _WalletFormSheetState();
@@ -24,6 +30,7 @@ class _WalletFormSheetState extends ConsumerState<WalletFormSheet> {
   late final TextEditingController _balanceController;
 
   late String _selectedType;
+  late bool _isSavingsWallet;
 
   bool _isSaving = false;
 
@@ -45,6 +52,7 @@ class _WalletFormSheetState extends ConsumerState<WalletFormSheet> {
     );
 
     _selectedType = wallet?.type ?? 'cash';
+    _isSavingsWallet = wallet?.isSavingsWallet ?? widget.initialIsSavingsWallet;
   }
 
   @override
@@ -73,12 +81,14 @@ class _WalletFormSheetState extends ConsumerState<WalletFormSheet> {
           name: name,
           type: _selectedType,
           currentBalance: balance,
+          isSavingsWallet: _isSavingsWallet,
         );
       } else {
         await repository.addWallet(
           name: name,
           type: _selectedType,
           initialBalance: balance,
+          isSavingsWallet: _isSavingsWallet,
         );
       }
 
@@ -90,7 +100,11 @@ class _WalletFormSheetState extends ConsumerState<WalletFormSheet> {
 
       PulseToast.show(
         context,
-        error.toString().replaceFirst('Exception: ', ''),
+        error
+            .toString()
+            .replaceFirst('Exception: ', '')
+            .replaceFirst('Bad state: ', '')
+            .replaceFirst('Invalid argument(s): ', ''),
         isError: true,
         title: 'Wallet could not be saved',
       );
@@ -266,7 +280,70 @@ class _WalletFormSheetState extends ConsumerState<WalletFormSheet> {
                   ),
                 ],
 
-                const SizedBox(height: 28),
+                const SizedBox(height: 20),
+
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  decoration: tokens.raisedDecoration(
+                    radius: AppTheme.radiusControl,
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: tokens.iconWellDecoration(
+                          fill: tokens.incomeSurface,
+                          accentColor: tokens.income,
+                          radius: 10,
+                        ),
+                        child: Icon(
+                          Icons.savings_outlined,
+                          size: 18,
+                          color: tokens.iconWellForeground(tokens.income),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Savings Wallet',
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w600,
+                                color: tokens.ink,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Use this wallet for savings goals and contributions.',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: tokens.muted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Switch.adaptive(
+                        key: const ValueKey('wallet-savings-toggle'),
+                        value: _isSavingsWallet,
+                        activeTrackColor: tokens.income,
+                        onChanged: _isSaving
+                            ? null
+                            : (value) =>
+                                  setState(() => _isSavingsWallet = value),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 24),
 
                 SizedBox(
                   width: double.infinity,

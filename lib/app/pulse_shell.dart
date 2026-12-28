@@ -168,21 +168,19 @@ class _PulseShellState extends State<PulseShell>
     try {
       final container = ProviderScope.containerOf(context, listen: false);
       final savingsRepo = container.read(savingsRepositoryProvider);
-      final eligibleGoals = await savingsRepo.findEligibleGoalsForIncome(
+      final plan = await savingsRepo.findIncomeReminderPlan(
         incomeTransactionId: incomeEvent.transactionId,
-        walletId: incomeEvent.walletId,
+        incomeWalletId: incomeEvent.walletId,
       );
 
-      if (!mounted || eligibleGoals.isEmpty) return;
+      if (!mounted || plan == null) return;
 
       final outcome = await showModalBottomSheet<IncomeSavingsReminderOutcome>(
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
-        builder: (_) => IncomeSavingsReminderSheet(
-          incomeEvent: incomeEvent,
-          eligibleGoals: eligibleGoals,
-        ),
+        builder: (_) =>
+            IncomeSavingsReminderSheet(incomeEvent: incomeEvent, plan: plan),
       );
 
       if (outcome == null) {
@@ -194,11 +192,7 @@ class _PulseShellState extends State<PulseShell>
 
       if (!mounted) return;
       if (outcome == IncomeSavingsReminderOutcome.contributed) {
-        PulseToast.show(
-          context,
-          'Savings contribution recorded.',
-          title: 'Saved!',
-        );
+        PulseToast.show(context, 'Savings transfer recorded.', title: 'Saved!');
       }
     } catch (error) {
       debugPrint('Income savings reminder check skipped: $error');

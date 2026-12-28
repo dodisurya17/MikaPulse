@@ -220,6 +220,7 @@ void main() {
       initialBalance: 10000000,
       createdAt: today,
       isArchived: false,
+      isSavingsWallet: false,
     ),
     WalletEntry(
       id: 2,
@@ -228,6 +229,7 @@ void main() {
       initialBalance: 1500000,
       createdAt: today,
       isArchived: false,
+      isSavingsWallet: false,
     ),
   ];
 

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../wallets/data/wallet_provider.dart';
 
 /// Visual and lifecycle state of a savings goal.
 enum SavingsGoalStatus {
@@ -33,21 +34,55 @@ enum SavingsFilter {
   };
 }
 
-/// Distinct internal movement types tracked by the Savings subledger.
+/// Classification for rows in the unified `transfers` table.
+enum PulseTransferKind {
+  standard('standard', 'Wallet Transfer'),
+  savingsContribution('savings_contribution', 'Savings Contribution'),
+  savingsWithdrawal('savings_withdrawal', 'Savings Withdrawal');
+
+  const PulseTransferKind(this.storageKey, this.label);
+
+  final String storageKey;
+  final String label;
+
+  bool get isSavings =>
+      this == PulseTransferKind.savingsContribution ||
+      this == PulseTransferKind.savingsWithdrawal;
+
+  static PulseTransferKind fromStorageKey(String? raw) {
+    final normalized = (raw ?? '').trim().toLowerCase();
+    return switch (normalized) {
+      'savings_contribution' => PulseTransferKind.savingsContribution,
+      'savings_withdrawal' => PulseTransferKind.savingsWithdrawal,
+      _ => PulseTransferKind.standard,
+    };
+  }
+}
+
+/// Distinct goal ledger movement types tracked in `savings_movements`.
 enum SavingsMovementType {
   contribution('contribution', 'Contribution'),
-  withdrawal('withdrawal', 'Withdrawal');
+  withdrawal('withdrawal', 'Withdrawal'),
+  allocation('allocation', 'Allocation'),
+  allocationRelease('allocation_release', 'Released');
 
   const SavingsMovementType(this.storageKey, this.label);
 
   final String storageKey;
   final String label;
 
+  bool get reducesGoalAllocation =>
+      this == SavingsMovementType.withdrawal ||
+      this == SavingsMovementType.allocationRelease;
+
   static SavingsMovementType fromStorageKey(String raw) {
     final normalized = raw.trim().toLowerCase();
-    return normalized == 'withdrawal'
-        ? SavingsMovementType.withdrawal
-        : SavingsMovementType.contribution;
+    return switch (normalized) {
+      'withdrawal' => SavingsMovementType.withdrawal,
+      'allocation' => SavingsMovementType.allocation,
+      'allocation_release' => SavingsMovementType.allocationRelease,
+      _ => SavingsMovementType.contribution,
+    };
   }
 }
 
@@ -71,7 +106,7 @@ class RecordedIncomeEvent {
   final DateTime transactionDate;
 }
 
-/// Immutable aggregate view of a single savings goal and its movement history.
+/// Immutable aggregate view of a single savings goal and its allocation history.
 @immutable
 class SavingsGoalDetails {
   const SavingsGoalDetails({
@@ -83,16 +118,20 @@ class SavingsGoalDetails {
     required this.remainingAmount,
     required this.progressPercentage,
     required this.status,
+    required this.hasLegacyVirtualHistory,
   });
 
   final SavingsGoalEntry goal;
   final List<SavingsMovementEntry> movements;
   final int totalContributed;
   final int totalWithdrawn;
+
+  /// Allocated savings balance belonging specifically to this goal.
   final int currentSaved;
   final int remainingAmount;
   final double progressPercentage;
   final SavingsGoalStatus status;
+  final bool hasLegacyVirtualHistory;
 
   bool get isArchived => status == SavingsGoalStatus.archived;
   bool get isCompleted => status == SavingsGoalStatus.completed;
@@ -107,39 +146,89 @@ class SavingsGoalDetails {
       movements.where((m) => !m.isVoided).toList(growable: false);
 }
 
-/// Immutable portfolio-level summary across all savings goals.
+/// Reconciled view of a single Dedicated Savings Wallet:
+/// `actualBalance = totalAllocated + unallocatedBalance`.
+@immutable
+class SavingsWalletSummary {
+  const SavingsWalletSummary({
+    required this.walletBalance,
+    required this.goals,
+    required this.totalAllocated,
+    required this.unallocatedBalance,
+    required this.activeGoalCount,
+    required this.completedGoalCount,
+  });
+
+  final WalletBalance walletBalance;
+  final List<SavingsGoalDetails> goals;
+
+  /// Sum of allocated balances across non-deleted goals hosted in this Savings Wallet.
+  final int totalAllocated;
+
+  /// Portion of this Savings Wallet's actual balance not allocated to any goal
+  /// (`actualBalance - totalAllocated`).
+  final int unallocatedBalance;
+  final int activeGoalCount;
+  final int completedGoalCount;
+
+  WalletEntry get wallet => walletBalance.wallet;
+  int get actualBalance => walletBalance.balance;
+}
+
+/// Immutable portfolio-level summary across all Savings Wallets and goals.
+///
+/// Canonical invariants:
+/// - `totalSavings = Sum of actual balances of all Savings Wallets`
+/// - `totalAllocated = Sum of valid non-deleted goal allocations in Savings Wallets`
+/// - `totalUnallocated = totalSavings - totalAllocated`
+/// - `totalSavings == totalAllocated + totalUnallocated`
+///
+/// Goal allocations are subsets of Savings Wallet balances and are NEVER added
+/// on top of wallet balances.
 @immutable
 class SavingsOverviewSummary {
   const SavingsOverviewSummary({
+    required this.savingsWallets,
     required this.goals,
     required this.totalSavings,
+    required this.totalAllocated,
+    required this.totalUnallocated,
     required this.totalActiveTarget,
     required this.totalActiveSaved,
     required this.overallProgressPercentage,
+    required this.savingsWalletCount,
     required this.activeCount,
     required this.completedCount,
     required this.archivedCount,
   });
 
   static const empty = SavingsOverviewSummary(
+    savingsWallets: <SavingsWalletSummary>[],
     goals: <SavingsGoalDetails>[],
     totalSavings: 0,
+    totalAllocated: 0,
+    totalUnallocated: 0,
     totalActiveTarget: 0,
     totalActiveSaved: 0,
     overallProgressPercentage: 0,
+    savingsWalletCount: 0,
     activeCount: 0,
     completedCount: 0,
     archivedCount: 0,
   );
 
+  final List<SavingsWalletSummary> savingsWallets;
   final List<SavingsGoalDetails> goals;
 
-  /// Combined tracked savings allocations across all goals (separate from
-  /// available wallet balances — never double-counted).
+  /// Combined actual balance of all designated Savings Wallets (never includes
+  /// goal allocations added on top).
   final int totalSavings;
+  final int totalAllocated;
+  final int totalUnallocated;
   final int totalActiveTarget;
   final int totalActiveSaved;
   final double overallProgressPercentage;
+  final int savingsWalletCount;
   final int activeCount;
   final int completedCount;
   final int archivedCount;
@@ -150,7 +239,7 @@ class SavingsOverviewSummary {
   int get nonArchivedCount => activeCount + completedCount;
 }
 
-/// Pure, single-source-of-truth domain calculations for Savings Goals.
+/// Pure, single-source-of-truth domain calculations for Savings Wallets & Goals.
 abstract final class SavingsCalculator {
   static const List<double> presetPercentages = <double>[5, 10, 15, 20];
   static const double defaultContributionPercentage = 10.0;
@@ -194,10 +283,12 @@ abstract final class SavingsCalculator {
 
     var contributed = 0;
     var withdrawn = 0;
+    var hasLegacyVirtual = false;
     for (final movement in sorted) {
+      if (movement.isLegacyVirtual) hasLegacyVirtual = true;
       if (movement.isVoided) continue;
-      if (SavingsMovementType.fromStorageKey(movement.type) ==
-          SavingsMovementType.withdrawal) {
+      final type = SavingsMovementType.fromStorageKey(movement.type);
+      if (type.reducesGoalAllocation) {
         withdrawn += movement.amount;
       } else {
         contributed += movement.amount;
@@ -230,15 +321,15 @@ abstract final class SavingsCalculator {
       remainingAmount: remainingAmount,
       progressPercentage: progressPercentage,
       status: status,
+      hasLegacyVirtualHistory: hasLegacyVirtual,
     );
   }
 
   static SavingsOverviewSummary buildOverview(
     List<SavingsGoalEntry> goals,
-    List<SavingsMovementEntry> movements,
-  ) {
-    if (goals.isEmpty) return SavingsOverviewSummary.empty;
-
+    List<SavingsMovementEntry> movements, {
+    List<WalletBalance> walletBalances = const <WalletBalance>[],
+  }) {
     final movementsByGoal = <int, List<SavingsMovementEntry>>{};
     for (final movement in movements) {
       movementsByGoal
@@ -246,7 +337,10 @@ abstract final class SavingsCalculator {
           .add(movement);
     }
 
-    final detailsList = goals
+    // Soft-deleted goals are excluded from all active/completed/archived lists
+    // and allocated totals while preserving their rows for historical audit.
+    final visibleGoals = goals.where((g) => !g.isDeleted);
+    final detailsList = visibleGoals
         .map(
           (goal) => buildDetails(
             goal,
@@ -255,7 +349,6 @@ abstract final class SavingsCalculator {
         )
         .toList();
 
-    // Sort active goals first, then completed, then archived; newest first inside each group.
     detailsList.sort((a, b) {
       final groupOrder = _statusSortRank(
         a.status,
@@ -264,7 +357,53 @@ abstract final class SavingsCalculator {
       return b.goal.createdAt.compareTo(a.goal.createdAt);
     });
 
+    final goalsByWallet = <int, List<SavingsGoalDetails>>{};
+    for (final details in detailsList) {
+      goalsByWallet
+          .putIfAbsent(
+            details.goal.fundingWalletId,
+            () => <SavingsGoalDetails>[],
+          )
+          .add(details);
+    }
+
+    final savingsWalletSummaries = <SavingsWalletSummary>[];
     var totalSavings = 0;
+    var totalAllocated = 0;
+    var totalUnallocated = 0;
+
+    for (final wb in walletBalances) {
+      if (!wb.wallet.isSavingsWallet) continue;
+      final walletGoals =
+          goalsByWallet[wb.wallet.id] ?? const <SavingsGoalDetails>[];
+      var walletAllocated = 0;
+      var activeInWallet = 0;
+      var completedInWallet = 0;
+      for (final g in walletGoals) {
+        walletAllocated += g.currentSaved;
+        if (g.isActive) activeInWallet++;
+        if (g.isCompleted) completedInWallet++;
+      }
+
+      // Enforce reconciliation: Actual Wallet Balance = Allocated + Unallocated.
+      // Never sum wallet balances and goal allocations together!
+      final unallocated = wb.balance - walletAllocated;
+      totalSavings += wb.balance;
+      totalAllocated += walletAllocated;
+      totalUnallocated += unallocated;
+
+      savingsWalletSummaries.add(
+        SavingsWalletSummary(
+          walletBalance: wb,
+          goals: List<SavingsGoalDetails>.unmodifiable(walletGoals),
+          totalAllocated: walletAllocated,
+          unallocatedBalance: unallocated,
+          activeGoalCount: activeInWallet,
+          completedGoalCount: completedInWallet,
+        ),
+      );
+    }
+
     var totalNonArchivedTarget = 0;
     var totalNonArchivedSaved = 0;
     var activeCount = 0;
@@ -272,7 +411,6 @@ abstract final class SavingsCalculator {
     var archivedCount = 0;
 
     for (final item in detailsList) {
-      totalSavings += item.currentSaved;
       switch (item.status) {
         case SavingsGoalStatus.notStarted:
         case SavingsGoalStatus.inProgress:
@@ -296,30 +434,53 @@ abstract final class SavingsCalculator {
         : 0.0;
 
     return SavingsOverviewSummary(
+      savingsWallets: List<SavingsWalletSummary>.unmodifiable(
+        savingsWalletSummaries,
+      ),
       goals: List<SavingsGoalDetails>.unmodifiable(detailsList),
       totalSavings: totalSavings,
+      totalAllocated: totalAllocated,
+      totalUnallocated: totalUnallocated,
       totalActiveTarget: totalNonArchivedTarget,
       totalActiveSaved: totalNonArchivedSaved,
       overallProgressPercentage: overallProgressPercentage,
+      savingsWalletCount: savingsWalletSummaries
+          .where((w) => !w.wallet.isArchived)
+          .length,
       activeCount: activeCount,
       completedCount: completedCount,
       archivedCount: archivedCount,
     );
   }
 
-  /// Returns active (non-archived, non-completed) goals whose funding wallet
-  /// matches [walletId] and that have income-based reminders enabled.
-  static List<SavingsGoalDetails> eligibleGoalsForIncome({
+  /// Active goals belonging to [savingsWalletId] with income reminders enabled.
+  static List<SavingsGoalDetails> eligibleReminderGoalsForSavingsWallet({
     required Iterable<SavingsGoalDetails> goals,
-    required int walletId,
+    required int savingsWalletId,
   }) {
     return goals
         .where(
           (details) =>
+              !details.goal.isDeleted &&
               details.isActive &&
               details.goal.reminderEnabled &&
               details.goal.contributionPercentage > 0 &&
-              details.goal.fundingWalletId == walletId,
+              details.goal.fundingWalletId == savingsWalletId,
+        )
+        .toList(growable: false);
+  }
+
+  /// All non-deleted, non-archived goals hosted in [savingsWalletId].
+  static List<SavingsGoalDetails> activeGoalsForSavingsWallet({
+    required Iterable<SavingsGoalDetails> goals,
+    required int savingsWalletId,
+  }) {
+    return goals
+        .where(
+          (details) =>
+              !details.goal.isDeleted &&
+              !details.isArchived &&
+              details.goal.fundingWalletId == savingsWalletId,
         )
         .toList(growable: false);
   }

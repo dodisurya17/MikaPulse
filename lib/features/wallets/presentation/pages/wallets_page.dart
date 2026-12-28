@@ -416,6 +416,28 @@ class WalletsPage extends ConsumerWidget {
                         ),
                       ),
                     ),
+                    if (wallet.isSavingsWallet) ...[
+                      const SizedBox(width: 7),
+                      Container(
+                        key: ValueKey('wallet-savings-badge-${wallet.id}'),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: tokens.incomeSurface,
+                          borderRadius: BorderRadius.circular(7),
+                        ),
+                        child: Text(
+                          'Savings Wallet',
+                          style: TextStyle(
+                            fontSize: 9.5,
+                            color: tokens.income,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
                     if (archived) ...[
                       const SizedBox(width: 7),
                       Container(
@@ -441,7 +463,8 @@ class WalletsPage extends ConsumerWidget {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  _walletLabel(wallet.type),
+                  '${_walletLabel(wallet.type)} · '
+                  '${wallet.isSavingsWallet ? 'Savings Wallet' : 'Ordinary Wallet'}',
                   style: TextStyle(fontSize: 10, color: tokens.muted),
                 ),
                 const SizedBox(height: 7),

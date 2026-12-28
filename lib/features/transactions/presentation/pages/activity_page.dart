@@ -15,6 +15,8 @@ import '../../data/transaction_provider.dart';
 import '../widgets/add_transaction_sheet.dart';
 import '../widgets/transaction_detail_sheet.dart';
 import '../../../loans/presentation/widgets/outstanding_loans_card.dart';
+import '../../../savings/data/savings_provider.dart';
+import '../../../savings/domain/savings_models.dart';
 import '../../../savings/presentation/widgets/savings_goals_summary_card.dart';
 import '../../../wallets/data/wallet_provider.dart';
 import '../../../../shared/widgets/pulse_segmented_control.dart';
@@ -103,16 +105,19 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
   }
 
   // Single-pass filter + income/expense sum + date grouping over SQLite's
-  // pre-sorted transactions list (O(N), no redundant sorting).
+  // pre-sorted transactions list plus real Savings Transfers (which appear as
+  // one logical Activity item without inflating ordinary Income or Expense).
   ({
-    Map<DateTime, List<TransactionEntry>> groups,
+    Map<DateTime, List<_ActivityFeedItem>> groups,
     int totalIncome,
     int totalExpense,
     int filteredCount,
   })
   _computeActivityData(
     List<TransactionEntry> transactions,
+    List<TransferEntry> savingsTransfers,
     Map<int, String> walletNames,
+    Map<int, String> goalNames,
   ) {
     final query = _searchQuery;
     final now = DateTime.now();
@@ -120,7 +125,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
     final recentStart = today.subtract(const Duration(days: 1));
     final tomorrow = today.add(const Duration(days: 1));
 
-    final groups = <DateTime, List<TransactionEntry>>{};
+    final groups = <DateTime, List<_ActivityFeedItem>>{};
     var totalIncome = 0;
     var totalExpense = 0;
     var filteredCount = 0;
@@ -187,14 +192,248 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
         transactionDate.month,
         transactionDate.day,
       );
-      groups.putIfAbsent(dateKey, () => <TransactionEntry>[]).add(transaction);
+      groups
+          .putIfAbsent(dateKey, () => <_ActivityFeedItem>[])
+          .add(_ActivityFeedItem.transaction(transaction, transactionDate));
+    }
+
+    // Include real Savings Transfers only when not filtering strictly by
+    // ordinary Income/Expense or a specific expense/income category.
+    if (_selectedType == 'all' && _selectedCategory == null) {
+      for (final transfer in savingsTransfers) {
+        if (transfer.isVoided) continue;
+        final kind = PulseTransferKind.fromStorageKey(transfer.kind);
+        if (!kind.isSavings) continue;
+
+        if (_selectedWalletId != -1 &&
+            transfer.sourceWalletId != _selectedWalletId &&
+            transfer.destinationWalletId != _selectedWalletId) {
+          continue;
+        }
+
+        final transferDate = PulseFinancialMath.toLocalTimestamp(
+          transfer.transferDate,
+        );
+        final matchesPeriod = switch (_historyMode) {
+          'all' => true,
+          'date' =>
+            _selectedDate != null &&
+                transferDate.year == _selectedDate!.year &&
+                transferDate.month == _selectedDate!.month &&
+                transferDate.day == _selectedDate!.day,
+          _ =>
+            !transferDate.isBefore(recentStart) &&
+                transferDate.isBefore(tomorrow),
+        };
+        if (!matchesPeriod) continue;
+
+        final sourceName = walletNames[transfer.sourceWalletId] ?? 'Wallet';
+        final destName = walletNames[transfer.destinationWalletId] ?? 'Wallet';
+        final goalName = transfer.savingsGoalId == null
+            ? ''
+            : goalNames[transfer.savingsGoalId] ?? '';
+
+        if (query.isNotEmpty) {
+          final matchesSearch =
+              kind.label.toLowerCase().contains(query) ||
+              sourceName.toLowerCase().contains(query) ||
+              destName.toLowerCase().contains(query) ||
+              goalName.toLowerCase().contains(query) ||
+              (transfer.note?.toLowerCase().contains(query) ?? false);
+          if (!matchesSearch) continue;
+        }
+
+        filteredCount++;
+        final dateKey = DateTime(
+          transferDate.year,
+          transferDate.month,
+          transferDate.day,
+        );
+        groups
+            .putIfAbsent(dateKey, () => <_ActivityFeedItem>[])
+            .add(_ActivityFeedItem.savingsTransfer(transfer, transferDate));
+      }
+    }
+
+    // Sort groups by date descending and items inside each date group newest first.
+    final sortedKeys = groups.keys.toList()..sort((a, b) => b.compareTo(a));
+    final sortedGroups = <DateTime, List<_ActivityFeedItem>>{};
+    for (final key in sortedKeys) {
+      final items = groups[key]!
+        ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
+      sortedGroups[key] = items;
     }
 
     return (
-      groups: groups,
+      groups: sortedGroups,
       totalIncome: totalIncome,
       totalExpense: totalExpense,
       filteredCount: filteredCount,
+    );
+  }
+
+  Future<void> _showSavingsTransferDetails(
+    TransferEntry transfer,
+    Map<int, String> walletNames,
+    Map<int, String> goalNames,
+  ) async {
+    final kind = PulseTransferKind.fromStorageKey(transfer.kind);
+    final sourceName = walletNames[transfer.sourceWalletId] ?? 'Wallet';
+    final destName = walletNames[transfer.destinationWalletId] ?? 'Wallet';
+    final goalName = transfer.savingsGoalId == null
+        ? 'Unallocated Savings'
+        : goalNames[transfer.savingsGoalId] ?? 'Savings Goal';
+    final dateText = DateFormat(
+      'dd MMM yyyy · HH:mm',
+    ).format(PulseFinancialMath.toLocalTimestamp(transfer.transferDate));
+
+    final shouldReverse = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        final tokens = sheetContext.pulseTheme;
+        return Container(
+          decoration: BoxDecoration(
+            color: tokens.background,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 42,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: tokens.line,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          kind.label,
+                          style: TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w600,
+                            color: tokens.ink,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: tokens.incomeSurface,
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          'Completed',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: tokens.income,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    PulseFormatter.rupiah(transfer.amount),
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w700,
+                      color: tokens.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  _transferDetailRow(tokens, 'From', sourceName),
+                  const SizedBox(height: 6),
+                  _transferDetailRow(tokens, 'To', destName),
+                  const SizedBox(height: 6),
+                  _transferDetailRow(tokens, 'Goal', goalName),
+                  const SizedBox(height: 6),
+                  _transferDetailRow(tokens, 'Date & Time', dateText),
+                  if (transfer.note != null && transfer.note!.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    _transferDetailRow(tokens, 'Note', transfer.note!),
+                  ],
+                  const SizedBox(height: 18),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () => Navigator.pop(sheetContext, true),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: tokens.expense,
+                        side: BorderSide(color: tokens.expense),
+                      ),
+                      icon: const Icon(Icons.undo_rounded, size: 18),
+                      label: const Text('Reverse Savings Transfer'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+
+    if (!mounted || shouldReverse != true) return;
+    try {
+      await ref
+          .read(savingsRepositoryProvider)
+          .voidSavingsTransfer(transfer.id);
+      if (!mounted) return;
+      PulseToast.show(
+        context,
+        'Savings transfer reversed and balances restored.',
+        title: 'Transfer reversed',
+      );
+    } catch (error) {
+      if (!mounted) return;
+      PulseToast.show(
+        context,
+        error.toString().replaceFirst('Bad state: ', ''),
+        isError: true,
+        title: 'Cannot reverse transfer',
+      );
+    }
+  }
+
+  Widget _transferDetailRow(
+    PulseThemeTokens tokens,
+    String label,
+    String value,
+  ) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label, style: TextStyle(fontSize: 12, color: tokens.muted)),
+        const SizedBox(width: 12),
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: tokens.ink,
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -250,6 +489,18 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
   Widget build(BuildContext context) {
     final tokens = context.pulseTheme;
     final transactionsAsync = ref.watch(transactionsProvider);
+    final savingsTransfers = ref
+        .watch(savingsTransfersStreamProvider)
+        .maybeWhen(
+          data: (items) => items,
+          orElse: () => const <TransferEntry>[],
+        );
+    final goalNames = ref
+        .watch(savingsGoalsStreamProvider)
+        .maybeWhen(
+          data: (goals) => <int, String>{for (final g in goals) g.id: g.name},
+          orElse: () => const <int, String>{},
+        );
     final walletsAsync = ref.watch(walletsProvider);
     final walletNames = ref.watch(walletNamesByIdProvider);
     final categories = ref.watch(transactionCategoriesProvider);
@@ -278,12 +529,15 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
               data: (wallets) {
                 final computed = _computeActivityData(
                   allTransactions,
+                  savingsTransfers,
                   walletNames,
+                  goalNames,
                 );
 
                 return _buildActivityList(
                   topInset: topInset,
-                  transactionCount: allTransactions.length,
+                  transactionCount:
+                      allTransactions.length + savingsTransfers.length,
                   tokens: tokens,
                   categories: categories,
                   wallets: wallets,
@@ -292,6 +546,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
                   filteredCount: computed.filteredCount,
                   groups: computed.groups,
                   walletNames: walletNames,
+                  goalNames: goalNames,
                 );
               },
             );
@@ -310,8 +565,9 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
     required int totalIncome,
     required int totalExpense,
     required int filteredCount,
-    required Map<DateTime, List<TransactionEntry>> groups,
+    required Map<DateTime, List<_ActivityFeedItem>> groups,
     required Map<int, String> walletNames,
+    required Map<int, String> goalNames,
   }) {
     // Keep the page header and filter/summary controls as a short fixed prefix
     // inside the refreshable scroll view so pull-to-refresh drops consistently
@@ -356,7 +612,13 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
           if (!hasGroups) return _buildEmptyState(tokens);
 
           final entry = groupEntries[index - headerItems.length];
-          return _buildDateGroup(tokens, entry.key, entry.value, walletNames);
+          return _buildDateGroup(
+            tokens,
+            entry.key,
+            entry.value,
+            walletNames,
+            goalNames,
+          );
         },
       ),
     );
@@ -723,16 +985,17 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
   Widget _buildDateGroup(
     PulseThemeTokens tokens,
     DateTime date,
-    List<TransactionEntry> transactions,
+    List<_ActivityFeedItem> items,
     Map<int, String> walletNames,
+    Map<int, String> goalNames,
   ) {
-    final dailyIncome = transactions
-        .where((transaction) => transaction.type == 'income')
-        .fold<int>(0, (total, transaction) => total + transaction.amount);
+    final dailyIncome = items
+        .where((item) => item.transaction?.type == 'income')
+        .fold<int>(0, (total, item) => total + item.transaction!.amount);
 
-    final dailyExpense = transactions
-        .where((transaction) => transaction.type == 'expense')
-        .fold<int>(0, (total, transaction) => total + transaction.amount);
+    final dailyExpense = items
+        .where((item) => item.transaction?.type == 'expense')
+        .fold<int>(0, (total, item) => total + item.transaction!.amount);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 23),
@@ -783,19 +1046,46 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
             decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
             child: Column(
               children: [
-                for (int index = 0; index < transactions.length; index++) ...[
-                  _ActivityTransactionTile(
-                    transaction: transactions[index],
-                    walletName: transactions[index].walletId == null
-                        ? 'Unassigned'
-                        : walletNames[transactions[index].walletId] ??
-                              'Unknown wallet',
-                    onTap: () {
-                      _showTransactionDetails(transactions[index]);
-                    },
-                  ),
+                for (int index = 0; index < items.length; index++) ...[
+                  if (items[index].transaction != null)
+                    _ActivityTransactionTile(
+                      transaction: items[index].transaction!,
+                      walletName: items[index].transaction!.walletId == null
+                          ? 'Unassigned'
+                          : walletNames[items[index].transaction!.walletId] ??
+                                'Unknown wallet',
+                      onTap: () {
+                        _showTransactionDetails(items[index].transaction!);
+                      },
+                    )
+                  else if (items[index].savingsTransfer != null)
+                    _ActivitySavingsTransferTile(
+                      transfer: items[index].savingsTransfer!,
+                      sourceName:
+                          walletNames[items[index]
+                              .savingsTransfer!
+                              .sourceWalletId] ??
+                          'Wallet',
+                      destinationName:
+                          walletNames[items[index]
+                              .savingsTransfer!
+                              .destinationWalletId] ??
+                          'Wallet',
+                      goalName:
+                          items[index].savingsTransfer!.savingsGoalId == null
+                          ? null
+                          : goalNames[items[index]
+                                .savingsTransfer!
+                                .savingsGoalId],
+                      selectedWalletId: _selectedWalletId,
+                      onTap: () => _showSavingsTransferDetails(
+                        items[index].savingsTransfer!,
+                        walletNames,
+                        goalNames,
+                      ),
+                    ),
 
-                  if (index != transactions.length - 1)
+                  if (index != items.length - 1)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       child: Divider(height: 1, color: tokens.chartGrid),
@@ -1040,5 +1330,138 @@ class _ActivityTransactionTile extends StatelessWidget {
       default:
         return Icons.category_rounded;
     }
+  }
+}
+
+class _ActivityFeedItem {
+  const _ActivityFeedItem._({
+    required this.timestamp,
+    this.transaction,
+    this.savingsTransfer,
+  });
+
+  factory _ActivityFeedItem.transaction(
+    TransactionEntry tx,
+    DateTime localDate,
+  ) => _ActivityFeedItem._(timestamp: localDate, transaction: tx);
+
+  factory _ActivityFeedItem.savingsTransfer(
+    TransferEntry transfer,
+    DateTime localDate,
+  ) => _ActivityFeedItem._(timestamp: localDate, savingsTransfer: transfer);
+
+  final DateTime timestamp;
+  final TransactionEntry? transaction;
+  final TransferEntry? savingsTransfer;
+}
+
+class _ActivitySavingsTransferTile extends StatelessWidget {
+  const _ActivitySavingsTransferTile({
+    required this.transfer,
+    required this.sourceName,
+    required this.destinationName,
+    required this.goalName,
+    required this.selectedWalletId,
+    required this.onTap,
+  });
+
+  final TransferEntry transfer;
+  final String sourceName;
+  final String destinationName;
+  final String? goalName;
+  final int selectedWalletId;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
+    final kind = PulseTransferKind.fromStorageKey(transfer.kind);
+    final isWithdrawal = kind == PulseTransferKind.savingsWithdrawal;
+    final color = isWithdrawal ? tokens.warning : tokens.income;
+    final surface = isWithdrawal ? tokens.warningSurface : tokens.incomeSurface;
+
+    final timeLabel = DateFormat(
+      'HH:mm',
+    ).format(PulseFinancialMath.toLocalTimestamp(transfer.transferDate));
+
+    final String directionPrefix;
+    final String amountText;
+    if (selectedWalletId == transfer.sourceWalletId) {
+      directionPrefix = 'Outgoing · ';
+      amountText = '- ${PulseFormatter.rupiah(transfer.amount)}';
+    } else if (selectedWalletId == transfer.destinationWalletId) {
+      directionPrefix = 'Incoming · ';
+      amountText = '+ ${PulseFormatter.rupiah(transfer.amount)}';
+    } else {
+      directionPrefix = '';
+      amountText = PulseFormatter.rupiah(transfer.amount);
+    }
+
+    final routeLine = '$directionPrefix$sourceName → $destinationName';
+
+    return InkWell(
+      key: ValueKey('activity-savings-transfer-${transfer.id}'),
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: tokens.iconWellDecoration(
+              fill: surface,
+              accentColor: color,
+              radius: 14,
+            ),
+            child: Icon(
+              isWithdrawal ? Icons.outbox_rounded : Icons.savings_outlined,
+              color: tokens.iconWellForeground(color),
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  kind.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: tokens.ink,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  routeLine,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11.5, color: tokens.secondary),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${goalName ?? 'Unallocated'} · $timeLabel · Completed',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 10.5, color: tokens.muted),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            amountText,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

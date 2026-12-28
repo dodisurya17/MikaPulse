@@ -44,7 +44,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -202,6 +202,92 @@ class AppDatabase extends _$AppDatabase {
           'ON savings_income_reminder_events (income_transaction_id)',
         );
       }
+
+      if (from < 11) {
+        // Additive, non-destructive migration for Dedicated Savings Wallets &
+        // real wallet-to-wallet savings transfers.
+        // Guard against fresh databases upgraded from < 4 or < 10 where newly
+        // created tables already contain the v11 columns.
+        await _addColumnIfMissing(
+          tableName: 'wallets',
+          columnName: 'is_savings_wallet',
+          alterAction: () => m.addColumn(wallets, wallets.isSavingsWallet),
+        );
+        await _addColumnIfMissing(
+          tableName: 'transfers',
+          columnName: 'kind',
+          alterAction: () => m.addColumn(transfers, transfers.kind),
+        );
+        await _addColumnIfMissing(
+          tableName: 'transfers',
+          columnName: 'savings_goal_id',
+          alterAction: () => m.addColumn(transfers, transfers.savingsGoalId),
+        );
+        await _addColumnIfMissing(
+          tableName: 'transfers',
+          columnName: 'linked_income_transaction_id',
+          alterAction: () =>
+              m.addColumn(transfers, transfers.linkedIncomeTransactionId),
+        );
+        await _addColumnIfMissing(
+          tableName: 'transfers',
+          columnName: 'is_voided',
+          alterAction: () => m.addColumn(transfers, transfers.isVoided),
+        );
+        await _addColumnIfMissing(
+          tableName: 'savings_movements',
+          columnName: 'transfer_id',
+          alterAction: () =>
+              m.addColumn(savingsMovements, savingsMovements.transferId),
+        );
+        await _addColumnIfMissing(
+          tableName: 'savings_movements',
+          columnName: 'is_legacy_virtual',
+          alterAction: () =>
+              m.addColumn(savingsMovements, savingsMovements.isLegacyVirtual),
+        );
+
+        // Preserve any pre-v11 virtual savings records without fabricating
+        // fake wallet transfers.
+        if (from == 10) {
+          await customStatement(
+            'UPDATE savings_movements SET is_legacy_virtual = 1 '
+            'WHERE transfer_id IS NULL',
+          );
+        }
+
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_transfers_kind ON transfers (kind)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_transfers_savings_goal '
+          'ON transfers (savings_goal_id)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_savings_movements_transfer '
+          'ON savings_movements (transfer_id)',
+        );
+      }
+
+      if (from < 12) {
+        // Additive, non-destructive soft-delete support for Savings Goals so
+        // deleting a goal releases its allocation to unallocated savings while
+        // preserving full audit history.
+        await _addColumnIfMissing(
+          tableName: 'savings_goals',
+          columnName: 'is_deleted',
+          alterAction: () => m.addColumn(savingsGoals, savingsGoals.isDeleted),
+        );
+        await _addColumnIfMissing(
+          tableName: 'savings_goals',
+          columnName: 'deleted_at',
+          alterAction: () => m.addColumn(savingsGoals, savingsGoals.deletedAt),
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_savings_goals_deleted '
+          'ON savings_goals (is_deleted)',
+        );
+      }
     },
 
     // Enable SQLite foreign key enforcement.
@@ -209,4 +295,16 @@ class AppDatabase extends _$AppDatabase {
       await customStatement('PRAGMA foreign_keys = ON');
     },
   );
+
+  Future<void> _addColumnIfMissing({
+    required String tableName,
+    required String columnName,
+    required Future<void> Function() alterAction,
+  }) async {
+    final columns = await customSelect('PRAGMA table_info($tableName)').get();
+    final exists = columns.any((row) => row.read<String>('name') == columnName);
+    if (!exists) {
+      await alterAction();
+    }
+  }
 }

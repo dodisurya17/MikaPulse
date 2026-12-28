@@ -171,6 +171,14 @@ class _AddTransactionSheetState extends ConsumerState<AddTransactionSheet>
       return selectedId;
     }
 
+    // Prefer an active ordinary wallet as the default for new transactions
+    // before falling back to a dedicated Savings Wallet.
+    for (final wallet in available) {
+      if (!wallet.isArchived && !wallet.isSavingsWallet) {
+        return wallet.id;
+      }
+    }
+
     for (final wallet in available) {
       if (!wallet.isArchived) {
         return wallet.id;

@@ -74,6 +74,21 @@ class $WalletsTable extends Wallets with TableInfo<$WalletsTable, WalletEntry> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _isSavingsWalletMeta = const VerificationMeta(
+    'isSavingsWallet',
+  );
+  @override
+  late final GeneratedColumn<bool> isSavingsWallet = GeneratedColumn<bool>(
+    'is_savings_wallet',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_savings_wallet" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -93,6 +108,7 @@ class $WalletsTable extends Wallets with TableInfo<$WalletsTable, WalletEntry> {
     type,
     initialBalance,
     isArchived,
+    isSavingsWallet,
     createdAt,
   ];
   @override
@@ -141,6 +157,15 @@ class $WalletsTable extends Wallets with TableInfo<$WalletsTable, WalletEntry> {
         isArchived.isAcceptableOrUnknown(data['is_archived']!, _isArchivedMeta),
       );
     }
+    if (data.containsKey('is_savings_wallet')) {
+      context.handle(
+        _isSavingsWalletMeta,
+        isSavingsWallet.isAcceptableOrUnknown(
+          data['is_savings_wallet']!,
+          _isSavingsWalletMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -176,6 +201,10 @@ class $WalletsTable extends Wallets with TableInfo<$WalletsTable, WalletEntry> {
         DriftSqlType.bool,
         data['${effectivePrefix}is_archived'],
       )!,
+      isSavingsWallet: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_savings_wallet'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -195,6 +224,10 @@ class WalletEntry extends DataClass implements Insertable<WalletEntry> {
   final String type;
   final int initialBalance;
   final bool isArchived;
+
+  /// Designates this wallet as a dedicated Savings Wallet whose actual balance
+  /// counts toward Total Savings and can receive Add Savings transfers.
+  final bool isSavingsWallet;
   final DateTime createdAt;
   const WalletEntry({
     required this.id,
@@ -202,6 +235,7 @@ class WalletEntry extends DataClass implements Insertable<WalletEntry> {
     required this.type,
     required this.initialBalance,
     required this.isArchived,
+    required this.isSavingsWallet,
     required this.createdAt,
   });
   @override
@@ -212,6 +246,7 @@ class WalletEntry extends DataClass implements Insertable<WalletEntry> {
     map['type'] = Variable<String>(type);
     map['initial_balance'] = Variable<int>(initialBalance);
     map['is_archived'] = Variable<bool>(isArchived);
+    map['is_savings_wallet'] = Variable<bool>(isSavingsWallet);
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -223,6 +258,7 @@ class WalletEntry extends DataClass implements Insertable<WalletEntry> {
       type: Value(type),
       initialBalance: Value(initialBalance),
       isArchived: Value(isArchived),
+      isSavingsWallet: Value(isSavingsWallet),
       createdAt: Value(createdAt),
     );
   }
@@ -238,6 +274,7 @@ class WalletEntry extends DataClass implements Insertable<WalletEntry> {
       type: serializer.fromJson<String>(json['type']),
       initialBalance: serializer.fromJson<int>(json['initialBalance']),
       isArchived: serializer.fromJson<bool>(json['isArchived']),
+      isSavingsWallet: serializer.fromJson<bool>(json['isSavingsWallet']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -250,6 +287,7 @@ class WalletEntry extends DataClass implements Insertable<WalletEntry> {
       'type': serializer.toJson<String>(type),
       'initialBalance': serializer.toJson<int>(initialBalance),
       'isArchived': serializer.toJson<bool>(isArchived),
+      'isSavingsWallet': serializer.toJson<bool>(isSavingsWallet),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -260,6 +298,7 @@ class WalletEntry extends DataClass implements Insertable<WalletEntry> {
     String? type,
     int? initialBalance,
     bool? isArchived,
+    bool? isSavingsWallet,
     DateTime? createdAt,
   }) => WalletEntry(
     id: id ?? this.id,
@@ -267,6 +306,7 @@ class WalletEntry extends DataClass implements Insertable<WalletEntry> {
     type: type ?? this.type,
     initialBalance: initialBalance ?? this.initialBalance,
     isArchived: isArchived ?? this.isArchived,
+    isSavingsWallet: isSavingsWallet ?? this.isSavingsWallet,
     createdAt: createdAt ?? this.createdAt,
   );
   WalletEntry copyWithCompanion(WalletsCompanion data) {
@@ -280,6 +320,9 @@ class WalletEntry extends DataClass implements Insertable<WalletEntry> {
       isArchived: data.isArchived.present
           ? data.isArchived.value
           : this.isArchived,
+      isSavingsWallet: data.isSavingsWallet.present
+          ? data.isSavingsWallet.value
+          : this.isSavingsWallet,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -292,14 +335,22 @@ class WalletEntry extends DataClass implements Insertable<WalletEntry> {
           ..write('type: $type, ')
           ..write('initialBalance: $initialBalance, ')
           ..write('isArchived: $isArchived, ')
+          ..write('isSavingsWallet: $isSavingsWallet, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, type, initialBalance, isArchived, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    type,
+    initialBalance,
+    isArchived,
+    isSavingsWallet,
+    createdAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -309,6 +360,7 @@ class WalletEntry extends DataClass implements Insertable<WalletEntry> {
           other.type == this.type &&
           other.initialBalance == this.initialBalance &&
           other.isArchived == this.isArchived &&
+          other.isSavingsWallet == this.isSavingsWallet &&
           other.createdAt == this.createdAt);
 }
 
@@ -318,6 +370,7 @@ class WalletsCompanion extends UpdateCompanion<WalletEntry> {
   final Value<String> type;
   final Value<int> initialBalance;
   final Value<bool> isArchived;
+  final Value<bool> isSavingsWallet;
   final Value<DateTime> createdAt;
   const WalletsCompanion({
     this.id = const Value.absent(),
@@ -325,6 +378,7 @@ class WalletsCompanion extends UpdateCompanion<WalletEntry> {
     this.type = const Value.absent(),
     this.initialBalance = const Value.absent(),
     this.isArchived = const Value.absent(),
+    this.isSavingsWallet = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   WalletsCompanion.insert({
@@ -333,6 +387,7 @@ class WalletsCompanion extends UpdateCompanion<WalletEntry> {
     required String type,
     this.initialBalance = const Value.absent(),
     this.isArchived = const Value.absent(),
+    this.isSavingsWallet = const Value.absent(),
     this.createdAt = const Value.absent(),
   }) : name = Value(name),
        type = Value(type);
@@ -342,6 +397,7 @@ class WalletsCompanion extends UpdateCompanion<WalletEntry> {
     Expression<String>? type,
     Expression<int>? initialBalance,
     Expression<bool>? isArchived,
+    Expression<bool>? isSavingsWallet,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
@@ -350,6 +406,7 @@ class WalletsCompanion extends UpdateCompanion<WalletEntry> {
       if (type != null) 'type': type,
       if (initialBalance != null) 'initial_balance': initialBalance,
       if (isArchived != null) 'is_archived': isArchived,
+      if (isSavingsWallet != null) 'is_savings_wallet': isSavingsWallet,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
@@ -360,6 +417,7 @@ class WalletsCompanion extends UpdateCompanion<WalletEntry> {
     Value<String>? type,
     Value<int>? initialBalance,
     Value<bool>? isArchived,
+    Value<bool>? isSavingsWallet,
     Value<DateTime>? createdAt,
   }) {
     return WalletsCompanion(
@@ -368,6 +426,7 @@ class WalletsCompanion extends UpdateCompanion<WalletEntry> {
       type: type ?? this.type,
       initialBalance: initialBalance ?? this.initialBalance,
       isArchived: isArchived ?? this.isArchived,
+      isSavingsWallet: isSavingsWallet ?? this.isSavingsWallet,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -390,6 +449,9 @@ class WalletsCompanion extends UpdateCompanion<WalletEntry> {
     if (isArchived.present) {
       map['is_archived'] = Variable<bool>(isArchived.value);
     }
+    if (isSavingsWallet.present) {
+      map['is_savings_wallet'] = Variable<bool>(isSavingsWallet.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -404,6 +466,7 @@ class WalletsCompanion extends UpdateCompanion<WalletEntry> {
           ..write('type: $type, ')
           ..write('initialBalance: $initialBalance, ')
           ..write('isArchived: $isArchived, ')
+          ..write('isSavingsWallet: $isSavingsWallet, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -1332,6 +1395,802 @@ class BudgetsCompanion extends UpdateCompanion<BudgetEntry> {
   }
 }
 
+class $SavingsGoalsTable extends SavingsGoals
+    with TableInfo<$SavingsGoalsTable, SavingsGoalEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SavingsGoalsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 80,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _targetAmountMeta = const VerificationMeta(
+    'targetAmount',
+  );
+  @override
+  late final GeneratedColumn<int> targetAmount = GeneratedColumn<int>(
+    'target_amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fundingWalletIdMeta = const VerificationMeta(
+    'fundingWalletId',
+  );
+  @override
+  late final GeneratedColumn<int> fundingWalletId = GeneratedColumn<int>(
+    'funding_wallet_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES wallets (id)',
+    ),
+  );
+  static const VerificationMeta _targetDateMeta = const VerificationMeta(
+    'targetDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> targetDate = GeneratedColumn<DateTime>(
+    'target_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _reminderEnabledMeta = const VerificationMeta(
+    'reminderEnabled',
+  );
+  @override
+  late final GeneratedColumn<bool> reminderEnabled = GeneratedColumn<bool>(
+    'reminder_enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("reminder_enabled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _contributionPercentageMeta =
+      const VerificationMeta('contributionPercentage');
+  @override
+  late final GeneratedColumn<double> contributionPercentage =
+      GeneratedColumn<double>(
+        'contribution_percentage',
+        aliasedName,
+        false,
+        type: DriftSqlType.double,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(10.0),
+      );
+  static const VerificationMeta _isArchivedMeta = const VerificationMeta(
+    'isArchived',
+  );
+  @override
+  late final GeneratedColumn<bool> isArchived = GeneratedColumn<bool>(
+    'is_archived',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_archived" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _isDeletedMeta = const VerificationMeta(
+    'isDeleted',
+  );
+  @override
+  late final GeneratedColumn<bool> isDeleted = GeneratedColumn<bool>(
+    'is_deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    targetAmount,
+    fundingWalletId,
+    targetDate,
+    description,
+    reminderEnabled,
+    contributionPercentage,
+    isArchived,
+    isDeleted,
+    deletedAt,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'savings_goals';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SavingsGoalEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('target_amount')) {
+      context.handle(
+        _targetAmountMeta,
+        targetAmount.isAcceptableOrUnknown(
+          data['target_amount']!,
+          _targetAmountMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_targetAmountMeta);
+    }
+    if (data.containsKey('funding_wallet_id')) {
+      context.handle(
+        _fundingWalletIdMeta,
+        fundingWalletId.isAcceptableOrUnknown(
+          data['funding_wallet_id']!,
+          _fundingWalletIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_fundingWalletIdMeta);
+    }
+    if (data.containsKey('target_date')) {
+      context.handle(
+        _targetDateMeta,
+        targetDate.isAcceptableOrUnknown(data['target_date']!, _targetDateMeta),
+      );
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reminder_enabled')) {
+      context.handle(
+        _reminderEnabledMeta,
+        reminderEnabled.isAcceptableOrUnknown(
+          data['reminder_enabled']!,
+          _reminderEnabledMeta,
+        ),
+      );
+    }
+    if (data.containsKey('contribution_percentage')) {
+      context.handle(
+        _contributionPercentageMeta,
+        contributionPercentage.isAcceptableOrUnknown(
+          data['contribution_percentage']!,
+          _contributionPercentageMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_archived')) {
+      context.handle(
+        _isArchivedMeta,
+        isArchived.isAcceptableOrUnknown(data['is_archived']!, _isArchivedMeta),
+      );
+    }
+    if (data.containsKey('is_deleted')) {
+      context.handle(
+        _isDeletedMeta,
+        isDeleted.isAcceptableOrUnknown(data['is_deleted']!, _isDeletedMeta),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SavingsGoalEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SavingsGoalEntry(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      targetAmount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}target_amount'],
+      )!,
+      fundingWalletId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}funding_wallet_id'],
+      )!,
+      targetDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}target_date'],
+      ),
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      ),
+      reminderEnabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}reminder_enabled'],
+      )!,
+      contributionPercentage: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}contribution_percentage'],
+      )!,
+      isArchived: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_archived'],
+      )!,
+      isDeleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_deleted'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SavingsGoalsTable createAlias(String alias) {
+    return $SavingsGoalsTable(attachedDatabase, alias);
+  }
+}
+
+class SavingsGoalEntry extends DataClass
+    implements Insertable<SavingsGoalEntry> {
+  final int id;
+  final String name;
+
+  /// Target amount in Rupiah (> 0).
+  final int targetAmount;
+  final int fundingWalletId;
+  final DateTime? targetDate;
+  final String? description;
+
+  /// Whether new ordinary income recorded to [fundingWalletId] triggers a
+  /// contextual savings suggestion for this goal.
+  final bool reminderEnabled;
+
+  /// Percentage of new income suggested to save (> 0 and <= 100).
+  final double contributionPercentage;
+  final bool isArchived;
+
+  /// Soft-delete flag so deleting a goal releases its internal allocation back
+  /// to unallocated savings without losing historical financial records.
+  final bool isDeleted;
+  final DateTime? deletedAt;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const SavingsGoalEntry({
+    required this.id,
+    required this.name,
+    required this.targetAmount,
+    required this.fundingWalletId,
+    this.targetDate,
+    this.description,
+    required this.reminderEnabled,
+    required this.contributionPercentage,
+    required this.isArchived,
+    required this.isDeleted,
+    this.deletedAt,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    map['target_amount'] = Variable<int>(targetAmount);
+    map['funding_wallet_id'] = Variable<int>(fundingWalletId);
+    if (!nullToAbsent || targetDate != null) {
+      map['target_date'] = Variable<DateTime>(targetDate);
+    }
+    if (!nullToAbsent || description != null) {
+      map['description'] = Variable<String>(description);
+    }
+    map['reminder_enabled'] = Variable<bool>(reminderEnabled);
+    map['contribution_percentage'] = Variable<double>(contributionPercentage);
+    map['is_archived'] = Variable<bool>(isArchived);
+    map['is_deleted'] = Variable<bool>(isDeleted);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  SavingsGoalsCompanion toCompanion(bool nullToAbsent) {
+    return SavingsGoalsCompanion(
+      id: Value(id),
+      name: Value(name),
+      targetAmount: Value(targetAmount),
+      fundingWalletId: Value(fundingWalletId),
+      targetDate: targetDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(targetDate),
+      description: description == null && nullToAbsent
+          ? const Value.absent()
+          : Value(description),
+      reminderEnabled: Value(reminderEnabled),
+      contributionPercentage: Value(contributionPercentage),
+      isArchived: Value(isArchived),
+      isDeleted: Value(isDeleted),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory SavingsGoalEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SavingsGoalEntry(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      targetAmount: serializer.fromJson<int>(json['targetAmount']),
+      fundingWalletId: serializer.fromJson<int>(json['fundingWalletId']),
+      targetDate: serializer.fromJson<DateTime?>(json['targetDate']),
+      description: serializer.fromJson<String?>(json['description']),
+      reminderEnabled: serializer.fromJson<bool>(json['reminderEnabled']),
+      contributionPercentage: serializer.fromJson<double>(
+        json['contributionPercentage'],
+      ),
+      isArchived: serializer.fromJson<bool>(json['isArchived']),
+      isDeleted: serializer.fromJson<bool>(json['isDeleted']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'targetAmount': serializer.toJson<int>(targetAmount),
+      'fundingWalletId': serializer.toJson<int>(fundingWalletId),
+      'targetDate': serializer.toJson<DateTime?>(targetDate),
+      'description': serializer.toJson<String?>(description),
+      'reminderEnabled': serializer.toJson<bool>(reminderEnabled),
+      'contributionPercentage': serializer.toJson<double>(
+        contributionPercentage,
+      ),
+      'isArchived': serializer.toJson<bool>(isArchived),
+      'isDeleted': serializer.toJson<bool>(isDeleted),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  SavingsGoalEntry copyWith({
+    int? id,
+    String? name,
+    int? targetAmount,
+    int? fundingWalletId,
+    Value<DateTime?> targetDate = const Value.absent(),
+    Value<String?> description = const Value.absent(),
+    bool? reminderEnabled,
+    double? contributionPercentage,
+    bool? isArchived,
+    bool? isDeleted,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => SavingsGoalEntry(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    targetAmount: targetAmount ?? this.targetAmount,
+    fundingWalletId: fundingWalletId ?? this.fundingWalletId,
+    targetDate: targetDate.present ? targetDate.value : this.targetDate,
+    description: description.present ? description.value : this.description,
+    reminderEnabled: reminderEnabled ?? this.reminderEnabled,
+    contributionPercentage:
+        contributionPercentage ?? this.contributionPercentage,
+    isArchived: isArchived ?? this.isArchived,
+    isDeleted: isDeleted ?? this.isDeleted,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  SavingsGoalEntry copyWithCompanion(SavingsGoalsCompanion data) {
+    return SavingsGoalEntry(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      targetAmount: data.targetAmount.present
+          ? data.targetAmount.value
+          : this.targetAmount,
+      fundingWalletId: data.fundingWalletId.present
+          ? data.fundingWalletId.value
+          : this.fundingWalletId,
+      targetDate: data.targetDate.present
+          ? data.targetDate.value
+          : this.targetDate,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      reminderEnabled: data.reminderEnabled.present
+          ? data.reminderEnabled.value
+          : this.reminderEnabled,
+      contributionPercentage: data.contributionPercentage.present
+          ? data.contributionPercentage.value
+          : this.contributionPercentage,
+      isArchived: data.isArchived.present
+          ? data.isArchived.value
+          : this.isArchived,
+      isDeleted: data.isDeleted.present ? data.isDeleted.value : this.isDeleted,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SavingsGoalEntry(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('targetAmount: $targetAmount, ')
+          ..write('fundingWalletId: $fundingWalletId, ')
+          ..write('targetDate: $targetDate, ')
+          ..write('description: $description, ')
+          ..write('reminderEnabled: $reminderEnabled, ')
+          ..write('contributionPercentage: $contributionPercentage, ')
+          ..write('isArchived: $isArchived, ')
+          ..write('isDeleted: $isDeleted, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    targetAmount,
+    fundingWalletId,
+    targetDate,
+    description,
+    reminderEnabled,
+    contributionPercentage,
+    isArchived,
+    isDeleted,
+    deletedAt,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SavingsGoalEntry &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.targetAmount == this.targetAmount &&
+          other.fundingWalletId == this.fundingWalletId &&
+          other.targetDate == this.targetDate &&
+          other.description == this.description &&
+          other.reminderEnabled == this.reminderEnabled &&
+          other.contributionPercentage == this.contributionPercentage &&
+          other.isArchived == this.isArchived &&
+          other.isDeleted == this.isDeleted &&
+          other.deletedAt == this.deletedAt &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class SavingsGoalsCompanion extends UpdateCompanion<SavingsGoalEntry> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<int> targetAmount;
+  final Value<int> fundingWalletId;
+  final Value<DateTime?> targetDate;
+  final Value<String?> description;
+  final Value<bool> reminderEnabled;
+  final Value<double> contributionPercentage;
+  final Value<bool> isArchived;
+  final Value<bool> isDeleted;
+  final Value<DateTime?> deletedAt;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  const SavingsGoalsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.targetAmount = const Value.absent(),
+    this.fundingWalletId = const Value.absent(),
+    this.targetDate = const Value.absent(),
+    this.description = const Value.absent(),
+    this.reminderEnabled = const Value.absent(),
+    this.contributionPercentage = const Value.absent(),
+    this.isArchived = const Value.absent(),
+    this.isDeleted = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  SavingsGoalsCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+    required int targetAmount,
+    required int fundingWalletId,
+    this.targetDate = const Value.absent(),
+    this.description = const Value.absent(),
+    this.reminderEnabled = const Value.absent(),
+    this.contributionPercentage = const Value.absent(),
+    this.isArchived = const Value.absent(),
+    this.isDeleted = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  }) : name = Value(name),
+       targetAmount = Value(targetAmount),
+       fundingWalletId = Value(fundingWalletId);
+  static Insertable<SavingsGoalEntry> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<int>? targetAmount,
+    Expression<int>? fundingWalletId,
+    Expression<DateTime>? targetDate,
+    Expression<String>? description,
+    Expression<bool>? reminderEnabled,
+    Expression<double>? contributionPercentage,
+    Expression<bool>? isArchived,
+    Expression<bool>? isDeleted,
+    Expression<DateTime>? deletedAt,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (targetAmount != null) 'target_amount': targetAmount,
+      if (fundingWalletId != null) 'funding_wallet_id': fundingWalletId,
+      if (targetDate != null) 'target_date': targetDate,
+      if (description != null) 'description': description,
+      if (reminderEnabled != null) 'reminder_enabled': reminderEnabled,
+      if (contributionPercentage != null)
+        'contribution_percentage': contributionPercentage,
+      if (isArchived != null) 'is_archived': isArchived,
+      if (isDeleted != null) 'is_deleted': isDeleted,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  SavingsGoalsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<int>? targetAmount,
+    Value<int>? fundingWalletId,
+    Value<DateTime?>? targetDate,
+    Value<String?>? description,
+    Value<bool>? reminderEnabled,
+    Value<double>? contributionPercentage,
+    Value<bool>? isArchived,
+    Value<bool>? isDeleted,
+    Value<DateTime?>? deletedAt,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+  }) {
+    return SavingsGoalsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      targetAmount: targetAmount ?? this.targetAmount,
+      fundingWalletId: fundingWalletId ?? this.fundingWalletId,
+      targetDate: targetDate ?? this.targetDate,
+      description: description ?? this.description,
+      reminderEnabled: reminderEnabled ?? this.reminderEnabled,
+      contributionPercentage:
+          contributionPercentage ?? this.contributionPercentage,
+      isArchived: isArchived ?? this.isArchived,
+      isDeleted: isDeleted ?? this.isDeleted,
+      deletedAt: deletedAt ?? this.deletedAt,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (targetAmount.present) {
+      map['target_amount'] = Variable<int>(targetAmount.value);
+    }
+    if (fundingWalletId.present) {
+      map['funding_wallet_id'] = Variable<int>(fundingWalletId.value);
+    }
+    if (targetDate.present) {
+      map['target_date'] = Variable<DateTime>(targetDate.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (reminderEnabled.present) {
+      map['reminder_enabled'] = Variable<bool>(reminderEnabled.value);
+    }
+    if (contributionPercentage.present) {
+      map['contribution_percentage'] = Variable<double>(
+        contributionPercentage.value,
+      );
+    }
+    if (isArchived.present) {
+      map['is_archived'] = Variable<bool>(isArchived.value);
+    }
+    if (isDeleted.present) {
+      map['is_deleted'] = Variable<bool>(isDeleted.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SavingsGoalsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('targetAmount: $targetAmount, ')
+          ..write('fundingWalletId: $fundingWalletId, ')
+          ..write('targetDate: $targetDate, ')
+          ..write('description: $description, ')
+          ..write('reminderEnabled: $reminderEnabled, ')
+          ..write('contributionPercentage: $contributionPercentage, ')
+          ..write('isArchived: $isArchived, ')
+          ..write('isDeleted: $isDeleted, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $TransfersTable extends Transfers
     with TableInfo<$TransfersTable, TransferEntry> {
   @override
@@ -1407,6 +2266,59 @@ class $TransfersTable extends Transfers
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('standard'),
+  );
+  static const VerificationMeta _savingsGoalIdMeta = const VerificationMeta(
+    'savingsGoalId',
+  );
+  @override
+  late final GeneratedColumn<int> savingsGoalId = GeneratedColumn<int>(
+    'savings_goal_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES savings_goals (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _linkedIncomeTransactionIdMeta =
+      const VerificationMeta('linkedIncomeTransactionId');
+  @override
+  late final GeneratedColumn<int> linkedIncomeTransactionId =
+      GeneratedColumn<int>(
+        'linked_income_transaction_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES transactions (id) ON DELETE SET NULL',
+        ),
+      );
+  static const VerificationMeta _isVoidedMeta = const VerificationMeta(
+    'isVoided',
+  );
+  @override
+  late final GeneratedColumn<bool> isVoided = GeneratedColumn<bool>(
+    'is_voided',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_voided" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -1427,6 +2339,10 @@ class $TransfersTable extends Transfers
     amount,
     transferDate,
     note,
+    kind,
+    savingsGoalId,
+    linkedIncomeTransactionId,
+    isVoided,
     createdAt,
   ];
   @override
@@ -1491,6 +2407,36 @@ class $TransfersTable extends Transfers
         note.isAcceptableOrUnknown(data['note']!, _noteMeta),
       );
     }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    }
+    if (data.containsKey('savings_goal_id')) {
+      context.handle(
+        _savingsGoalIdMeta,
+        savingsGoalId.isAcceptableOrUnknown(
+          data['savings_goal_id']!,
+          _savingsGoalIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('linked_income_transaction_id')) {
+      context.handle(
+        _linkedIncomeTransactionIdMeta,
+        linkedIncomeTransactionId.isAcceptableOrUnknown(
+          data['linked_income_transaction_id']!,
+          _linkedIncomeTransactionIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_voided')) {
+      context.handle(
+        _isVoidedMeta,
+        isVoided.isAcceptableOrUnknown(data['is_voided']!, _isVoidedMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -1530,6 +2476,22 @@ class $TransfersTable extends Transfers
         DriftSqlType.string,
         data['${effectivePrefix}note'],
       ),
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      savingsGoalId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}savings_goal_id'],
+      ),
+      linkedIncomeTransactionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}linked_income_transaction_id'],
+      ),
+      isVoided: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_voided'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -1550,6 +2512,19 @@ class TransferEntry extends DataClass implements Insertable<TransferEntry> {
   final int amount;
   final DateTime transferDate;
   final String? note;
+
+  /// Transfer classification: 'standard', 'savings_contribution', or
+  /// 'savings_withdrawal'.
+  final String kind;
+
+  /// Optional savings goal associated with a savings contribution/withdrawal.
+  final int? savingsGoalId;
+
+  /// Optional ordinary income transaction that triggered this savings transfer.
+  final int? linkedIncomeTransactionId;
+
+  /// Soft-void flag so reversed savings transfers retain full audit history.
+  final bool isVoided;
   final DateTime createdAt;
   const TransferEntry({
     required this.id,
@@ -1558,6 +2533,10 @@ class TransferEntry extends DataClass implements Insertable<TransferEntry> {
     required this.amount,
     required this.transferDate,
     this.note,
+    required this.kind,
+    this.savingsGoalId,
+    this.linkedIncomeTransactionId,
+    required this.isVoided,
     required this.createdAt,
   });
   @override
@@ -1571,6 +2550,16 @@ class TransferEntry extends DataClass implements Insertable<TransferEntry> {
     if (!nullToAbsent || note != null) {
       map['note'] = Variable<String>(note);
     }
+    map['kind'] = Variable<String>(kind);
+    if (!nullToAbsent || savingsGoalId != null) {
+      map['savings_goal_id'] = Variable<int>(savingsGoalId);
+    }
+    if (!nullToAbsent || linkedIncomeTransactionId != null) {
+      map['linked_income_transaction_id'] = Variable<int>(
+        linkedIncomeTransactionId,
+      );
+    }
+    map['is_voided'] = Variable<bool>(isVoided);
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -1583,6 +2572,15 @@ class TransferEntry extends DataClass implements Insertable<TransferEntry> {
       amount: Value(amount),
       transferDate: Value(transferDate),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      kind: Value(kind),
+      savingsGoalId: savingsGoalId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(savingsGoalId),
+      linkedIncomeTransactionId:
+          linkedIncomeTransactionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(linkedIncomeTransactionId),
+      isVoided: Value(isVoided),
       createdAt: Value(createdAt),
     );
   }
@@ -1601,6 +2599,12 @@ class TransferEntry extends DataClass implements Insertable<TransferEntry> {
       amount: serializer.fromJson<int>(json['amount']),
       transferDate: serializer.fromJson<DateTime>(json['transferDate']),
       note: serializer.fromJson<String?>(json['note']),
+      kind: serializer.fromJson<String>(json['kind']),
+      savingsGoalId: serializer.fromJson<int?>(json['savingsGoalId']),
+      linkedIncomeTransactionId: serializer.fromJson<int?>(
+        json['linkedIncomeTransactionId'],
+      ),
+      isVoided: serializer.fromJson<bool>(json['isVoided']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -1614,6 +2618,12 @@ class TransferEntry extends DataClass implements Insertable<TransferEntry> {
       'amount': serializer.toJson<int>(amount),
       'transferDate': serializer.toJson<DateTime>(transferDate),
       'note': serializer.toJson<String?>(note),
+      'kind': serializer.toJson<String>(kind),
+      'savingsGoalId': serializer.toJson<int?>(savingsGoalId),
+      'linkedIncomeTransactionId': serializer.toJson<int?>(
+        linkedIncomeTransactionId,
+      ),
+      'isVoided': serializer.toJson<bool>(isVoided),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -1625,6 +2635,10 @@ class TransferEntry extends DataClass implements Insertable<TransferEntry> {
     int? amount,
     DateTime? transferDate,
     Value<String?> note = const Value.absent(),
+    String? kind,
+    Value<int?> savingsGoalId = const Value.absent(),
+    Value<int?> linkedIncomeTransactionId = const Value.absent(),
+    bool? isVoided,
     DateTime? createdAt,
   }) => TransferEntry(
     id: id ?? this.id,
@@ -1633,6 +2647,14 @@ class TransferEntry extends DataClass implements Insertable<TransferEntry> {
     amount: amount ?? this.amount,
     transferDate: transferDate ?? this.transferDate,
     note: note.present ? note.value : this.note,
+    kind: kind ?? this.kind,
+    savingsGoalId: savingsGoalId.present
+        ? savingsGoalId.value
+        : this.savingsGoalId,
+    linkedIncomeTransactionId: linkedIncomeTransactionId.present
+        ? linkedIncomeTransactionId.value
+        : this.linkedIncomeTransactionId,
+    isVoided: isVoided ?? this.isVoided,
     createdAt: createdAt ?? this.createdAt,
   );
   TransferEntry copyWithCompanion(TransfersCompanion data) {
@@ -1649,6 +2671,14 @@ class TransferEntry extends DataClass implements Insertable<TransferEntry> {
           ? data.transferDate.value
           : this.transferDate,
       note: data.note.present ? data.note.value : this.note,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      savingsGoalId: data.savingsGoalId.present
+          ? data.savingsGoalId.value
+          : this.savingsGoalId,
+      linkedIncomeTransactionId: data.linkedIncomeTransactionId.present
+          ? data.linkedIncomeTransactionId.value
+          : this.linkedIncomeTransactionId,
+      isVoided: data.isVoided.present ? data.isVoided.value : this.isVoided,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -1662,6 +2692,10 @@ class TransferEntry extends DataClass implements Insertable<TransferEntry> {
           ..write('amount: $amount, ')
           ..write('transferDate: $transferDate, ')
           ..write('note: $note, ')
+          ..write('kind: $kind, ')
+          ..write('savingsGoalId: $savingsGoalId, ')
+          ..write('linkedIncomeTransactionId: $linkedIncomeTransactionId, ')
+          ..write('isVoided: $isVoided, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -1675,6 +2709,10 @@ class TransferEntry extends DataClass implements Insertable<TransferEntry> {
     amount,
     transferDate,
     note,
+    kind,
+    savingsGoalId,
+    linkedIncomeTransactionId,
+    isVoided,
     createdAt,
   );
   @override
@@ -1687,6 +2725,10 @@ class TransferEntry extends DataClass implements Insertable<TransferEntry> {
           other.amount == this.amount &&
           other.transferDate == this.transferDate &&
           other.note == this.note &&
+          other.kind == this.kind &&
+          other.savingsGoalId == this.savingsGoalId &&
+          other.linkedIncomeTransactionId == this.linkedIncomeTransactionId &&
+          other.isVoided == this.isVoided &&
           other.createdAt == this.createdAt);
 }
 
@@ -1697,6 +2739,10 @@ class TransfersCompanion extends UpdateCompanion<TransferEntry> {
   final Value<int> amount;
   final Value<DateTime> transferDate;
   final Value<String?> note;
+  final Value<String> kind;
+  final Value<int?> savingsGoalId;
+  final Value<int?> linkedIncomeTransactionId;
+  final Value<bool> isVoided;
   final Value<DateTime> createdAt;
   const TransfersCompanion({
     this.id = const Value.absent(),
@@ -1705,6 +2751,10 @@ class TransfersCompanion extends UpdateCompanion<TransferEntry> {
     this.amount = const Value.absent(),
     this.transferDate = const Value.absent(),
     this.note = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.savingsGoalId = const Value.absent(),
+    this.linkedIncomeTransactionId = const Value.absent(),
+    this.isVoided = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   TransfersCompanion.insert({
@@ -1714,6 +2764,10 @@ class TransfersCompanion extends UpdateCompanion<TransferEntry> {
     required int amount,
     required DateTime transferDate,
     this.note = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.savingsGoalId = const Value.absent(),
+    this.linkedIncomeTransactionId = const Value.absent(),
+    this.isVoided = const Value.absent(),
     this.createdAt = const Value.absent(),
   }) : sourceWalletId = Value(sourceWalletId),
        destinationWalletId = Value(destinationWalletId),
@@ -1726,6 +2780,10 @@ class TransfersCompanion extends UpdateCompanion<TransferEntry> {
     Expression<int>? amount,
     Expression<DateTime>? transferDate,
     Expression<String>? note,
+    Expression<String>? kind,
+    Expression<int>? savingsGoalId,
+    Expression<int>? linkedIncomeTransactionId,
+    Expression<bool>? isVoided,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
@@ -1736,6 +2794,11 @@ class TransfersCompanion extends UpdateCompanion<TransferEntry> {
       if (amount != null) 'amount': amount,
       if (transferDate != null) 'transfer_date': transferDate,
       if (note != null) 'note': note,
+      if (kind != null) 'kind': kind,
+      if (savingsGoalId != null) 'savings_goal_id': savingsGoalId,
+      if (linkedIncomeTransactionId != null)
+        'linked_income_transaction_id': linkedIncomeTransactionId,
+      if (isVoided != null) 'is_voided': isVoided,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
@@ -1747,6 +2810,10 @@ class TransfersCompanion extends UpdateCompanion<TransferEntry> {
     Value<int>? amount,
     Value<DateTime>? transferDate,
     Value<String?>? note,
+    Value<String>? kind,
+    Value<int?>? savingsGoalId,
+    Value<int?>? linkedIncomeTransactionId,
+    Value<bool>? isVoided,
     Value<DateTime>? createdAt,
   }) {
     return TransfersCompanion(
@@ -1756,6 +2823,11 @@ class TransfersCompanion extends UpdateCompanion<TransferEntry> {
       amount: amount ?? this.amount,
       transferDate: transferDate ?? this.transferDate,
       note: note ?? this.note,
+      kind: kind ?? this.kind,
+      savingsGoalId: savingsGoalId ?? this.savingsGoalId,
+      linkedIncomeTransactionId:
+          linkedIncomeTransactionId ?? this.linkedIncomeTransactionId,
+      isVoided: isVoided ?? this.isVoided,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -1781,6 +2853,20 @@ class TransfersCompanion extends UpdateCompanion<TransferEntry> {
     if (note.present) {
       map['note'] = Variable<String>(note.value);
     }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (savingsGoalId.present) {
+      map['savings_goal_id'] = Variable<int>(savingsGoalId.value);
+    }
+    if (linkedIncomeTransactionId.present) {
+      map['linked_income_transaction_id'] = Variable<int>(
+        linkedIncomeTransactionId.value,
+      );
+    }
+    if (isVoided.present) {
+      map['is_voided'] = Variable<bool>(isVoided.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -1796,6 +2882,10 @@ class TransfersCompanion extends UpdateCompanion<TransferEntry> {
           ..write('amount: $amount, ')
           ..write('transferDate: $transferDate, ')
           ..write('note: $note, ')
+          ..write('kind: $kind, ')
+          ..write('savingsGoalId: $savingsGoalId, ')
+          ..write('linkedIncomeTransactionId: $linkedIncomeTransactionId, ')
+          ..write('isVoided: $isVoided, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -4956,701 +6046,6 @@ class LoanRepaymentsCompanion extends UpdateCompanion<LoanRepaymentEntry> {
   }
 }
 
-class $SavingsGoalsTable extends SavingsGoals
-    with TableInfo<$SavingsGoalsTable, SavingsGoalEntry> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $SavingsGoalsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
-  @override
-  late final GeneratedColumn<int> id = GeneratedColumn<int>(
-    'id',
-    aliasedName,
-    false,
-    hasAutoIncrement: true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'PRIMARY KEY AUTOINCREMENT',
-    ),
-  );
-  static const VerificationMeta _nameMeta = const VerificationMeta('name');
-  @override
-  late final GeneratedColumn<String> name = GeneratedColumn<String>(
-    'name',
-    aliasedName,
-    false,
-    additionalChecks: GeneratedColumn.checkTextLength(
-      minTextLength: 1,
-      maxTextLength: 80,
-    ),
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _targetAmountMeta = const VerificationMeta(
-    'targetAmount',
-  );
-  @override
-  late final GeneratedColumn<int> targetAmount = GeneratedColumn<int>(
-    'target_amount',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _fundingWalletIdMeta = const VerificationMeta(
-    'fundingWalletId',
-  );
-  @override
-  late final GeneratedColumn<int> fundingWalletId = GeneratedColumn<int>(
-    'funding_wallet_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES wallets (id)',
-    ),
-  );
-  static const VerificationMeta _targetDateMeta = const VerificationMeta(
-    'targetDate',
-  );
-  @override
-  late final GeneratedColumn<DateTime> targetDate = GeneratedColumn<DateTime>(
-    'target_date',
-    aliasedName,
-    true,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _descriptionMeta = const VerificationMeta(
-    'description',
-  );
-  @override
-  late final GeneratedColumn<String> description = GeneratedColumn<String>(
-    'description',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _reminderEnabledMeta = const VerificationMeta(
-    'reminderEnabled',
-  );
-  @override
-  late final GeneratedColumn<bool> reminderEnabled = GeneratedColumn<bool>(
-    'reminder_enabled',
-    aliasedName,
-    false,
-    type: DriftSqlType.bool,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("reminder_enabled" IN (0, 1))',
-    ),
-    defaultValue: const Constant(true),
-  );
-  static const VerificationMeta _contributionPercentageMeta =
-      const VerificationMeta('contributionPercentage');
-  @override
-  late final GeneratedColumn<double> contributionPercentage =
-      GeneratedColumn<double>(
-        'contribution_percentage',
-        aliasedName,
-        false,
-        type: DriftSqlType.double,
-        requiredDuringInsert: false,
-        defaultValue: const Constant(10.0),
-      );
-  static const VerificationMeta _isArchivedMeta = const VerificationMeta(
-    'isArchived',
-  );
-  @override
-  late final GeneratedColumn<bool> isArchived = GeneratedColumn<bool>(
-    'is_archived',
-    aliasedName,
-    false,
-    type: DriftSqlType.bool,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("is_archived" IN (0, 1))',
-    ),
-    defaultValue: const Constant(false),
-  );
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
-    'created_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-    defaultValue: currentDateAndTime,
-  );
-  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
-    'updatedAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
-    'updated_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-    defaultValue: currentDateAndTime,
-  );
-  @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    name,
-    targetAmount,
-    fundingWalletId,
-    targetDate,
-    description,
-    reminderEnabled,
-    contributionPercentage,
-    isArchived,
-    createdAt,
-    updatedAt,
-  ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'savings_goals';
-  @override
-  VerificationContext validateIntegrity(
-    Insertable<SavingsGoalEntry> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    }
-    if (data.containsKey('name')) {
-      context.handle(
-        _nameMeta,
-        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_nameMeta);
-    }
-    if (data.containsKey('target_amount')) {
-      context.handle(
-        _targetAmountMeta,
-        targetAmount.isAcceptableOrUnknown(
-          data['target_amount']!,
-          _targetAmountMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_targetAmountMeta);
-    }
-    if (data.containsKey('funding_wallet_id')) {
-      context.handle(
-        _fundingWalletIdMeta,
-        fundingWalletId.isAcceptableOrUnknown(
-          data['funding_wallet_id']!,
-          _fundingWalletIdMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_fundingWalletIdMeta);
-    }
-    if (data.containsKey('target_date')) {
-      context.handle(
-        _targetDateMeta,
-        targetDate.isAcceptableOrUnknown(data['target_date']!, _targetDateMeta),
-      );
-    }
-    if (data.containsKey('description')) {
-      context.handle(
-        _descriptionMeta,
-        description.isAcceptableOrUnknown(
-          data['description']!,
-          _descriptionMeta,
-        ),
-      );
-    }
-    if (data.containsKey('reminder_enabled')) {
-      context.handle(
-        _reminderEnabledMeta,
-        reminderEnabled.isAcceptableOrUnknown(
-          data['reminder_enabled']!,
-          _reminderEnabledMeta,
-        ),
-      );
-    }
-    if (data.containsKey('contribution_percentage')) {
-      context.handle(
-        _contributionPercentageMeta,
-        contributionPercentage.isAcceptableOrUnknown(
-          data['contribution_percentage']!,
-          _contributionPercentageMeta,
-        ),
-      );
-    }
-    if (data.containsKey('is_archived')) {
-      context.handle(
-        _isArchivedMeta,
-        isArchived.isAcceptableOrUnknown(data['is_archived']!, _isArchivedMeta),
-      );
-    }
-    if (data.containsKey('created_at')) {
-      context.handle(
-        _createdAtMeta,
-        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
-      );
-    }
-    if (data.containsKey('updated_at')) {
-      context.handle(
-        _updatedAtMeta,
-        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
-      );
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  SavingsGoalEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return SavingsGoalEntry(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}id'],
-      )!,
-      name: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}name'],
-      )!,
-      targetAmount: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}target_amount'],
-      )!,
-      fundingWalletId: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}funding_wallet_id'],
-      )!,
-      targetDate: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}target_date'],
-      ),
-      description: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}description'],
-      ),
-      reminderEnabled: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}reminder_enabled'],
-      )!,
-      contributionPercentage: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}contribution_percentage'],
-      )!,
-      isArchived: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}is_archived'],
-      )!,
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}created_at'],
-      )!,
-      updatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}updated_at'],
-      )!,
-    );
-  }
-
-  @override
-  $SavingsGoalsTable createAlias(String alias) {
-    return $SavingsGoalsTable(attachedDatabase, alias);
-  }
-}
-
-class SavingsGoalEntry extends DataClass
-    implements Insertable<SavingsGoalEntry> {
-  final int id;
-  final String name;
-
-  /// Target amount in Rupiah (> 0).
-  final int targetAmount;
-  final int fundingWalletId;
-  final DateTime? targetDate;
-  final String? description;
-
-  /// Whether new ordinary income recorded to [fundingWalletId] triggers a
-  /// contextual savings suggestion for this goal.
-  final bool reminderEnabled;
-
-  /// Percentage of new income suggested to save (> 0 and <= 100).
-  final double contributionPercentage;
-  final bool isArchived;
-  final DateTime createdAt;
-  final DateTime updatedAt;
-  const SavingsGoalEntry({
-    required this.id,
-    required this.name,
-    required this.targetAmount,
-    required this.fundingWalletId,
-    this.targetDate,
-    this.description,
-    required this.reminderEnabled,
-    required this.contributionPercentage,
-    required this.isArchived,
-    required this.createdAt,
-    required this.updatedAt,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['id'] = Variable<int>(id);
-    map['name'] = Variable<String>(name);
-    map['target_amount'] = Variable<int>(targetAmount);
-    map['funding_wallet_id'] = Variable<int>(fundingWalletId);
-    if (!nullToAbsent || targetDate != null) {
-      map['target_date'] = Variable<DateTime>(targetDate);
-    }
-    if (!nullToAbsent || description != null) {
-      map['description'] = Variable<String>(description);
-    }
-    map['reminder_enabled'] = Variable<bool>(reminderEnabled);
-    map['contribution_percentage'] = Variable<double>(contributionPercentage);
-    map['is_archived'] = Variable<bool>(isArchived);
-    map['created_at'] = Variable<DateTime>(createdAt);
-    map['updated_at'] = Variable<DateTime>(updatedAt);
-    return map;
-  }
-
-  SavingsGoalsCompanion toCompanion(bool nullToAbsent) {
-    return SavingsGoalsCompanion(
-      id: Value(id),
-      name: Value(name),
-      targetAmount: Value(targetAmount),
-      fundingWalletId: Value(fundingWalletId),
-      targetDate: targetDate == null && nullToAbsent
-          ? const Value.absent()
-          : Value(targetDate),
-      description: description == null && nullToAbsent
-          ? const Value.absent()
-          : Value(description),
-      reminderEnabled: Value(reminderEnabled),
-      contributionPercentage: Value(contributionPercentage),
-      isArchived: Value(isArchived),
-      createdAt: Value(createdAt),
-      updatedAt: Value(updatedAt),
-    );
-  }
-
-  factory SavingsGoalEntry.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return SavingsGoalEntry(
-      id: serializer.fromJson<int>(json['id']),
-      name: serializer.fromJson<String>(json['name']),
-      targetAmount: serializer.fromJson<int>(json['targetAmount']),
-      fundingWalletId: serializer.fromJson<int>(json['fundingWalletId']),
-      targetDate: serializer.fromJson<DateTime?>(json['targetDate']),
-      description: serializer.fromJson<String?>(json['description']),
-      reminderEnabled: serializer.fromJson<bool>(json['reminderEnabled']),
-      contributionPercentage: serializer.fromJson<double>(
-        json['contributionPercentage'],
-      ),
-      isArchived: serializer.fromJson<bool>(json['isArchived']),
-      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
-      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'id': serializer.toJson<int>(id),
-      'name': serializer.toJson<String>(name),
-      'targetAmount': serializer.toJson<int>(targetAmount),
-      'fundingWalletId': serializer.toJson<int>(fundingWalletId),
-      'targetDate': serializer.toJson<DateTime?>(targetDate),
-      'description': serializer.toJson<String?>(description),
-      'reminderEnabled': serializer.toJson<bool>(reminderEnabled),
-      'contributionPercentage': serializer.toJson<double>(
-        contributionPercentage,
-      ),
-      'isArchived': serializer.toJson<bool>(isArchived),
-      'createdAt': serializer.toJson<DateTime>(createdAt),
-      'updatedAt': serializer.toJson<DateTime>(updatedAt),
-    };
-  }
-
-  SavingsGoalEntry copyWith({
-    int? id,
-    String? name,
-    int? targetAmount,
-    int? fundingWalletId,
-    Value<DateTime?> targetDate = const Value.absent(),
-    Value<String?> description = const Value.absent(),
-    bool? reminderEnabled,
-    double? contributionPercentage,
-    bool? isArchived,
-    DateTime? createdAt,
-    DateTime? updatedAt,
-  }) => SavingsGoalEntry(
-    id: id ?? this.id,
-    name: name ?? this.name,
-    targetAmount: targetAmount ?? this.targetAmount,
-    fundingWalletId: fundingWalletId ?? this.fundingWalletId,
-    targetDate: targetDate.present ? targetDate.value : this.targetDate,
-    description: description.present ? description.value : this.description,
-    reminderEnabled: reminderEnabled ?? this.reminderEnabled,
-    contributionPercentage:
-        contributionPercentage ?? this.contributionPercentage,
-    isArchived: isArchived ?? this.isArchived,
-    createdAt: createdAt ?? this.createdAt,
-    updatedAt: updatedAt ?? this.updatedAt,
-  );
-  SavingsGoalEntry copyWithCompanion(SavingsGoalsCompanion data) {
-    return SavingsGoalEntry(
-      id: data.id.present ? data.id.value : this.id,
-      name: data.name.present ? data.name.value : this.name,
-      targetAmount: data.targetAmount.present
-          ? data.targetAmount.value
-          : this.targetAmount,
-      fundingWalletId: data.fundingWalletId.present
-          ? data.fundingWalletId.value
-          : this.fundingWalletId,
-      targetDate: data.targetDate.present
-          ? data.targetDate.value
-          : this.targetDate,
-      description: data.description.present
-          ? data.description.value
-          : this.description,
-      reminderEnabled: data.reminderEnabled.present
-          ? data.reminderEnabled.value
-          : this.reminderEnabled,
-      contributionPercentage: data.contributionPercentage.present
-          ? data.contributionPercentage.value
-          : this.contributionPercentage,
-      isArchived: data.isArchived.present
-          ? data.isArchived.value
-          : this.isArchived,
-      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
-      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('SavingsGoalEntry(')
-          ..write('id: $id, ')
-          ..write('name: $name, ')
-          ..write('targetAmount: $targetAmount, ')
-          ..write('fundingWalletId: $fundingWalletId, ')
-          ..write('targetDate: $targetDate, ')
-          ..write('description: $description, ')
-          ..write('reminderEnabled: $reminderEnabled, ')
-          ..write('contributionPercentage: $contributionPercentage, ')
-          ..write('isArchived: $isArchived, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(
-    id,
-    name,
-    targetAmount,
-    fundingWalletId,
-    targetDate,
-    description,
-    reminderEnabled,
-    contributionPercentage,
-    isArchived,
-    createdAt,
-    updatedAt,
-  );
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is SavingsGoalEntry &&
-          other.id == this.id &&
-          other.name == this.name &&
-          other.targetAmount == this.targetAmount &&
-          other.fundingWalletId == this.fundingWalletId &&
-          other.targetDate == this.targetDate &&
-          other.description == this.description &&
-          other.reminderEnabled == this.reminderEnabled &&
-          other.contributionPercentage == this.contributionPercentage &&
-          other.isArchived == this.isArchived &&
-          other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt);
-}
-
-class SavingsGoalsCompanion extends UpdateCompanion<SavingsGoalEntry> {
-  final Value<int> id;
-  final Value<String> name;
-  final Value<int> targetAmount;
-  final Value<int> fundingWalletId;
-  final Value<DateTime?> targetDate;
-  final Value<String?> description;
-  final Value<bool> reminderEnabled;
-  final Value<double> contributionPercentage;
-  final Value<bool> isArchived;
-  final Value<DateTime> createdAt;
-  final Value<DateTime> updatedAt;
-  const SavingsGoalsCompanion({
-    this.id = const Value.absent(),
-    this.name = const Value.absent(),
-    this.targetAmount = const Value.absent(),
-    this.fundingWalletId = const Value.absent(),
-    this.targetDate = const Value.absent(),
-    this.description = const Value.absent(),
-    this.reminderEnabled = const Value.absent(),
-    this.contributionPercentage = const Value.absent(),
-    this.isArchived = const Value.absent(),
-    this.createdAt = const Value.absent(),
-    this.updatedAt = const Value.absent(),
-  });
-  SavingsGoalsCompanion.insert({
-    this.id = const Value.absent(),
-    required String name,
-    required int targetAmount,
-    required int fundingWalletId,
-    this.targetDate = const Value.absent(),
-    this.description = const Value.absent(),
-    this.reminderEnabled = const Value.absent(),
-    this.contributionPercentage = const Value.absent(),
-    this.isArchived = const Value.absent(),
-    this.createdAt = const Value.absent(),
-    this.updatedAt = const Value.absent(),
-  }) : name = Value(name),
-       targetAmount = Value(targetAmount),
-       fundingWalletId = Value(fundingWalletId);
-  static Insertable<SavingsGoalEntry> custom({
-    Expression<int>? id,
-    Expression<String>? name,
-    Expression<int>? targetAmount,
-    Expression<int>? fundingWalletId,
-    Expression<DateTime>? targetDate,
-    Expression<String>? description,
-    Expression<bool>? reminderEnabled,
-    Expression<double>? contributionPercentage,
-    Expression<bool>? isArchived,
-    Expression<DateTime>? createdAt,
-    Expression<DateTime>? updatedAt,
-  }) {
-    return RawValuesInsertable({
-      if (id != null) 'id': id,
-      if (name != null) 'name': name,
-      if (targetAmount != null) 'target_amount': targetAmount,
-      if (fundingWalletId != null) 'funding_wallet_id': fundingWalletId,
-      if (targetDate != null) 'target_date': targetDate,
-      if (description != null) 'description': description,
-      if (reminderEnabled != null) 'reminder_enabled': reminderEnabled,
-      if (contributionPercentage != null)
-        'contribution_percentage': contributionPercentage,
-      if (isArchived != null) 'is_archived': isArchived,
-      if (createdAt != null) 'created_at': createdAt,
-      if (updatedAt != null) 'updated_at': updatedAt,
-    });
-  }
-
-  SavingsGoalsCompanion copyWith({
-    Value<int>? id,
-    Value<String>? name,
-    Value<int>? targetAmount,
-    Value<int>? fundingWalletId,
-    Value<DateTime?>? targetDate,
-    Value<String?>? description,
-    Value<bool>? reminderEnabled,
-    Value<double>? contributionPercentage,
-    Value<bool>? isArchived,
-    Value<DateTime>? createdAt,
-    Value<DateTime>? updatedAt,
-  }) {
-    return SavingsGoalsCompanion(
-      id: id ?? this.id,
-      name: name ?? this.name,
-      targetAmount: targetAmount ?? this.targetAmount,
-      fundingWalletId: fundingWalletId ?? this.fundingWalletId,
-      targetDate: targetDate ?? this.targetDate,
-      description: description ?? this.description,
-      reminderEnabled: reminderEnabled ?? this.reminderEnabled,
-      contributionPercentage:
-          contributionPercentage ?? this.contributionPercentage,
-      isArchived: isArchived ?? this.isArchived,
-      createdAt: createdAt ?? this.createdAt,
-      updatedAt: updatedAt ?? this.updatedAt,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<int>(id.value);
-    }
-    if (name.present) {
-      map['name'] = Variable<String>(name.value);
-    }
-    if (targetAmount.present) {
-      map['target_amount'] = Variable<int>(targetAmount.value);
-    }
-    if (fundingWalletId.present) {
-      map['funding_wallet_id'] = Variable<int>(fundingWalletId.value);
-    }
-    if (targetDate.present) {
-      map['target_date'] = Variable<DateTime>(targetDate.value);
-    }
-    if (description.present) {
-      map['description'] = Variable<String>(description.value);
-    }
-    if (reminderEnabled.present) {
-      map['reminder_enabled'] = Variable<bool>(reminderEnabled.value);
-    }
-    if (contributionPercentage.present) {
-      map['contribution_percentage'] = Variable<double>(
-        contributionPercentage.value,
-      );
-    }
-    if (isArchived.present) {
-      map['is_archived'] = Variable<bool>(isArchived.value);
-    }
-    if (createdAt.present) {
-      map['created_at'] = Variable<DateTime>(createdAt.value);
-    }
-    if (updatedAt.present) {
-      map['updated_at'] = Variable<DateTime>(updatedAt.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('SavingsGoalsCompanion(')
-          ..write('id: $id, ')
-          ..write('name: $name, ')
-          ..write('targetAmount: $targetAmount, ')
-          ..write('fundingWalletId: $fundingWalletId, ')
-          ..write('targetDate: $targetDate, ')
-          ..write('description: $description, ')
-          ..write('reminderEnabled: $reminderEnabled, ')
-          ..write('contributionPercentage: $contributionPercentage, ')
-          ..write('isArchived: $isArchived, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
-          ..write(')'))
-        .toString();
-  }
-}
-
 class $SavingsMovementsTable extends SavingsMovements
     with TableInfo<$SavingsMovementsTable, SavingsMovementEntry> {
   @override
@@ -5725,6 +6120,35 @@ class $SavingsMovementsTable extends SavingsMovements
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _transferIdMeta = const VerificationMeta(
+    'transferId',
+  );
+  @override
+  late final GeneratedColumn<int> transferId = GeneratedColumn<int>(
+    'transfer_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES transfers (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _isLegacyVirtualMeta = const VerificationMeta(
+    'isLegacyVirtual',
+  );
+  @override
+  late final GeneratedColumn<bool> isLegacyVirtual = GeneratedColumn<bool>(
+    'is_legacy_virtual',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_legacy_virtual" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _linkedIncomeTransactionIdMeta =
       const VerificationMeta('linkedIncomeTransactionId');
   @override
@@ -5783,6 +6207,8 @@ class $SavingsMovementsTable extends SavingsMovements
     type,
     amount,
     movementDate,
+    transferId,
+    isLegacyVirtual,
     linkedIncomeTransactionId,
     note,
     isVoided,
@@ -5846,6 +6272,21 @@ class $SavingsMovementsTable extends SavingsMovements
     } else if (isInserting) {
       context.missing(_movementDateMeta);
     }
+    if (data.containsKey('transfer_id')) {
+      context.handle(
+        _transferIdMeta,
+        transferId.isAcceptableOrUnknown(data['transfer_id']!, _transferIdMeta),
+      );
+    }
+    if (data.containsKey('is_legacy_virtual')) {
+      context.handle(
+        _isLegacyVirtualMeta,
+        isLegacyVirtual.isAcceptableOrUnknown(
+          data['is_legacy_virtual']!,
+          _isLegacyVirtualMeta,
+        ),
+      );
+    }
     if (data.containsKey('linked_income_transaction_id')) {
       context.handle(
         _linkedIncomeTransactionIdMeta,
@@ -5906,6 +6347,14 @@ class $SavingsMovementsTable extends SavingsMovements
         DriftSqlType.dateTime,
         data['${effectivePrefix}movement_date'],
       )!,
+      transferId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}transfer_id'],
+      ),
+      isLegacyVirtual: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_legacy_virtual'],
+      )!,
       linkedIncomeTransactionId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}linked_income_transaction_id'],
@@ -5936,15 +6385,25 @@ class SavingsMovementEntry extends DataClass
   final int id;
   final int goalId;
 
-  /// Funding wallet for 'contribution', destination wallet for 'withdrawal'.
+  /// Associated wallet: Savings Wallet for contribution/allocation, or
+  /// destination wallet for withdrawal.
   final int walletId;
 
-  /// Either 'contribution' or 'withdrawal'.
+  /// One of: 'contribution', 'withdrawal', or 'allocation'.
   final String type;
 
   /// Movement amount in Rupiah (> 0).
   final int amount;
   final DateTime movementDate;
+
+  /// Optional link to the logical wallet-to-wallet [Transfers] record backing
+  /// this real savings transfer. Null for unallocated internal allocations or
+  /// legacy v10 virtual entries.
+  final int? transferId;
+
+  /// Marks records migrated from the legacy v10 virtual allocation ledger so
+  /// they remain preserved and distinguishable from confirmed wallet transfers.
+  final bool isLegacyVirtual;
 
   /// Optional link to the ordinary income transaction that triggered this
   /// savings contribution. Set to null if the income transaction is deleted.
@@ -5962,6 +6421,8 @@ class SavingsMovementEntry extends DataClass
     required this.type,
     required this.amount,
     required this.movementDate,
+    this.transferId,
+    required this.isLegacyVirtual,
     this.linkedIncomeTransactionId,
     this.note,
     required this.isVoided,
@@ -5976,6 +6437,10 @@ class SavingsMovementEntry extends DataClass
     map['type'] = Variable<String>(type);
     map['amount'] = Variable<int>(amount);
     map['movement_date'] = Variable<DateTime>(movementDate);
+    if (!nullToAbsent || transferId != null) {
+      map['transfer_id'] = Variable<int>(transferId);
+    }
+    map['is_legacy_virtual'] = Variable<bool>(isLegacyVirtual);
     if (!nullToAbsent || linkedIncomeTransactionId != null) {
       map['linked_income_transaction_id'] = Variable<int>(
         linkedIncomeTransactionId,
@@ -5997,6 +6462,10 @@ class SavingsMovementEntry extends DataClass
       type: Value(type),
       amount: Value(amount),
       movementDate: Value(movementDate),
+      transferId: transferId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(transferId),
+      isLegacyVirtual: Value(isLegacyVirtual),
       linkedIncomeTransactionId:
           linkedIncomeTransactionId == null && nullToAbsent
           ? const Value.absent()
@@ -6019,6 +6488,8 @@ class SavingsMovementEntry extends DataClass
       type: serializer.fromJson<String>(json['type']),
       amount: serializer.fromJson<int>(json['amount']),
       movementDate: serializer.fromJson<DateTime>(json['movementDate']),
+      transferId: serializer.fromJson<int?>(json['transferId']),
+      isLegacyVirtual: serializer.fromJson<bool>(json['isLegacyVirtual']),
       linkedIncomeTransactionId: serializer.fromJson<int?>(
         json['linkedIncomeTransactionId'],
       ),
@@ -6037,6 +6508,8 @@ class SavingsMovementEntry extends DataClass
       'type': serializer.toJson<String>(type),
       'amount': serializer.toJson<int>(amount),
       'movementDate': serializer.toJson<DateTime>(movementDate),
+      'transferId': serializer.toJson<int?>(transferId),
+      'isLegacyVirtual': serializer.toJson<bool>(isLegacyVirtual),
       'linkedIncomeTransactionId': serializer.toJson<int?>(
         linkedIncomeTransactionId,
       ),
@@ -6053,6 +6526,8 @@ class SavingsMovementEntry extends DataClass
     String? type,
     int? amount,
     DateTime? movementDate,
+    Value<int?> transferId = const Value.absent(),
+    bool? isLegacyVirtual,
     Value<int?> linkedIncomeTransactionId = const Value.absent(),
     Value<String?> note = const Value.absent(),
     bool? isVoided,
@@ -6064,6 +6539,8 @@ class SavingsMovementEntry extends DataClass
     type: type ?? this.type,
     amount: amount ?? this.amount,
     movementDate: movementDate ?? this.movementDate,
+    transferId: transferId.present ? transferId.value : this.transferId,
+    isLegacyVirtual: isLegacyVirtual ?? this.isLegacyVirtual,
     linkedIncomeTransactionId: linkedIncomeTransactionId.present
         ? linkedIncomeTransactionId.value
         : this.linkedIncomeTransactionId,
@@ -6081,6 +6558,12 @@ class SavingsMovementEntry extends DataClass
       movementDate: data.movementDate.present
           ? data.movementDate.value
           : this.movementDate,
+      transferId: data.transferId.present
+          ? data.transferId.value
+          : this.transferId,
+      isLegacyVirtual: data.isLegacyVirtual.present
+          ? data.isLegacyVirtual.value
+          : this.isLegacyVirtual,
       linkedIncomeTransactionId: data.linkedIncomeTransactionId.present
           ? data.linkedIncomeTransactionId.value
           : this.linkedIncomeTransactionId,
@@ -6099,6 +6582,8 @@ class SavingsMovementEntry extends DataClass
           ..write('type: $type, ')
           ..write('amount: $amount, ')
           ..write('movementDate: $movementDate, ')
+          ..write('transferId: $transferId, ')
+          ..write('isLegacyVirtual: $isLegacyVirtual, ')
           ..write('linkedIncomeTransactionId: $linkedIncomeTransactionId, ')
           ..write('note: $note, ')
           ..write('isVoided: $isVoided, ')
@@ -6115,6 +6600,8 @@ class SavingsMovementEntry extends DataClass
     type,
     amount,
     movementDate,
+    transferId,
+    isLegacyVirtual,
     linkedIncomeTransactionId,
     note,
     isVoided,
@@ -6130,6 +6617,8 @@ class SavingsMovementEntry extends DataClass
           other.type == this.type &&
           other.amount == this.amount &&
           other.movementDate == this.movementDate &&
+          other.transferId == this.transferId &&
+          other.isLegacyVirtual == this.isLegacyVirtual &&
           other.linkedIncomeTransactionId == this.linkedIncomeTransactionId &&
           other.note == this.note &&
           other.isVoided == this.isVoided &&
@@ -6143,6 +6632,8 @@ class SavingsMovementsCompanion extends UpdateCompanion<SavingsMovementEntry> {
   final Value<String> type;
   final Value<int> amount;
   final Value<DateTime> movementDate;
+  final Value<int?> transferId;
+  final Value<bool> isLegacyVirtual;
   final Value<int?> linkedIncomeTransactionId;
   final Value<String?> note;
   final Value<bool> isVoided;
@@ -6154,6 +6645,8 @@ class SavingsMovementsCompanion extends UpdateCompanion<SavingsMovementEntry> {
     this.type = const Value.absent(),
     this.amount = const Value.absent(),
     this.movementDate = const Value.absent(),
+    this.transferId = const Value.absent(),
+    this.isLegacyVirtual = const Value.absent(),
     this.linkedIncomeTransactionId = const Value.absent(),
     this.note = const Value.absent(),
     this.isVoided = const Value.absent(),
@@ -6166,6 +6659,8 @@ class SavingsMovementsCompanion extends UpdateCompanion<SavingsMovementEntry> {
     required String type,
     required int amount,
     required DateTime movementDate,
+    this.transferId = const Value.absent(),
+    this.isLegacyVirtual = const Value.absent(),
     this.linkedIncomeTransactionId = const Value.absent(),
     this.note = const Value.absent(),
     this.isVoided = const Value.absent(),
@@ -6182,6 +6677,8 @@ class SavingsMovementsCompanion extends UpdateCompanion<SavingsMovementEntry> {
     Expression<String>? type,
     Expression<int>? amount,
     Expression<DateTime>? movementDate,
+    Expression<int>? transferId,
+    Expression<bool>? isLegacyVirtual,
     Expression<int>? linkedIncomeTransactionId,
     Expression<String>? note,
     Expression<bool>? isVoided,
@@ -6194,6 +6691,8 @@ class SavingsMovementsCompanion extends UpdateCompanion<SavingsMovementEntry> {
       if (type != null) 'type': type,
       if (amount != null) 'amount': amount,
       if (movementDate != null) 'movement_date': movementDate,
+      if (transferId != null) 'transfer_id': transferId,
+      if (isLegacyVirtual != null) 'is_legacy_virtual': isLegacyVirtual,
       if (linkedIncomeTransactionId != null)
         'linked_income_transaction_id': linkedIncomeTransactionId,
       if (note != null) 'note': note,
@@ -6209,6 +6708,8 @@ class SavingsMovementsCompanion extends UpdateCompanion<SavingsMovementEntry> {
     Value<String>? type,
     Value<int>? amount,
     Value<DateTime>? movementDate,
+    Value<int?>? transferId,
+    Value<bool>? isLegacyVirtual,
     Value<int?>? linkedIncomeTransactionId,
     Value<String?>? note,
     Value<bool>? isVoided,
@@ -6221,6 +6722,8 @@ class SavingsMovementsCompanion extends UpdateCompanion<SavingsMovementEntry> {
       type: type ?? this.type,
       amount: amount ?? this.amount,
       movementDate: movementDate ?? this.movementDate,
+      transferId: transferId ?? this.transferId,
+      isLegacyVirtual: isLegacyVirtual ?? this.isLegacyVirtual,
       linkedIncomeTransactionId:
           linkedIncomeTransactionId ?? this.linkedIncomeTransactionId,
       note: note ?? this.note,
@@ -6250,6 +6753,12 @@ class SavingsMovementsCompanion extends UpdateCompanion<SavingsMovementEntry> {
     if (movementDate.present) {
       map['movement_date'] = Variable<DateTime>(movementDate.value);
     }
+    if (transferId.present) {
+      map['transfer_id'] = Variable<int>(transferId.value);
+    }
+    if (isLegacyVirtual.present) {
+      map['is_legacy_virtual'] = Variable<bool>(isLegacyVirtual.value);
+    }
     if (linkedIncomeTransactionId.present) {
       map['linked_income_transaction_id'] = Variable<int>(
         linkedIncomeTransactionId.value,
@@ -6276,6 +6785,8 @@ class SavingsMovementsCompanion extends UpdateCompanion<SavingsMovementEntry> {
           ..write('type: $type, ')
           ..write('amount: $amount, ')
           ..write('movementDate: $movementDate, ')
+          ..write('transferId: $transferId, ')
+          ..write('isLegacyVirtual: $isLegacyVirtual, ')
           ..write('linkedIncomeTransactionId: $linkedIncomeTransactionId, ')
           ..write('note: $note, ')
           ..write('isVoided: $isVoided, ')
@@ -6681,6 +7192,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $WalletsTable wallets = $WalletsTable(this);
   late final $TransactionsTable transactions = $TransactionsTable(this);
   late final $BudgetsTable budgets = $BudgetsTable(this);
+  late final $SavingsGoalsTable savingsGoals = $SavingsGoalsTable(this);
   late final $TransfersTable transfers = $TransfersTable(this);
   late final $MikaMemoriesTable mikaMemories = $MikaMemoriesTable(this);
   late final $MikaConversationsTable mikaConversations =
@@ -6693,7 +7205,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $AppProfilesTable appProfiles = $AppProfilesTable(this);
   late final $LoansTable loans = $LoansTable(this);
   late final $LoanRepaymentsTable loanRepayments = $LoanRepaymentsTable(this);
-  late final $SavingsGoalsTable savingsGoals = $SavingsGoalsTable(this);
   late final $SavingsMovementsTable savingsMovements = $SavingsMovementsTable(
     this,
   );
@@ -6726,6 +7237,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final Index idxTransfersDestination = Index(
     'idx_transfers_destination',
     'CREATE INDEX idx_transfers_destination ON transfers (destination_wallet_id)',
+  );
+  late final Index idxTransfersKind = Index(
+    'idx_transfers_kind',
+    'CREATE INDEX idx_transfers_kind ON transfers (kind)',
+  );
+  late final Index idxTransfersSavingsGoal = Index(
+    'idx_transfers_savings_goal',
+    'CREATE INDEX idx_transfers_savings_goal ON transfers (savings_goal_id)',
   );
   late final Index idxNotificationsCreated = Index(
     'idx_notifications_created',
@@ -6767,6 +7286,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_savings_goals_archived',
     'CREATE INDEX idx_savings_goals_archived ON savings_goals (is_archived)',
   );
+  late final Index idxSavingsGoalsDeleted = Index(
+    'idx_savings_goals_deleted',
+    'CREATE INDEX idx_savings_goals_deleted ON savings_goals (is_deleted)',
+  );
   late final Index idxSavingsMovementsGoal = Index(
     'idx_savings_movements_goal',
     'CREATE INDEX idx_savings_movements_goal ON savings_movements (goal_id)',
@@ -6783,6 +7306,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_savings_movements_income',
     'CREATE INDEX idx_savings_movements_income ON savings_movements (linked_income_transaction_id)',
   );
+  late final Index idxSavingsMovementsTransfer = Index(
+    'idx_savings_movements_transfer',
+    'CREATE INDEX idx_savings_movements_transfer ON savings_movements (transfer_id)',
+  );
   late final Index idxSavingsIncomeRemindersTx = Index(
     'idx_savings_income_reminders_tx',
     'CREATE INDEX idx_savings_income_reminders_tx ON savings_income_reminder_events (income_transaction_id)',
@@ -6795,6 +7322,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     wallets,
     transactions,
     budgets,
+    savingsGoals,
     transfers,
     mikaMemories,
     mikaConversations,
@@ -6803,7 +7331,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     appProfiles,
     loans,
     loanRepayments,
-    savingsGoals,
     savingsMovements,
     savingsIncomeReminderEvents,
     idxTransactionsDate,
@@ -6813,6 +7340,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxTransfersDate,
     idxTransfersSource,
     idxTransfersDestination,
+    idxTransfersKind,
+    idxTransfersSavingsGoal,
     idxNotificationsCreated,
     idxNotificationsDedup,
     idxLoansDate,
@@ -6823,14 +7352,30 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxLoanRepaymentsDate,
     idxSavingsGoalsWallet,
     idxSavingsGoalsArchived,
+    idxSavingsGoalsDeleted,
     idxSavingsMovementsGoal,
     idxSavingsMovementsWallet,
     idxSavingsMovementsDate,
     idxSavingsMovementsIncome,
+    idxSavingsMovementsTransfer,
     idxSavingsIncomeRemindersTx,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'savings_goals',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('transfers', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'transactions',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('transfers', kind: UpdateKind.update)],
+    ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
         'mika_conversations',
@@ -6839,6 +7384,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       result: [
         TableUpdate('mika_conversation_messages', kind: UpdateKind.delete),
       ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'transfers',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('savings_movements', kind: UpdateKind.update)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -6875,6 +7427,7 @@ typedef $$WalletsTableCreateCompanionBuilder =
       required String type,
       Value<int> initialBalance,
       Value<bool> isArchived,
+      Value<bool> isSavingsWallet,
       Value<DateTime> createdAt,
     });
 typedef $$WalletsTableUpdateCompanionBuilder =
@@ -6884,6 +7437,7 @@ typedef $$WalletsTableUpdateCompanionBuilder =
       Value<String> type,
       Value<int> initialBalance,
       Value<bool> isArchived,
+      Value<bool> isSavingsWallet,
       Value<DateTime> createdAt,
     });
 
@@ -6904,6 +7458,24 @@ final class $$WalletsTableReferences
     ).filter((f) => f.walletId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_transactionsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$SavingsGoalsTable, List<SavingsGoalEntry>>
+  _fundedSavingsGoalsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.savingsGoals,
+    aliasName: 'wallets__id__savings_goals__funding_wallet_id',
+  );
+
+  $$SavingsGoalsTableProcessedTableManager get fundedSavingsGoals {
+    final manager = $$SavingsGoalsTableTableManager(
+      $_db,
+      $_db.savingsGoals,
+    ).filter((f) => f.fundingWalletId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_fundedSavingsGoalsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -6984,24 +7556,6 @@ final class $$WalletsTableReferences
     );
   }
 
-  static MultiTypedResultKey<$SavingsGoalsTable, List<SavingsGoalEntry>>
-  _fundedSavingsGoalsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.savingsGoals,
-    aliasName: 'wallets__id__savings_goals__funding_wallet_id',
-  );
-
-  $$SavingsGoalsTableProcessedTableManager get fundedSavingsGoals {
-    final manager = $$SavingsGoalsTableTableManager(
-      $_db,
-      $_db.savingsGoals,
-    ).filter((f) => f.fundingWalletId.id.sqlEquals($_itemColumn<int>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_fundedSavingsGoalsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-
   static MultiTypedResultKey<$SavingsMovementsTable, List<SavingsMovementEntry>>
   _savingsWalletMovementsTable(_$AppDatabase db) =>
       MultiTypedResultKey.fromTable(
@@ -7058,6 +7612,11 @@ class $$WalletsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<bool> get isSavingsWallet => $composableBuilder(
+    column: $table.isSavingsWallet,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
@@ -7079,6 +7638,31 @@ class $$WalletsTableFilterComposer
           }) => $$TransactionsTableFilterComposer(
             $db: $db,
             $table: $db.transactions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> fundedSavingsGoals(
+    Expression<bool> Function($$SavingsGoalsTableFilterComposer f) f,
+  ) {
+    final $$SavingsGoalsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.savingsGoals,
+      getReferencedColumn: (t) => t.fundingWalletId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavingsGoalsTableFilterComposer(
+            $db: $db,
+            $table: $db.savingsGoals,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -7188,31 +7772,6 @@ class $$WalletsTableFilterComposer
     return f(composer);
   }
 
-  Expression<bool> fundedSavingsGoals(
-    Expression<bool> Function($$SavingsGoalsTableFilterComposer f) f,
-  ) {
-    final $$SavingsGoalsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.savingsGoals,
-      getReferencedColumn: (t) => t.fundingWalletId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$SavingsGoalsTableFilterComposer(
-            $db: $db,
-            $table: $db.savingsGoals,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
   Expression<bool> savingsWalletMovements(
     Expression<bool> Function($$SavingsMovementsTableFilterComposer f) f,
   ) {
@@ -7273,6 +7832,11 @@ class $$WalletsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isSavingsWallet => $composableBuilder(
+    column: $table.isSavingsWallet,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -7307,6 +7871,11 @@ class $$WalletsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<bool> get isSavingsWallet => $composableBuilder(
+    column: $table.isSavingsWallet,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -7326,6 +7895,31 @@ class $$WalletsTableAnnotationComposer
           }) => $$TransactionsTableAnnotationComposer(
             $db: $db,
             $table: $db.transactions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> fundedSavingsGoals<T extends Object>(
+    Expression<T> Function($$SavingsGoalsTableAnnotationComposer a) f,
+  ) {
+    final $$SavingsGoalsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.savingsGoals,
+      getReferencedColumn: (t) => t.fundingWalletId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavingsGoalsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.savingsGoals,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -7435,31 +8029,6 @@ class $$WalletsTableAnnotationComposer
     return f(composer);
   }
 
-  Expression<T> fundedSavingsGoals<T extends Object>(
-    Expression<T> Function($$SavingsGoalsTableAnnotationComposer a) f,
-  ) {
-    final $$SavingsGoalsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.savingsGoals,
-      getReferencedColumn: (t) => t.fundingWalletId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$SavingsGoalsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.savingsGoals,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
   Expression<T> savingsWalletMovements<T extends Object>(
     Expression<T> Function($$SavingsMovementsTableAnnotationComposer a) f,
   ) {
@@ -7501,11 +8070,11 @@ class $$WalletsTableTableManager
           WalletEntry,
           PrefetchHooks Function({
             bool transactionsRefs,
+            bool fundedSavingsGoals,
             bool outgoingTransfers,
             bool incomingTransfers,
             bool outgoingLoans,
             bool incomingLoanRepayments,
-            bool fundedSavingsGoals,
             bool savingsWalletMovements,
           })
         > {
@@ -7527,6 +8096,7 @@ class $$WalletsTableTableManager
                 Value<String> type = const Value.absent(),
                 Value<int> initialBalance = const Value.absent(),
                 Value<bool> isArchived = const Value.absent(),
+                Value<bool> isSavingsWallet = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => WalletsCompanion(
                 id: id,
@@ -7534,6 +8104,7 @@ class $$WalletsTableTableManager
                 type: type,
                 initialBalance: initialBalance,
                 isArchived: isArchived,
+                isSavingsWallet: isSavingsWallet,
                 createdAt: createdAt,
               ),
           createCompanionCallback:
@@ -7543,6 +8114,7 @@ class $$WalletsTableTableManager
                 required String type,
                 Value<int> initialBalance = const Value.absent(),
                 Value<bool> isArchived = const Value.absent(),
+                Value<bool> isSavingsWallet = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => WalletsCompanion.insert(
                 id: id,
@@ -7550,6 +8122,7 @@ class $$WalletsTableTableManager
                 type: type,
                 initialBalance: initialBalance,
                 isArchived: isArchived,
+                isSavingsWallet: isSavingsWallet,
                 createdAt: createdAt,
               ),
           withReferenceMapper: (p0) => p0
@@ -7563,22 +8136,22 @@ class $$WalletsTableTableManager
           prefetchHooksCallback:
               ({
                 transactionsRefs = false,
+                fundedSavingsGoals = false,
                 outgoingTransfers = false,
                 incomingTransfers = false,
                 outgoingLoans = false,
                 incomingLoanRepayments = false,
-                fundedSavingsGoals = false,
                 savingsWalletMovements = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (transactionsRefs) db.transactions,
+                    if (fundedSavingsGoals) db.savingsGoals,
                     if (outgoingTransfers) db.transfers,
                     if (incomingTransfers) db.transfers,
                     if (outgoingLoans) db.loans,
                     if (incomingLoanRepayments) db.loanRepayments,
-                    if (fundedSavingsGoals) db.savingsGoals,
                     if (savingsWalletMovements) db.savingsMovements,
                   ],
                   addJoins: null,
@@ -7602,6 +8175,26 @@ class $$WalletsTableTableManager
                               ).transactionsRefs,
                           currentColumn: 'id',
                           referencedColumn: 'wallet_id',
+                          typedResults: items,
+                        ),
+                      if (fundedSavingsGoals)
+                        await $_getPrefetchedDataByColumns<
+                          WalletEntry,
+                          $WalletsTable,
+                          SavingsGoalEntry,
+                          $SavingsGoalsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$WalletsTableReferences
+                              ._fundedSavingsGoalsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$WalletsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).fundedSavingsGoals,
+                          currentColumn: 'id',
+                          referencedColumn: 'funding_wallet_id',
                           typedResults: items,
                         ),
                       if (outgoingTransfers)
@@ -7684,26 +8277,6 @@ class $$WalletsTableTableManager
                           referencedColumn: 'destination_wallet_id',
                           typedResults: items,
                         ),
-                      if (fundedSavingsGoals)
-                        await $_getPrefetchedDataByColumns<
-                          WalletEntry,
-                          $WalletsTable,
-                          SavingsGoalEntry,
-                          $SavingsGoalsTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$WalletsTableReferences
-                              ._fundedSavingsGoalsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$WalletsTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).fundedSavingsGoals,
-                          currentColumn: 'id',
-                          referencedColumn: 'funding_wallet_id',
-                          typedResults: items,
-                        ),
                       if (savingsWalletMovements)
                         await $_getPrefetchedDataByColumns<
                           WalletEntry,
@@ -7746,11 +8319,11 @@ typedef $$WalletsTableProcessedTableManager =
       WalletEntry,
       PrefetchHooks Function({
         bool transactionsRefs,
+        bool fundedSavingsGoals,
         bool outgoingTransfers,
         bool incomingTransfers,
         bool outgoingLoans,
         bool incomingLoanRepayments,
-        bool fundedSavingsGoals,
         bool savingsWalletMovements,
       })
     >;
@@ -7798,6 +8371,23 @@ final class $$TransactionsTableReferences
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$TransfersTable, List<TransferEntry>>
+  _transfersRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.transfers,
+    aliasName: 'transactions__id__transfers__linked_income_transaction_id',
+  );
+
+  $$TransfersTableProcessedTableManager get transfersRefs {
+    final manager = $$TransfersTableTableManager($_db, $_db.transfers).filter(
+      (f) => f.linkedIncomeTransactionId.id.sqlEquals($_itemColumn<int>('id')!),
+    );
+
+    final cache = $_typedResult.readTableOrNull(_transfersRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
     );
   }
 
@@ -7925,6 +8515,31 @@ class $$TransactionsTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> transfersRefs(
+    Expression<bool> Function($$TransfersTableFilterComposer f) f,
+  ) {
+    final $$TransfersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.transfers,
+      getReferencedColumn: (t) => t.linkedIncomeTransactionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransfersTableFilterComposer(
+            $db: $db,
+            $table: $db.transfers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 
   Expression<bool> savingsMovementsRefs(
@@ -8113,6 +8728,31 @@ class $$TransactionsTableAnnotationComposer
     return composer;
   }
 
+  Expression<T> transfersRefs<T extends Object>(
+    Expression<T> Function($$TransfersTableAnnotationComposer a) f,
+  ) {
+    final $$TransfersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.transfers,
+      getReferencedColumn: (t) => t.linkedIncomeTransactionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransfersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.transfers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> savingsMovementsRefs<T extends Object>(
     Expression<T> Function($$SavingsMovementsTableAnnotationComposer a) f,
   ) {
@@ -8183,6 +8823,7 @@ class $$TransactionsTableTableManager
           TransactionEntry,
           PrefetchHooks Function({
             bool walletId,
+            bool transfersRefs,
             bool savingsMovementsRefs,
             bool savingsIncomeReminderEventsRefs,
           })
@@ -8253,12 +8894,14 @@ class $$TransactionsTableTableManager
           prefetchHooksCallback:
               ({
                 walletId = false,
+                transfersRefs = false,
                 savingsMovementsRefs = false,
                 savingsIncomeReminderEventsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
+                    if (transfersRefs) db.transfers,
                     if (savingsMovementsRefs) db.savingsMovements,
                     if (savingsIncomeReminderEventsRefs)
                       db.savingsIncomeReminderEvents,
@@ -8299,6 +8942,26 @@ class $$TransactionsTableTableManager
                       },
                   getPrefetchedDataCallback: (items) async {
                     return [
+                      if (transfersRefs)
+                        await $_getPrefetchedDataByColumns<
+                          TransactionEntry,
+                          $TransactionsTable,
+                          TransferEntry,
+                          $TransfersTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TransactionsTableReferences
+                              ._transfersRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TransactionsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).transfersRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'linked_income_transaction_id',
+                          typedResults: items,
+                        ),
                       if (savingsMovementsRefs)
                         await $_getPrefetchedDataByColumns<
                           TransactionEntry,
@@ -8361,6 +9024,7 @@ typedef $$TransactionsTableProcessedTableManager =
       TransactionEntry,
       PrefetchHooks Function({
         bool walletId,
+        bool transfersRefs,
         bool savingsMovementsRefs,
         bool savingsIncomeReminderEventsRefs,
       })
@@ -8567,6 +9231,679 @@ typedef $$BudgetsTableProcessedTableManager =
       BudgetEntry,
       PrefetchHooks Function()
     >;
+typedef $$SavingsGoalsTableCreateCompanionBuilder =
+    SavingsGoalsCompanion Function({
+      Value<int> id,
+      required String name,
+      required int targetAmount,
+      required int fundingWalletId,
+      Value<DateTime?> targetDate,
+      Value<String?> description,
+      Value<bool> reminderEnabled,
+      Value<double> contributionPercentage,
+      Value<bool> isArchived,
+      Value<bool> isDeleted,
+      Value<DateTime?> deletedAt,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+    });
+typedef $$SavingsGoalsTableUpdateCompanionBuilder =
+    SavingsGoalsCompanion Function({
+      Value<int> id,
+      Value<String> name,
+      Value<int> targetAmount,
+      Value<int> fundingWalletId,
+      Value<DateTime?> targetDate,
+      Value<String?> description,
+      Value<bool> reminderEnabled,
+      Value<double> contributionPercentage,
+      Value<bool> isArchived,
+      Value<bool> isDeleted,
+      Value<DateTime?> deletedAt,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+    });
+
+final class $$SavingsGoalsTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $SavingsGoalsTable, SavingsGoalEntry> {
+  $$SavingsGoalsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $WalletsTable _fundingWalletIdTable(_$AppDatabase db) =>
+      db.wallets.createAlias('savings_goals__funding_wallet_id__wallets__id');
+
+  $$WalletsTableProcessedTableManager get fundingWalletId {
+    final $_column = $_itemColumn<int>('funding_wallet_id')!;
+
+    final manager = $$WalletsTableTableManager(
+      $_db,
+      $_db.wallets,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_fundingWalletIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$TransfersTable, List<TransferEntry>>
+  _transfersRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.transfers,
+    aliasName: 'savings_goals__id__transfers__savings_goal_id',
+  );
+
+  $$TransfersTableProcessedTableManager get transfersRefs {
+    final manager = $$TransfersTableTableManager(
+      $_db,
+      $_db.transfers,
+    ).filter((f) => f.savingsGoalId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_transfersRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$SavingsMovementsTable, List<SavingsMovementEntry>>
+  _savingsMovementsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.savingsMovements,
+    aliasName: 'savings_goals__id__savings_movements__goal_id',
+  );
+
+  $$SavingsMovementsTableProcessedTableManager get savingsMovementsRefs {
+    final manager = $$SavingsMovementsTableTableManager(
+      $_db,
+      $_db.savingsMovements,
+    ).filter((f) => f.goalId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _savingsMovementsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$SavingsGoalsTableFilterComposer
+    extends Composer<_$AppDatabase, $SavingsGoalsTable> {
+  $$SavingsGoalsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get targetAmount => $composableBuilder(
+    column: $table.targetAmount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get targetDate => $composableBuilder(
+    column: $table.targetDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get reminderEnabled => $composableBuilder(
+    column: $table.reminderEnabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get contributionPercentage => $composableBuilder(
+    column: $table.contributionPercentage,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isArchived => $composableBuilder(
+    column: $table.isArchived,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDeleted => $composableBuilder(
+    column: $table.isDeleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$WalletsTableFilterComposer get fundingWalletId {
+    final $$WalletsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.fundingWalletId,
+      referencedTable: $db.wallets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WalletsTableFilterComposer(
+            $db: $db,
+            $table: $db.wallets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> transfersRefs(
+    Expression<bool> Function($$TransfersTableFilterComposer f) f,
+  ) {
+    final $$TransfersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.transfers,
+      getReferencedColumn: (t) => t.savingsGoalId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransfersTableFilterComposer(
+            $db: $db,
+            $table: $db.transfers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> savingsMovementsRefs(
+    Expression<bool> Function($$SavingsMovementsTableFilterComposer f) f,
+  ) {
+    final $$SavingsMovementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.savingsMovements,
+      getReferencedColumn: (t) => t.goalId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavingsMovementsTableFilterComposer(
+            $db: $db,
+            $table: $db.savingsMovements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$SavingsGoalsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SavingsGoalsTable> {
+  $$SavingsGoalsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get targetAmount => $composableBuilder(
+    column: $table.targetAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get targetDate => $composableBuilder(
+    column: $table.targetDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get reminderEnabled => $composableBuilder(
+    column: $table.reminderEnabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get contributionPercentage => $composableBuilder(
+    column: $table.contributionPercentage,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isArchived => $composableBuilder(
+    column: $table.isArchived,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isDeleted => $composableBuilder(
+    column: $table.isDeleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$WalletsTableOrderingComposer get fundingWalletId {
+    final $$WalletsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.fundingWalletId,
+      referencedTable: $db.wallets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WalletsTableOrderingComposer(
+            $db: $db,
+            $table: $db.wallets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SavingsGoalsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SavingsGoalsTable> {
+  $$SavingsGoalsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get targetAmount => $composableBuilder(
+    column: $table.targetAmount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get targetDate => $composableBuilder(
+    column: $table.targetDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get reminderEnabled => $composableBuilder(
+    column: $table.reminderEnabled,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get contributionPercentage => $composableBuilder(
+    column: $table.contributionPercentage,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isArchived => $composableBuilder(
+    column: $table.isArchived,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isDeleted =>
+      $composableBuilder(column: $table.isDeleted, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$WalletsTableAnnotationComposer get fundingWalletId {
+    final $$WalletsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.fundingWalletId,
+      referencedTable: $db.wallets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$WalletsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.wallets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> transfersRefs<T extends Object>(
+    Expression<T> Function($$TransfersTableAnnotationComposer a) f,
+  ) {
+    final $$TransfersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.transfers,
+      getReferencedColumn: (t) => t.savingsGoalId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransfersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.transfers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> savingsMovementsRefs<T extends Object>(
+    Expression<T> Function($$SavingsMovementsTableAnnotationComposer a) f,
+  ) {
+    final $$SavingsMovementsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.savingsMovements,
+      getReferencedColumn: (t) => t.goalId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavingsMovementsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.savingsMovements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$SavingsGoalsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SavingsGoalsTable,
+          SavingsGoalEntry,
+          $$SavingsGoalsTableFilterComposer,
+          $$SavingsGoalsTableOrderingComposer,
+          $$SavingsGoalsTableAnnotationComposer,
+          $$SavingsGoalsTableCreateCompanionBuilder,
+          $$SavingsGoalsTableUpdateCompanionBuilder,
+          (SavingsGoalEntry, $$SavingsGoalsTableReferences),
+          SavingsGoalEntry,
+          PrefetchHooks Function({
+            bool fundingWalletId,
+            bool transfersRefs,
+            bool savingsMovementsRefs,
+          })
+        > {
+  $$SavingsGoalsTableTableManager(_$AppDatabase db, $SavingsGoalsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SavingsGoalsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SavingsGoalsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SavingsGoalsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> targetAmount = const Value.absent(),
+                Value<int> fundingWalletId = const Value.absent(),
+                Value<DateTime?> targetDate = const Value.absent(),
+                Value<String?> description = const Value.absent(),
+                Value<bool> reminderEnabled = const Value.absent(),
+                Value<double> contributionPercentage = const Value.absent(),
+                Value<bool> isArchived = const Value.absent(),
+                Value<bool> isDeleted = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => SavingsGoalsCompanion(
+                id: id,
+                name: name,
+                targetAmount: targetAmount,
+                fundingWalletId: fundingWalletId,
+                targetDate: targetDate,
+                description: description,
+                reminderEnabled: reminderEnabled,
+                contributionPercentage: contributionPercentage,
+                isArchived: isArchived,
+                isDeleted: isDeleted,
+                deletedAt: deletedAt,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String name,
+                required int targetAmount,
+                required int fundingWalletId,
+                Value<DateTime?> targetDate = const Value.absent(),
+                Value<String?> description = const Value.absent(),
+                Value<bool> reminderEnabled = const Value.absent(),
+                Value<double> contributionPercentage = const Value.absent(),
+                Value<bool> isArchived = const Value.absent(),
+                Value<bool> isDeleted = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => SavingsGoalsCompanion.insert(
+                id: id,
+                name: name,
+                targetAmount: targetAmount,
+                fundingWalletId: fundingWalletId,
+                targetDate: targetDate,
+                description: description,
+                reminderEnabled: reminderEnabled,
+                contributionPercentage: contributionPercentage,
+                isArchived: isArchived,
+                isDeleted: isDeleted,
+                deletedAt: deletedAt,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SavingsGoalsTable, SavingsGoalEntry>(table),
+                  $$SavingsGoalsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                fundingWalletId = false,
+                transfersRefs = false,
+                savingsMovementsRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (transfersRefs) db.transfers,
+                    if (savingsMovementsRefs) db.savingsMovements,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (fundingWalletId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.fundingWalletId,
+                                    referencedTable:
+                                        $$SavingsGoalsTableReferences
+                                            ._fundingWalletIdTable(db),
+                                    referencedColumn:
+                                        $$SavingsGoalsTableReferences
+                                            ._fundingWalletIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (transfersRefs)
+                        await $_getPrefetchedDataByColumns<
+                          SavingsGoalEntry,
+                          $SavingsGoalsTable,
+                          TransferEntry,
+                          $TransfersTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SavingsGoalsTableReferences
+                              ._transfersRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SavingsGoalsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).transfersRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'savings_goal_id',
+                          typedResults: items,
+                        ),
+                      if (savingsMovementsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          SavingsGoalEntry,
+                          $SavingsGoalsTable,
+                          SavingsMovementEntry,
+                          $SavingsMovementsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SavingsGoalsTableReferences
+                              ._savingsMovementsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SavingsGoalsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).savingsMovementsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'goal_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$SavingsGoalsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SavingsGoalsTable,
+      SavingsGoalEntry,
+      $$SavingsGoalsTableFilterComposer,
+      $$SavingsGoalsTableOrderingComposer,
+      $$SavingsGoalsTableAnnotationComposer,
+      $$SavingsGoalsTableCreateCompanionBuilder,
+      $$SavingsGoalsTableUpdateCompanionBuilder,
+      (SavingsGoalEntry, $$SavingsGoalsTableReferences),
+      SavingsGoalEntry,
+      PrefetchHooks Function({
+        bool fundingWalletId,
+        bool transfersRefs,
+        bool savingsMovementsRefs,
+      })
+    >;
 typedef $$TransfersTableCreateCompanionBuilder =
     TransfersCompanion Function({
       Value<int> id,
@@ -8575,6 +9912,10 @@ typedef $$TransfersTableCreateCompanionBuilder =
       required int amount,
       required DateTime transferDate,
       Value<String?> note,
+      Value<String> kind,
+      Value<int?> savingsGoalId,
+      Value<int?> linkedIncomeTransactionId,
+      Value<bool> isVoided,
       Value<DateTime> createdAt,
     });
 typedef $$TransfersTableUpdateCompanionBuilder =
@@ -8585,6 +9926,10 @@ typedef $$TransfersTableUpdateCompanionBuilder =
       Value<int> amount,
       Value<DateTime> transferDate,
       Value<String?> note,
+      Value<String> kind,
+      Value<int?> savingsGoalId,
+      Value<int?> linkedIncomeTransactionId,
+      Value<bool> isVoided,
       Value<DateTime> createdAt,
     });
 
@@ -8625,6 +9970,65 @@ final class $$TransfersTableReferences
       manager.$state.copyWith(prefetchedData: [item]),
     );
   }
+
+  static $SavingsGoalsTable _savingsGoalIdTable(_$AppDatabase db) => db
+      .savingsGoals
+      .createAlias('transfers__savings_goal_id__savings_goals__id');
+
+  $$SavingsGoalsTableProcessedTableManager? get savingsGoalId {
+    final $_column = $_itemColumn<int>('savings_goal_id');
+    if ($_column == null) return null;
+    final manager = $$SavingsGoalsTableTableManager(
+      $_db,
+      $_db.savingsGoals,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_savingsGoalIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $TransactionsTable _linkedIncomeTransactionIdTable(_$AppDatabase db) =>
+      db.transactions.createAlias(
+        'transfers__linked_income_transaction_id__transactions__id',
+      );
+
+  $$TransactionsTableProcessedTableManager? get linkedIncomeTransactionId {
+    final $_column = $_itemColumn<int>('linked_income_transaction_id');
+    if ($_column == null) return null;
+    final manager = $$TransactionsTableTableManager(
+      $_db,
+      $_db.transactions,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(
+      _linkedIncomeTransactionIdTable($_db),
+    );
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$SavingsMovementsTable, List<SavingsMovementEntry>>
+  _savingsMovementsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.savingsMovements,
+    aliasName: 'transfers__id__savings_movements__transfer_id',
+  );
+
+  $$SavingsMovementsTableProcessedTableManager get savingsMovementsRefs {
+    final manager = $$SavingsMovementsTableTableManager(
+      $_db,
+      $_db.savingsMovements,
+    ).filter((f) => f.transferId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _savingsMovementsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$TransfersTableFilterComposer
@@ -8653,6 +10057,16 @@ class $$TransfersTableFilterComposer
 
   ColumnFilters<String> get note => $composableBuilder(
     column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isVoided => $composableBuilder(
+    column: $table.isVoided,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8706,6 +10120,77 @@ class $$TransfersTableFilterComposer
     );
     return composer;
   }
+
+  $$SavingsGoalsTableFilterComposer get savingsGoalId {
+    final $$SavingsGoalsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.savingsGoalId,
+      referencedTable: $db.savingsGoals,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavingsGoalsTableFilterComposer(
+            $db: $db,
+            $table: $db.savingsGoals,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TransactionsTableFilterComposer get linkedIncomeTransactionId {
+    final $$TransactionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.linkedIncomeTransactionId,
+      referencedTable: $db.transactions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransactionsTableFilterComposer(
+            $db: $db,
+            $table: $db.transactions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> savingsMovementsRefs(
+    Expression<bool> Function($$SavingsMovementsTableFilterComposer f) f,
+  ) {
+    final $$SavingsMovementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.savingsMovements,
+      getReferencedColumn: (t) => t.transferId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavingsMovementsTableFilterComposer(
+            $db: $db,
+            $table: $db.savingsMovements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$TransfersTableOrderingComposer
@@ -8734,6 +10219,16 @@ class $$TransfersTableOrderingComposer
 
   ColumnOrderings<String> get note => $composableBuilder(
     column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isVoided => $composableBuilder(
+    column: $table.isVoided,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -8787,6 +10282,52 @@ class $$TransfersTableOrderingComposer
     );
     return composer;
   }
+
+  $$SavingsGoalsTableOrderingComposer get savingsGoalId {
+    final $$SavingsGoalsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.savingsGoalId,
+      referencedTable: $db.savingsGoals,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavingsGoalsTableOrderingComposer(
+            $db: $db,
+            $table: $db.savingsGoals,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TransactionsTableOrderingComposer get linkedIncomeTransactionId {
+    final $$TransactionsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.linkedIncomeTransactionId,
+      referencedTable: $db.transactions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransactionsTableOrderingComposer(
+            $db: $db,
+            $table: $db.transactions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$TransfersTableAnnotationComposer
@@ -8811,6 +10352,12 @@ class $$TransfersTableAnnotationComposer
 
   GeneratedColumn<String> get note =>
       $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<bool> get isVoided =>
+      $composableBuilder(column: $table.isVoided, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -8860,6 +10407,77 @@ class $$TransfersTableAnnotationComposer
     );
     return composer;
   }
+
+  $$SavingsGoalsTableAnnotationComposer get savingsGoalId {
+    final $$SavingsGoalsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.savingsGoalId,
+      referencedTable: $db.savingsGoals,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavingsGoalsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.savingsGoals,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TransactionsTableAnnotationComposer get linkedIncomeTransactionId {
+    final $$TransactionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.linkedIncomeTransactionId,
+      referencedTable: $db.transactions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransactionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.transactions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> savingsMovementsRefs<T extends Object>(
+    Expression<T> Function($$SavingsMovementsTableAnnotationComposer a) f,
+  ) {
+    final $$SavingsMovementsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.savingsMovements,
+      getReferencedColumn: (t) => t.transferId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavingsMovementsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.savingsMovements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$TransfersTableTableManager
@@ -8878,6 +10496,9 @@ class $$TransfersTableTableManager
           PrefetchHooks Function({
             bool sourceWalletId,
             bool destinationWalletId,
+            bool savingsGoalId,
+            bool linkedIncomeTransactionId,
+            bool savingsMovementsRefs,
           })
         > {
   $$TransfersTableTableManager(_$AppDatabase db, $TransfersTable table)
@@ -8899,6 +10520,10 @@ class $$TransfersTableTableManager
                 Value<int> amount = const Value.absent(),
                 Value<DateTime> transferDate = const Value.absent(),
                 Value<String?> note = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<int?> savingsGoalId = const Value.absent(),
+                Value<int?> linkedIncomeTransactionId = const Value.absent(),
+                Value<bool> isVoided = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => TransfersCompanion(
                 id: id,
@@ -8907,6 +10532,10 @@ class $$TransfersTableTableManager
                 amount: amount,
                 transferDate: transferDate,
                 note: note,
+                kind: kind,
+                savingsGoalId: savingsGoalId,
+                linkedIncomeTransactionId: linkedIncomeTransactionId,
+                isVoided: isVoided,
                 createdAt: createdAt,
               ),
           createCompanionCallback:
@@ -8917,6 +10546,10 @@ class $$TransfersTableTableManager
                 required int amount,
                 required DateTime transferDate,
                 Value<String?> note = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<int?> savingsGoalId = const Value.absent(),
+                Value<int?> linkedIncomeTransactionId = const Value.absent(),
+                Value<bool> isVoided = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => TransfersCompanion.insert(
                 id: id,
@@ -8925,6 +10558,10 @@ class $$TransfersTableTableManager
                 amount: amount,
                 transferDate: transferDate,
                 note: note,
+                kind: kind,
+                savingsGoalId: savingsGoalId,
+                linkedIncomeTransactionId: linkedIncomeTransactionId,
+                isVoided: isVoided,
                 createdAt: createdAt,
               ),
           withReferenceMapper: (p0) => p0
@@ -8936,10 +10573,18 @@ class $$TransfersTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({sourceWalletId = false, destinationWalletId = false}) {
+              ({
+                sourceWalletId = false,
+                destinationWalletId = false,
+                savingsGoalId = false,
+                linkedIncomeTransactionId = false,
+                savingsMovementsRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
-                  explicitlyWatchedTables: [],
+                  explicitlyWatchedTables: [
+                    if (savingsMovementsRefs) db.savingsMovements,
+                  ],
                   addJoins:
                       <
                         T extends TableManagerState<
@@ -8982,11 +10627,59 @@ class $$TransfersTableTableManager
                                   )
                                   as T;
                         }
+                        if (savingsGoalId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.savingsGoalId,
+                                    referencedTable: $$TransfersTableReferences
+                                        ._savingsGoalIdTable(db),
+                                    referencedColumn: $$TransfersTableReferences
+                                        ._savingsGoalIdTable(db)
+                                        .id,
+                                  )
+                                  as T;
+                        }
+                        if (linkedIncomeTransactionId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn:
+                                        table.linkedIncomeTransactionId,
+                                    referencedTable: $$TransfersTableReferences
+                                        ._linkedIncomeTransactionIdTable(db),
+                                    referencedColumn: $$TransfersTableReferences
+                                        ._linkedIncomeTransactionIdTable(db)
+                                        .id,
+                                  )
+                                  as T;
+                        }
 
                         return state;
                       },
                   getPrefetchedDataCallback: (items) async {
-                    return [];
+                    return [
+                      if (savingsMovementsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          TransferEntry,
+                          $TransfersTable,
+                          SavingsMovementEntry,
+                          $SavingsMovementsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TransfersTableReferences
+                              ._savingsMovementsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TransfersTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).savingsMovementsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'transfer_id',
+                          typedResults: items,
+                        ),
+                    ];
                   },
                 );
               },
@@ -9006,7 +10699,13 @@ typedef $$TransfersTableProcessedTableManager =
       $$TransfersTableUpdateCompanionBuilder,
       (TransferEntry, $$TransfersTableReferences),
       TransferEntry,
-      PrefetchHooks Function({bool sourceWalletId, bool destinationWalletId})
+      PrefetchHooks Function({
+        bool sourceWalletId,
+        bool destinationWalletId,
+        bool savingsGoalId,
+        bool linkedIncomeTransactionId,
+        bool savingsMovementsRefs,
+      })
     >;
 typedef $$MikaMemoriesTableCreateCompanionBuilder =
     MikaMemoriesCompanion Function({
@@ -11354,543 +13053,6 @@ typedef $$LoanRepaymentsTableProcessedTableManager =
       LoanRepaymentEntry,
       PrefetchHooks Function({bool loanId, bool destinationWalletId})
     >;
-typedef $$SavingsGoalsTableCreateCompanionBuilder =
-    SavingsGoalsCompanion Function({
-      Value<int> id,
-      required String name,
-      required int targetAmount,
-      required int fundingWalletId,
-      Value<DateTime?> targetDate,
-      Value<String?> description,
-      Value<bool> reminderEnabled,
-      Value<double> contributionPercentage,
-      Value<bool> isArchived,
-      Value<DateTime> createdAt,
-      Value<DateTime> updatedAt,
-    });
-typedef $$SavingsGoalsTableUpdateCompanionBuilder =
-    SavingsGoalsCompanion Function({
-      Value<int> id,
-      Value<String> name,
-      Value<int> targetAmount,
-      Value<int> fundingWalletId,
-      Value<DateTime?> targetDate,
-      Value<String?> description,
-      Value<bool> reminderEnabled,
-      Value<double> contributionPercentage,
-      Value<bool> isArchived,
-      Value<DateTime> createdAt,
-      Value<DateTime> updatedAt,
-    });
-
-final class $$SavingsGoalsTableReferences
-    extends
-        BaseReferences<_$AppDatabase, $SavingsGoalsTable, SavingsGoalEntry> {
-  $$SavingsGoalsTableReferences(super.$_db, super.$_table, super.$_typedResult);
-
-  static $WalletsTable _fundingWalletIdTable(_$AppDatabase db) =>
-      db.wallets.createAlias('savings_goals__funding_wallet_id__wallets__id');
-
-  $$WalletsTableProcessedTableManager get fundingWalletId {
-    final $_column = $_itemColumn<int>('funding_wallet_id')!;
-
-    final manager = $$WalletsTableTableManager(
-      $_db,
-      $_db.wallets,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_fundingWalletIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
-    );
-  }
-
-  static MultiTypedResultKey<$SavingsMovementsTable, List<SavingsMovementEntry>>
-  _savingsMovementsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.savingsMovements,
-    aliasName: 'savings_goals__id__savings_movements__goal_id',
-  );
-
-  $$SavingsMovementsTableProcessedTableManager get savingsMovementsRefs {
-    final manager = $$SavingsMovementsTableTableManager(
-      $_db,
-      $_db.savingsMovements,
-    ).filter((f) => f.goalId.id.sqlEquals($_itemColumn<int>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(
-      _savingsMovementsRefsTable($_db),
-    );
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-}
-
-class $$SavingsGoalsTableFilterComposer
-    extends Composer<_$AppDatabase, $SavingsGoalsTable> {
-  $$SavingsGoalsTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get name => $composableBuilder(
-    column: $table.name,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get targetAmount => $composableBuilder(
-    column: $table.targetAmount,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get targetDate => $composableBuilder(
-    column: $table.targetDate,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get description => $composableBuilder(
-    column: $table.description,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<bool> get reminderEnabled => $composableBuilder(
-    column: $table.reminderEnabled,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<double> get contributionPercentage => $composableBuilder(
-    column: $table.contributionPercentage,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<bool> get isArchived => $composableBuilder(
-    column: $table.isArchived,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get createdAt => $composableBuilder(
-    column: $table.createdAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  $$WalletsTableFilterComposer get fundingWalletId {
-    final $$WalletsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.fundingWalletId,
-      referencedTable: $db.wallets,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$WalletsTableFilterComposer(
-            $db: $db,
-            $table: $db.wallets,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
-  Expression<bool> savingsMovementsRefs(
-    Expression<bool> Function($$SavingsMovementsTableFilterComposer f) f,
-  ) {
-    final $$SavingsMovementsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.savingsMovements,
-      getReferencedColumn: (t) => t.goalId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$SavingsMovementsTableFilterComposer(
-            $db: $db,
-            $table: $db.savingsMovements,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-}
-
-class $$SavingsGoalsTableOrderingComposer
-    extends Composer<_$AppDatabase, $SavingsGoalsTable> {
-  $$SavingsGoalsTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get name => $composableBuilder(
-    column: $table.name,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get targetAmount => $composableBuilder(
-    column: $table.targetAmount,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get targetDate => $composableBuilder(
-    column: $table.targetDate,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get description => $composableBuilder(
-    column: $table.description,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<bool> get reminderEnabled => $composableBuilder(
-    column: $table.reminderEnabled,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<double> get contributionPercentage => $composableBuilder(
-    column: $table.contributionPercentage,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<bool> get isArchived => $composableBuilder(
-    column: $table.isArchived,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
-    column: $table.createdAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  $$WalletsTableOrderingComposer get fundingWalletId {
-    final $$WalletsTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.fundingWalletId,
-      referencedTable: $db.wallets,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$WalletsTableOrderingComposer(
-            $db: $db,
-            $table: $db.wallets,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$SavingsGoalsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $SavingsGoalsTable> {
-  $$SavingsGoalsTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<int> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get name =>
-      $composableBuilder(column: $table.name, builder: (column) => column);
-
-  GeneratedColumn<int> get targetAmount => $composableBuilder(
-    column: $table.targetAmount,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<DateTime> get targetDate => $composableBuilder(
-    column: $table.targetDate,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get description => $composableBuilder(
-    column: $table.description,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<bool> get reminderEnabled => $composableBuilder(
-    column: $table.reminderEnabled,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<double> get contributionPercentage => $composableBuilder(
-    column: $table.contributionPercentage,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<bool> get isArchived => $composableBuilder(
-    column: $table.isArchived,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<DateTime> get createdAt =>
-      $composableBuilder(column: $table.createdAt, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get updatedAt =>
-      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
-
-  $$WalletsTableAnnotationComposer get fundingWalletId {
-    final $$WalletsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.fundingWalletId,
-      referencedTable: $db.wallets,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$WalletsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.wallets,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
-  Expression<T> savingsMovementsRefs<T extends Object>(
-    Expression<T> Function($$SavingsMovementsTableAnnotationComposer a) f,
-  ) {
-    final $$SavingsMovementsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.savingsMovements,
-      getReferencedColumn: (t) => t.goalId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$SavingsMovementsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.savingsMovements,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-}
-
-class $$SavingsGoalsTableTableManager
-    extends
-        RootTableManager<
-          _$AppDatabase,
-          $SavingsGoalsTable,
-          SavingsGoalEntry,
-          $$SavingsGoalsTableFilterComposer,
-          $$SavingsGoalsTableOrderingComposer,
-          $$SavingsGoalsTableAnnotationComposer,
-          $$SavingsGoalsTableCreateCompanionBuilder,
-          $$SavingsGoalsTableUpdateCompanionBuilder,
-          (SavingsGoalEntry, $$SavingsGoalsTableReferences),
-          SavingsGoalEntry,
-          PrefetchHooks Function({
-            bool fundingWalletId,
-            bool savingsMovementsRefs,
-          })
-        > {
-  $$SavingsGoalsTableTableManager(_$AppDatabase db, $SavingsGoalsTable table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$SavingsGoalsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$SavingsGoalsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$SavingsGoalsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                Value<String> name = const Value.absent(),
-                Value<int> targetAmount = const Value.absent(),
-                Value<int> fundingWalletId = const Value.absent(),
-                Value<DateTime?> targetDate = const Value.absent(),
-                Value<String?> description = const Value.absent(),
-                Value<bool> reminderEnabled = const Value.absent(),
-                Value<double> contributionPercentage = const Value.absent(),
-                Value<bool> isArchived = const Value.absent(),
-                Value<DateTime> createdAt = const Value.absent(),
-                Value<DateTime> updatedAt = const Value.absent(),
-              }) => SavingsGoalsCompanion(
-                id: id,
-                name: name,
-                targetAmount: targetAmount,
-                fundingWalletId: fundingWalletId,
-                targetDate: targetDate,
-                description: description,
-                reminderEnabled: reminderEnabled,
-                contributionPercentage: contributionPercentage,
-                isArchived: isArchived,
-                createdAt: createdAt,
-                updatedAt: updatedAt,
-              ),
-          createCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                required String name,
-                required int targetAmount,
-                required int fundingWalletId,
-                Value<DateTime?> targetDate = const Value.absent(),
-                Value<String?> description = const Value.absent(),
-                Value<bool> reminderEnabled = const Value.absent(),
-                Value<double> contributionPercentage = const Value.absent(),
-                Value<bool> isArchived = const Value.absent(),
-                Value<DateTime> createdAt = const Value.absent(),
-                Value<DateTime> updatedAt = const Value.absent(),
-              }) => SavingsGoalsCompanion.insert(
-                id: id,
-                name: name,
-                targetAmount: targetAmount,
-                fundingWalletId: fundingWalletId,
-                targetDate: targetDate,
-                description: description,
-                reminderEnabled: reminderEnabled,
-                contributionPercentage: contributionPercentage,
-                isArchived: isArchived,
-                createdAt: createdAt,
-                updatedAt: updatedAt,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$SavingsGoalsTable, SavingsGoalEntry>(table),
-                  $$SavingsGoalsTableReferences(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback:
-              ({fundingWalletId = false, savingsMovementsRefs = false}) {
-                return PrefetchHooks(
-                  db: db,
-                  explicitlyWatchedTables: [
-                    if (savingsMovementsRefs) db.savingsMovements,
-                  ],
-                  addJoins:
-                      <
-                        T extends TableManagerState<
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic
-                        >
-                      >(state) {
-                        if (fundingWalletId) {
-                          state =
-                              state.withJoin(
-                                    currentTable: table,
-                                    currentColumn: table.fundingWalletId,
-                                    referencedTable:
-                                        $$SavingsGoalsTableReferences
-                                            ._fundingWalletIdTable(db),
-                                    referencedColumn:
-                                        $$SavingsGoalsTableReferences
-                                            ._fundingWalletIdTable(db)
-                                            .id,
-                                  )
-                                  as T;
-                        }
-
-                        return state;
-                      },
-                  getPrefetchedDataCallback: (items) async {
-                    return [
-                      if (savingsMovementsRefs)
-                        await $_getPrefetchedDataByColumns<
-                          SavingsGoalEntry,
-                          $SavingsGoalsTable,
-                          SavingsMovementEntry,
-                          $SavingsMovementsTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$SavingsGoalsTableReferences
-                              ._savingsMovementsRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$SavingsGoalsTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).savingsMovementsRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'goal_id',
-                          typedResults: items,
-                        ),
-                    ];
-                  },
-                );
-              },
-        ),
-      );
-}
-
-typedef $$SavingsGoalsTableProcessedTableManager =
-    ProcessedTableManager<
-      _$AppDatabase,
-      $SavingsGoalsTable,
-      SavingsGoalEntry,
-      $$SavingsGoalsTableFilterComposer,
-      $$SavingsGoalsTableOrderingComposer,
-      $$SavingsGoalsTableAnnotationComposer,
-      $$SavingsGoalsTableCreateCompanionBuilder,
-      $$SavingsGoalsTableUpdateCompanionBuilder,
-      (SavingsGoalEntry, $$SavingsGoalsTableReferences),
-      SavingsGoalEntry,
-      PrefetchHooks Function({bool fundingWalletId, bool savingsMovementsRefs})
-    >;
 typedef $$SavingsMovementsTableCreateCompanionBuilder =
     SavingsMovementsCompanion Function({
       Value<int> id,
@@ -11899,6 +13061,8 @@ typedef $$SavingsMovementsTableCreateCompanionBuilder =
       required String type,
       required int amount,
       required DateTime movementDate,
+      Value<int?> transferId,
+      Value<bool> isLegacyVirtual,
       Value<int?> linkedIncomeTransactionId,
       Value<String?> note,
       Value<bool> isVoided,
@@ -11912,6 +13076,8 @@ typedef $$SavingsMovementsTableUpdateCompanionBuilder =
       Value<String> type,
       Value<int> amount,
       Value<DateTime> movementDate,
+      Value<int?> transferId,
+      Value<bool> isLegacyVirtual,
       Value<int?> linkedIncomeTransactionId,
       Value<String?> note,
       Value<bool> isVoided,
@@ -11959,6 +13125,23 @@ final class $$SavingsMovementsTableReferences
       $_db.wallets,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_walletIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $TransfersTable _transferIdTable(_$AppDatabase db) =>
+      db.transfers.createAlias('savings_movements__transfer_id__transfers__id');
+
+  $$TransfersTableProcessedTableManager? get transferId {
+    final $_column = $_itemColumn<int>('transfer_id');
+    if ($_column == null) return null;
+    final manager = $$TransfersTableTableManager(
+      $_db,
+      $_db.transfers,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_transferIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -12043,6 +13226,11 @@ class $$SavingsMovementsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<bool> get isLegacyVirtual => $composableBuilder(
+    column: $table.isLegacyVirtual,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get note => $composableBuilder(
     column: $table.note,
     builder: (column) => ColumnFilters(column),
@@ -12095,6 +13283,29 @@ class $$SavingsMovementsTableFilterComposer
           }) => $$WalletsTableFilterComposer(
             $db: $db,
             $table: $db.wallets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TransfersTableFilterComposer get transferId {
+    final $$TransfersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.transferId,
+      referencedTable: $db.transfers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransfersTableFilterComposer(
+            $db: $db,
+            $table: $db.transfers,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -12186,6 +13397,11 @@ class $$SavingsMovementsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isLegacyVirtual => $composableBuilder(
+    column: $table.isLegacyVirtual,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get note => $composableBuilder(
     column: $table.note,
     builder: (column) => ColumnOrderings(column),
@@ -12247,6 +13463,29 @@ class $$SavingsMovementsTableOrderingComposer
     return composer;
   }
 
+  $$TransfersTableOrderingComposer get transferId {
+    final $$TransfersTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.transferId,
+      referencedTable: $db.transfers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransfersTableOrderingComposer(
+            $db: $db,
+            $table: $db.transfers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   $$TransactionsTableOrderingComposer get linkedIncomeTransactionId {
     final $$TransactionsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -12291,6 +13530,11 @@ class $$SavingsMovementsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get movementDate => $composableBuilder(
     column: $table.movementDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isLegacyVirtual => $composableBuilder(
+    column: $table.isLegacyVirtual,
     builder: (column) => column,
   );
 
@@ -12340,6 +13584,29 @@ class $$SavingsMovementsTableAnnotationComposer
           }) => $$WalletsTableAnnotationComposer(
             $db: $db,
             $table: $db.wallets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$TransfersTableAnnotationComposer get transferId {
+    final $$TransfersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.transferId,
+      referencedTable: $db.transfers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TransfersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.transfers,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -12418,6 +13685,7 @@ class $$SavingsMovementsTableTableManager
           PrefetchHooks Function({
             bool goalId,
             bool walletId,
+            bool transferId,
             bool linkedIncomeTransactionId,
             bool savingsIncomeReminderEventsRefs,
           })
@@ -12443,6 +13711,8 @@ class $$SavingsMovementsTableTableManager
                 Value<String> type = const Value.absent(),
                 Value<int> amount = const Value.absent(),
                 Value<DateTime> movementDate = const Value.absent(),
+                Value<int?> transferId = const Value.absent(),
+                Value<bool> isLegacyVirtual = const Value.absent(),
                 Value<int?> linkedIncomeTransactionId = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 Value<bool> isVoided = const Value.absent(),
@@ -12454,6 +13724,8 @@ class $$SavingsMovementsTableTableManager
                 type: type,
                 amount: amount,
                 movementDate: movementDate,
+                transferId: transferId,
+                isLegacyVirtual: isLegacyVirtual,
                 linkedIncomeTransactionId: linkedIncomeTransactionId,
                 note: note,
                 isVoided: isVoided,
@@ -12467,6 +13739,8 @@ class $$SavingsMovementsTableTableManager
                 required String type,
                 required int amount,
                 required DateTime movementDate,
+                Value<int?> transferId = const Value.absent(),
+                Value<bool> isLegacyVirtual = const Value.absent(),
                 Value<int?> linkedIncomeTransactionId = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 Value<bool> isVoided = const Value.absent(),
@@ -12478,6 +13752,8 @@ class $$SavingsMovementsTableTableManager
                 type: type,
                 amount: amount,
                 movementDate: movementDate,
+                transferId: transferId,
+                isLegacyVirtual: isLegacyVirtual,
                 linkedIncomeTransactionId: linkedIncomeTransactionId,
                 note: note,
                 isVoided: isVoided,
@@ -12497,6 +13773,7 @@ class $$SavingsMovementsTableTableManager
               ({
                 goalId = false,
                 walletId = false,
+                transferId = false,
                 linkedIncomeTransactionId = false,
                 savingsIncomeReminderEventsRefs = false,
               }) {
@@ -12548,6 +13825,21 @@ class $$SavingsMovementsTableTableManager
                                     referencedColumn:
                                         $$SavingsMovementsTableReferences
                                             ._walletIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+                        if (transferId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.transferId,
+                                    referencedTable:
+                                        $$SavingsMovementsTableReferences
+                                            ._transferIdTable(db),
+                                    referencedColumn:
+                                        $$SavingsMovementsTableReferences
+                                            ._transferIdTable(db)
                                             .id,
                                   )
                                   as T;
@@ -12618,6 +13910,7 @@ typedef $$SavingsMovementsTableProcessedTableManager =
       PrefetchHooks Function({
         bool goalId,
         bool walletId,
+        bool transferId,
         bool linkedIncomeTransactionId,
         bool savingsIncomeReminderEventsRefs,
       })
@@ -13071,6 +14364,8 @@ class $AppDatabaseManager {
       $$TransactionsTableTableManager(_db, _db.transactions);
   $$BudgetsTableTableManager get budgets =>
       $$BudgetsTableTableManager(_db, _db.budgets);
+  $$SavingsGoalsTableTableManager get savingsGoals =>
+      $$SavingsGoalsTableTableManager(_db, _db.savingsGoals);
   $$TransfersTableTableManager get transfers =>
       $$TransfersTableTableManager(_db, _db.transfers);
   $$MikaMemoriesTableTableManager get mikaMemories =>
@@ -13090,8 +14385,6 @@ class $AppDatabaseManager {
       $$LoansTableTableManager(_db, _db.loans);
   $$LoanRepaymentsTableTableManager get loanRepayments =>
       $$LoanRepaymentsTableTableManager(_db, _db.loanRepayments);
-  $$SavingsGoalsTableTableManager get savingsGoals =>
-      $$SavingsGoalsTableTableManager(_db, _db.savingsGoals);
   $$SavingsMovementsTableTableManager get savingsMovements =>
       $$SavingsMovementsTableTableManager(_db, _db.savingsMovements);
   $$SavingsIncomeReminderEventsTableTableManager

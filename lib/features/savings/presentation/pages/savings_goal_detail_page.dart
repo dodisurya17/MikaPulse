@@ -28,32 +28,30 @@ class SavingsGoalDetailPage extends ConsumerWidget {
   Future<void> _openMovementSheet(
     BuildContext context,
     SavingsGoalDetails details,
-    SavingsMovementType type, {
-    SavingsMovementEntry? existing,
-  }) async {
+    SavingsSheetMode mode,
+  ) async {
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => SavingsMovementSheet(
-        details: details,
-        movementType: type,
-        existingMovement: existing,
-      ),
+      builder: (_) => SavingsMovementSheet(mode: mode, initialGoal: details),
     );
     if (!context.mounted || saved != true) return;
     PulseToast.show(
       context,
-      existing != null
-          ? 'Savings entry updated.'
-          : (type == SavingsMovementType.withdrawal
-                ? 'Withdrawal recorded and wallet updated.'
-                : 'Savings added and wallet updated.'),
-      title: existing != null
-          ? 'Entry updated'
-          : (type == SavingsMovementType.withdrawal
-                ? 'Withdrawal saved'
-                : 'Savings added'),
+      switch (mode) {
+        SavingsSheetMode.withdrawSavings =>
+          'Withdrawal transferred and recorded in Activity.',
+        SavingsSheetMode.allocateUnallocated =>
+          'Unallocated savings assigned to this goal.',
+        SavingsSheetMode.addSavings =>
+          'Savings transferred and recorded in Activity.',
+      },
+      title: switch (mode) {
+        SavingsSheetMode.withdrawSavings => 'Withdrawal saved',
+        SavingsSheetMode.allocateUnallocated => 'Allocated',
+        SavingsSheetMode.addSavings => 'Savings added',
+      },
     );
   }
 
@@ -317,6 +315,86 @@ class SavingsGoalDetailPage extends ConsumerWidget {
     }
   }
 
+  Future<void> _confirmDeleteGoal(
+    BuildContext context,
+    WidgetRef ref,
+    SavingsGoalDetails details,
+    String walletName,
+  ) async {
+    final allocated = details.currentSaved;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        final tokens = dialogContext.pulseTheme;
+        return AlertDialog(
+          key: const ValueKey('delete-savings-goal-dialog'),
+          backgroundColor: tokens.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(tokens.dynamicCardRadius),
+          ),
+          title: Text(
+            'Delete "${details.goal.name}"?',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: tokens.ink,
+            ),
+          ),
+          content: Text(
+            allocated > 0
+                ? 'This goal currently has ${PulseFormatter.rupiah(allocated)} allocated.\n\n'
+                      'Deleting it will release ${PulseFormatter.rupiah(allocated)} back into '
+                      'unallocated savings inside $walletName. Your actual wallet balance and '
+                      'past transfer history will remain unchanged.'
+                : 'Delete this savings goal? Your wallet balance and past financial history '
+                      'will remain preserved.',
+            style: TextStyle(fontSize: 13, height: 1.45, color: tokens.muted),
+          ),
+          actions: [
+            TextButton(
+              key: const ValueKey('delete-goal-cancel-button'),
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text('Cancel', style: TextStyle(color: tokens.muted)),
+            ),
+            TextButton(
+              key: const ValueKey('delete-goal-confirm-button'),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              style: TextButton.styleFrom(foregroundColor: tokens.expense),
+              child: const Text(
+                'Delete Goal',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+    if (!context.mounted || confirmed != true) return;
+
+    try {
+      final released = await ref
+          .read(savingsRepositoryProvider)
+          .deleteGoal(details.goal.id);
+      if (!context.mounted) return;
+      Navigator.of(context).pop();
+      PulseToast.show(
+        context,
+        released > 0
+            ? 'Goal deleted. ${PulseFormatter.rupiah(released)} moved to unallocated savings.'
+            : 'Savings goal deleted.',
+        title: 'Goal deleted',
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      PulseToast.show(
+        context,
+        error.toString().replaceFirst('Bad state: ', ''),
+        isError: true,
+        title: 'Could not delete goal',
+      );
+    }
+  }
+
   Future<void> _confirmReverseMovement(
     BuildContext context,
     WidgetRef ref,
@@ -397,20 +475,30 @@ class SavingsGoalDetailPage extends ConsumerWidget {
           detailsAsync.maybeWhen(
             data: (details) {
               if (details == null) return const SizedBox.shrink();
+              final walletName =
+                  walletNames[details.goal.fundingWalletId] ?? 'Savings Wallet';
               return PopupMenuButton<String>(
+                key: const ValueKey('goal-detail-overflow-menu'),
                 onSelected: (action) {
-                  if (action == 'edit') {
-                    _openEditGoal(context, details);
-                  } else if (action == 'archive') {
+                  if (action == 'archive') {
                     _toggleArchive(context, ref, details);
+                  } else if (action == 'delete') {
+                    _confirmDeleteGoal(context, ref, details, walletName);
                   }
                 },
                 itemBuilder: (_) => [
-                  const PopupMenuItem(value: 'edit', child: Text('Edit Goal')),
                   PopupMenuItem(
                     value: 'archive',
                     child: Text(
                       details.isArchived ? 'Reopen Goal' : 'Archive Goal',
+                    ),
+                  ),
+                  PopupMenuItem(
+                    key: const ValueKey('goal-detail-delete-menu-item'),
+                    value: 'delete',
+                    child: Text(
+                      'Delete Goal',
+                      style: TextStyle(color: tokens.expense),
                     ),
                   ),
                 ],
@@ -562,7 +650,7 @@ class SavingsGoalDetailPage extends ConsumerWidget {
                         Divider(height: 1, color: tokens.line),
                         const SizedBox(height: 12),
                         _DetailInfoRow(
-                          label: 'Funding Wallet',
+                          label: 'Savings Wallet',
                           value: fundingWalletName,
                         ),
                         const SizedBox(height: 6),
@@ -602,7 +690,7 @@ class SavingsGoalDetailPage extends ConsumerWidget {
                               : () => _openMovementSheet(
                                   context,
                                   details,
-                                  SavingsMovementType.contribution,
+                                  SavingsSheetMode.addSavings,
                                 ),
                           style: ElevatedButton.styleFrom(
                             minimumSize: const Size.fromHeight(46),
@@ -627,7 +715,7 @@ class SavingsGoalDetailPage extends ConsumerWidget {
                               : () => _openMovementSheet(
                                   context,
                                   details,
-                                  SavingsMovementType.withdrawal,
+                                  SavingsSheetMode.withdrawSavings,
                                 ),
                           style: OutlinedButton.styleFrom(
                             minimumSize: const Size.fromHeight(46),
@@ -711,16 +799,6 @@ class SavingsGoalDetailPage extends ConsumerWidget {
                         movement: movement,
                         walletName: walletNames[movement.walletId] ?? 'Wallet',
                         dateText: _dateTimeFormat.format(movement.movementDate),
-                        onEdit: movement.isVoided
-                            ? null
-                            : () => _openMovementSheet(
-                                context,
-                                details,
-                                SavingsMovementType.fromStorageKey(
-                                  movement.type,
-                                ),
-                                existing: movement,
-                              ),
                         onReverse: movement.isVoided
                             ? null
                             : () => _confirmReverseMovement(
@@ -778,28 +856,34 @@ class _MovementHistoryTile extends StatelessWidget {
     required this.movement,
     required this.walletName,
     required this.dateText,
-    required this.onEdit,
     required this.onReverse,
   });
 
   final SavingsMovementEntry movement;
   final String walletName;
   final String dateText;
-  final VoidCallback? onEdit;
   final VoidCallback? onReverse;
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.pulseTheme;
-    final isWithdrawal =
-        SavingsMovementType.fromStorageKey(movement.type) ==
-        SavingsMovementType.withdrawal;
+    final movementType = SavingsMovementType.fromStorageKey(movement.type);
+    final isWithdrawal = movementType == SavingsMovementType.withdrawal;
+    final isAllocation = movementType == SavingsMovementType.allocation;
     final color = movement.isVoided
         ? tokens.muted
-        : (isWithdrawal ? tokens.warning : tokens.income);
+        : (isWithdrawal
+              ? tokens.warning
+              : isAllocation
+              ? tokens.info
+              : tokens.income);
     final surface = movement.isVoided
         ? tokens.surfaceInset
-        : (isWithdrawal ? tokens.warningSurface : tokens.incomeSurface);
+        : (isWithdrawal
+              ? tokens.warningSurface
+              : isAllocation
+              ? tokens.infoSurface
+              : tokens.incomeSurface);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -817,6 +901,8 @@ class _MovementHistoryTile extends StatelessWidget {
             child: Icon(
               isWithdrawal
                   ? Icons.arrow_upward_rounded
+                  : isAllocation
+                  ? Icons.tune_rounded
                   : Icons.arrow_downward_rounded,
               size: 18,
               color: tokens.iconWellForeground(color),
@@ -830,7 +916,7 @@ class _MovementHistoryTile extends StatelessWidget {
                 Row(
                   children: [
                     Text(
-                      isWithdrawal ? 'Withdrawal' : 'Contribution',
+                      movementType.label,
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
@@ -840,6 +926,27 @@ class _MovementHistoryTile extends StatelessWidget {
                         color: movement.isVoided ? tokens.muted : tokens.ink,
                       ),
                     ),
+                    if (movement.isLegacyVirtual) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: tokens.surfaceInset,
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          'Legacy',
+                          style: TextStyle(
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w600,
+                            color: tokens.muted,
+                          ),
+                        ),
+                      ),
+                    ],
                     if (movement.linkedIncomeTransactionId != null) ...[
                       const SizedBox(width: 6),
                       Container(
@@ -913,11 +1020,9 @@ class _MovementHistoryTile extends StatelessWidget {
                   padding: EdgeInsets.zero,
                   iconSize: 18,
                   onSelected: (value) {
-                    if (value == 'edit') onEdit?.call();
                     if (value == 'reverse') onReverse?.call();
                   },
                   itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'edit', child: Text('Edit')),
                     PopupMenuItem(value: 'reverse', child: Text('Reverse')),
                   ],
                 ),

@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,6 +45,17 @@ class _NoOpLoanReminderScheduler implements LoanReminderScheduler {
       true;
 }
 
+Future<void> _settleSavingsProviders(ProviderContainer container) async {
+  for (var i = 0; i < 40; i++) {
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    if (container.read(walletBalancesProvider).hasValue &&
+        container.read(savingsOverviewProvider).hasValue &&
+        container.read(dashboardSummaryProvider).hasValue) {
+      break;
+    }
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -54,7 +65,7 @@ void main() {
 
   group('SavingsCalculator — Pure Domain & Percentage Rules', () {
     test(
-      'calculates suggested amount cleanly for preset and custom percentages',
+      'calculates suggested amount cleanly for preset & custom percentages',
       () {
         expect(
           SavingsCalculator.calculateSuggestedAmount(
@@ -97,15 +108,16 @@ void main() {
     );
   });
 
-  group('SavingsRepository — Goal Management, Accounting, Withdrawals & Safety', () {
+  group('Dedicated Savings Wallets, Real Transfers, Reconciliation & Guards', () {
     late AppDatabase db;
     late WalletRepository walletRepo;
     late SavingsRepository savingsRepo;
     late TransactionRepository txRepo;
     late TransferRepository transferRepo;
     late LoanRepository loanRepo;
-    late int cashWalletId;
-    late int bankWalletId;
+    late int mainWalletId;
+    late int emergencySavingsId;
+    late int holidaySavingsId;
 
     setUp(() async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
@@ -121,17 +133,28 @@ void main() {
         reminderScheduler: _NoOpLoanReminderScheduler(),
       );
 
-      cashWalletId = (await db.select(db.wallets).get()).single.id;
+      // Default Cash wallet -> Main Wallet (Ordinary, Rp 2,000,000)
+      mainWalletId = (await db.select(db.wallets).get()).single.id;
       await walletRepo.updateWallet(
-        id: cashWalletId,
-        name: 'Cash',
+        id: mainWalletId,
+        name: 'Main Wallet',
         type: 'cash',
         currentBalance: 2000000,
+        isSavingsWallet: false,
       );
-      bankWalletId = await walletRepo.addWallet(
-        name: 'Bank BCA',
+
+      // Multiple Dedicated Savings Wallets
+      emergencySavingsId = await walletRepo.addWallet(
+        name: 'Emergency Savings',
         type: 'bank',
-        initialBalance: 5000000,
+        initialBalance: 3000000,
+        isSavingsWallet: true,
+      );
+      holidaySavingsId = await walletRepo.addWallet(
+        name: 'Holiday Savings',
+        type: 'e_wallet',
+        initialBalance: 0,
+        isSavingsWallet: true,
       );
     });
 
@@ -140,474 +163,580 @@ void main() {
     });
 
     test(
-      'creates, edits, archives, and reopens multiple savings goals with validation',
+      'supports converting existing wallet to Savings Wallet without losing balance, multiple Savings Wallets, and blocks unsafe disabling',
       () async {
-        await expectLater(
-          () => savingsRepo.createGoal(
-            name: '   ',
-            targetAmount: 1000000,
-            fundingWalletId: cashWalletId,
-          ),
-          throwsArgumentError,
+        // Create an ordinary wallet with Rp 1,000,000 and convert it to a Savings Wallet.
+        final extraId = await walletRepo.addWallet(
+          name: 'Bank Reserve',
+          type: 'bank',
+          initialBalance: 1000000,
+          isSavingsWallet: false,
         );
-        await expectLater(
-          () => savingsRepo.createGoal(
-            name: 'Invalid Target',
-            targetAmount: 0,
-            fundingWalletId: cashWalletId,
-          ),
-          throwsArgumentError,
-        );
-        await expectLater(
-          () => savingsRepo.createGoal(
-            name: 'Bad Wallet',
-            targetAmount: 500000,
-            fundingWalletId: 99999,
-          ),
-          throwsArgumentError,
-        );
-        await expectLater(
-          () => savingsRepo.createGoal(
-            name: 'Bad Percent 0',
-            targetAmount: 500000,
-            fundingWalletId: cashWalletId,
-            contributionPercentage: 0,
-          ),
-          throwsArgumentError,
-        );
-        await expectLater(
-          () => savingsRepo.createGoal(
-            name: 'Bad Percent > 100',
-            targetAmount: 500000,
-            fundingWalletId: cashWalletId,
-            contributionPercentage: 105,
-          ),
-          throwsArgumentError,
+        await walletRepo.updateWallet(
+          id: extraId,
+          name: 'Bank Reserve',
+          type: 'bank',
+          currentBalance: 1000000,
+          isSavingsWallet: true,
         );
 
-        final goal1 = await savingsRepo.createGoal(
-          name: 'Emergency Fund',
-          targetAmount: 1000000,
-          fundingWalletId: cashWalletId,
-          contributionPercentage: 15,
-          description: 'Rainy day reserve',
+        final extraRow = (await db.select(db.wallets).get()).singleWhere(
+          (w) => w.id == extraId,
         );
-        final goal2 = await savingsRepo.createGoal(
-          name: 'New Laptop',
-          targetAmount: 3000000,
-          fundingWalletId: bankWalletId,
-          contributionPercentage: 12.5,
+        expect(extraRow.isSavingsWallet, isTrue);
+        expect(
+          await savingsRepo.computeAvailableWalletBalance(extraId),
+          1000000,
         );
+        // No artificial income or expense transactions were created.
+        expect(await db.select(db.transactions).get(), isEmpty);
 
-        // Wallet linked to active goal cannot be archived until reassigned.
+        // Cannot disable Savings Wallet while balance > 0!
         await expectLater(
-          () => walletRepo.setArchived(id: bankWalletId, archived: true),
+          () => walletRepo.updateWallet(
+            id: extraId,
+            name: 'Bank Reserve',
+            type: 'bank',
+            currentBalance: 1000000,
+            isSavingsWallet: false,
+          ),
           throwsStateError,
         );
 
-        // Edit goal preserves existing settings & updates cleanly.
-        await savingsRepo.updateGoal(
-          goalId: goal1,
-          name: 'Emergency Reserve',
-          targetAmount: 1500000,
-          fundingWalletId: cashWalletId,
-          contributionPercentage: 20,
-          reminderEnabled: false,
+        // Create an active goal in Holiday Savings (balance 0) -> disabling must still fail!
+        final tripGoal = await savingsRepo.createGoal(
+          name: 'Japan Trip',
+          targetAmount: 5000000,
+          savingsWalletId: holidaySavingsId,
         );
-
-        final goals = await db.select(db.savingsGoals).get();
-        expect(goals, hasLength(2));
-        final updated1 = goals.singleWhere((g) => g.id == goal1);
-        expect(updated1.name, 'Emergency Reserve');
-        expect(updated1.targetAmount, 1500000);
-        expect(updated1.contributionPercentage, 20);
-        expect(updated1.reminderEnabled, isFalse);
-
-        // Archive and reopen goal2.
-        await savingsRepo.setArchived(goalId: goal2, archived: true);
-        var goal2Row = (await db.select(db.savingsGoals).get()).singleWhere(
-          (g) => g.id == goal2,
-        );
-        expect(goal2Row.isArchived, isTrue);
-
         await expectLater(
-          () => savingsRepo.contribute(goalId: goal2, amount: 100000),
+          () => walletRepo.updateWallet(
+            id: holidaySavingsId,
+            name: 'Holiday Savings',
+            type: 'e_wallet',
+            currentBalance: 0,
+            isSavingsWallet: false,
+          ),
           throwsStateError,
         );
 
-        await savingsRepo.setArchived(goalId: goal2, archived: false);
-        goal2Row = (await db.select(db.savingsGoals).get()).singleWhere(
-          (g) => g.id == goal2,
+        // Archive goal (0 balance, 0 allocations, 0 active goals) -> disabling succeeds!
+        await savingsRepo.setArchived(goalId: tripGoal, archived: true);
+        await walletRepo.updateWallet(
+          id: holidaySavingsId,
+          name: 'Holiday Savings',
+          type: 'e_wallet',
+          currentBalance: 0,
+          isSavingsWallet: false,
         );
-        expect(goal2Row.isArchived, isFalse);
+        final updatedHoliday = (await db.select(db.wallets).get()).singleWhere(
+          (w) => w.id == holidaySavingsId,
+        );
+        expect(updatedHoliday.isSavingsWallet, isFalse);
       },
     );
 
     test(
-      'enforces exact accounting: contributions reduce wallet without inflating expenses; withdrawals restore wallet without inflating income',
+      'executes real wallet-to-wallet savings transfer: updates both balances, keeps Total Wallet Balance unchanged, increases Total Savings, and excludes from Income/Expense',
       () async {
-        final goalId = await savingsRepo.createGoal(
-          name: 'Emergency Fund',
-          targetAmount: 1000000,
-          fundingWalletId: cashWalletId,
-        );
-
-        // Reject 0, negative, and insufficient balance contributions.
+        // Reject invalid destinations (ordinary wallet), same wallet, 0, and insufficient source funds.
         await expectLater(
-          () => savingsRepo.contribute(goalId: goalId, amount: 0),
+          () => savingsRepo.contributeTransfer(
+            sourceWalletId: mainWalletId,
+            destinationSavingsWalletId: mainWalletId,
+            amount: 100000,
+          ),
+          throwsArgumentError,
+        );
+        final otherOrdinary = await walletRepo.addWallet(
+          name: 'Daily Cash',
+          type: 'cash',
+          initialBalance: 500000,
+          isSavingsWallet: false,
+        );
+        await expectLater(
+          () => savingsRepo.contributeTransfer(
+            sourceWalletId: mainWalletId,
+            destinationSavingsWalletId: otherOrdinary,
+            amount: 100000,
+          ),
           throwsArgumentError,
         );
         await expectLater(
-          () => savingsRepo.contribute(goalId: goalId, amount: -50000),
+          () => savingsRepo.contributeTransfer(
+            sourceWalletId: mainWalletId,
+            destinationSavingsWalletId: emergencySavingsId,
+            amount: 0,
+          ),
           throwsArgumentError,
         );
         await expectLater(
-          () => savingsRepo.contribute(goalId: goalId, amount: 2500000),
-          throwsArgumentError,
-        );
-
-        // Contribute Rp 300,000 from Cash (Rp 2,000,000 -> Rp 1,700,000).
-        await savingsRepo.contribute(goalId: goalId, amount: 300000);
-        expect(
-          await savingsRepo.computeAvailableWalletBalance(cashWalletId),
-          1700000,
-        );
-
-        // Lending validation respects the reduced wallet balance (1.7M available, not 2.0M).
-        await expectLater(
-          () => loanRepo.createLoan(
-            borrowerName: 'Teman',
-            amount: 1800000,
-            sourceWalletId: cashWalletId,
-            loanDate: DateTime(2026, 12, 20),
+          () => savingsRepo.contributeTransfer(
+            sourceWalletId: mainWalletId,
+            destinationSavingsWalletId: emergencySavingsId,
+            amount: 2500000,
           ),
           throwsArgumentError,
         );
 
-        // Verify Riverpod WalletBalance, Total Balance, Savings Overview, and Dashboard.
+        // Goals inside Emergency Savings must only accept dedicated Savings Wallets.
+        await expectLater(
+          () => savingsRepo.createGoal(
+            name: 'Bad Goal',
+            targetAmount: 1000000,
+            savingsWalletId: mainWalletId,
+          ),
+          throwsArgumentError,
+        );
+
+        final emergencyGoalId = await savingsRepo.createGoal(
+          name: 'Emergency Fund',
+          targetAmount: 3000000,
+          savingsWalletId: emergencySavingsId,
+        );
+        final medicalGoalId = await savingsRepo.createGoal(
+          name: 'Medical Reserve',
+          targetAmount: 1000000,
+          savingsWalletId: emergencySavingsId,
+        );
+
+        // Transfer Rp 500,000 from Main Wallet (2M -> 1.5M) to Emergency Savings (3M -> 3.5M),
+        // assigned to Emergency Fund Goal.
+        final transferId = await savingsRepo.contributeTransfer(
+          sourceWalletId: mainWalletId,
+          destinationSavingsWalletId: emergencySavingsId,
+          amount: 500000,
+          goalId: emergencyGoalId,
+          note: 'Monthly reserve',
+        );
+
+        // Allocate Rp 1,000,000 of existing unallocated balance in Emergency Savings to Medical Reserve.
+        await savingsRepo.allocateUnallocatedToGoal(
+          goalId: medicalGoalId,
+          amount: 1000000,
+        );
+
         final container = ProviderContainer(
           overrides: [appDatabaseProvider.overrideWithValue(db)],
         );
         addTearDown(container.dispose);
+        final subWallets = container.listen(walletBalancesProvider, (_, _) {});
+        final subSavings = container.listen(savingsOverviewProvider, (_, _) {});
+        final subDash = container.listen(dashboardSummaryProvider, (_, _) {});
+        addTearDown(subWallets.close);
+        addTearDown(subSavings.close);
+        addTearDown(subDash.close);
+        await _settleSavingsProviders(container);
 
-        final subWalletBalances = container.listen(
-          walletBalancesProvider,
-          (_, _) {},
+        // Exact balances:
+        // Main Wallet: 2,000,000 - 500,000 = 1,500,000
+        // Emergency Savings: 3,000,000 + 500,000 = 3,500,000
+        // Daily Cash: 500,000, Holiday Savings: 0
+        // Total Wallet Balance: 5,500,000 (UNCHANGED!)
+        expect(
+          await savingsRepo.computeAvailableWalletBalance(mainWalletId),
+          1500000,
         );
-        final subSavingsOverview = container.listen(
-          savingsOverviewProvider,
-          (_, _) {},
+        expect(
+          await savingsRepo.computeAvailableWalletBalance(emergencySavingsId),
+          3500000,
         );
-        final subDashboard = container.listen(
-          dashboardSummaryProvider,
-          (_, _) {},
-        );
-        addTearDown(subWalletBalances.close);
-        addTearDown(subSavingsOverview.close);
-        addTearDown(subDashboard.close);
-
-        Future<void> settleStreams() async {
-          for (var i = 0; i < 40; i++) {
-            await Future<void>.delayed(const Duration(milliseconds: 20));
-            if (container.read(walletBalancesProvider).hasValue &&
-                container.read(savingsOverviewProvider).hasValue &&
-                container.read(dashboardSummaryProvider).hasValue) {
-              break;
-            }
-          }
-        }
-
-        await settleStreams();
-
-        final walletBalances = container
-            .read(walletBalancesProvider)
-            .requireValue;
-        final cashBalance = walletBalances.singleWhere(
-          (wb) => wb.wallet.id == cashWalletId,
-        );
-        expect(cashBalance.balance, 1700000);
-        expect(cashBalance.totalSavingsOut, 300000);
-        expect(cashBalance.totalSavingsIn, 0);
-
-        // Total Balance = available cash across wallets (1.7M + 5M = 6.7M).
-        // Total Savings = 300k tracked separately (combined assets = 7.0M, no double-counting!).
         expect(
           container.read(totalWalletBalanceProvider).requireValue,
-          6700000,
+          5500000,
         );
+
+        // Reconciliation on Emergency Savings:
+        // Actual = 3,500,000
+        // Goal allocations = 500,000 (Emergency) + 1,000,000 (Medical) = 1,500,000
+        // Unallocated = 2,000,000
+        // 1,500,000 + 2,000,000 = 3,500,000 (NO DOUBLE-COUNTING!)
         final overview = container.read(savingsOverviewProvider).requireValue;
-        expect(overview.totalSavings, 300000);
-        expect(overview.activeCount, 1);
-        expect(overview.completedCount, 0);
+        expect(overview.totalSavings, 3500000);
+        expect(overview.totalAllocated, 1500000);
+        expect(overview.totalUnallocated, 2000000);
 
-        // Dashboard ordinary income and expenses must both remain Rp 0!
-        final dashboard = container.read(dashboardSummaryProvider).requireValue;
-        expect(dashboard.totalIncome, 0);
-        expect(dashboard.totalExpense, 0);
-        expect(dashboard.totalBalance, 6700000);
+        final emergencySummary = overview.savingsWallets.singleWhere(
+          (w) => w.wallet.id == emergencySavingsId,
+        );
+        expect(emergencySummary.actualBalance, 3500000);
+        expect(emergencySummary.totalAllocated, 1500000);
+        expect(emergencySummary.unallocatedBalance, 2000000);
 
-        // Contribute remaining Rp 700,000 -> goal reaches Rp 1,000,000 (Completed!).
-        await savingsRepo.contribute(goalId: goalId, amount: 700000);
-        await Future<void>.delayed(const Duration(milliseconds: 30));
-        var goalDetails = container
-            .read(savingsGoalDetailsProvider(goalId))
-            .requireValue!;
-        expect(goalDetails.currentSaved, 1000000);
-        expect(goalDetails.status, SavingsGoalStatus.completed);
-        expect(goalDetails.progressPercentage, closeTo(100.0, 0.001));
+        // Dashboard Income & Expense remain Rp 0!
+        final dash = container.read(dashboardSummaryProvider).requireValue;
+        expect(dash.totalIncome, 0);
+        expect(dash.totalExpense, 0);
+        expect(dash.totalBalance, 5500000);
 
-        // Cannot withdraw more than saved balance.
+        // One logical transfer record exists in `transfers` linking both wallets.
+        final transfers = await db.select(db.transfers).get();
+        expect(transfers, hasLength(1));
+        expect(transfers.single.id, transferId);
+        expect(transfers.single.kind, 'savings_contribution');
+        expect(transfers.single.savingsGoalId, emergencyGoalId);
+
+        // Spending & generic transfer protection: cannot reduce Emergency Savings
+        // below its Rp 1,500,000 allocated goals (so max unallocated outflow is 2,000,000)!
         await expectLater(
-          () => savingsRepo.withdraw(goalId: goalId, amount: 1100000),
+          () => txRepo.addTransaction(
+            title: 'Big Expense',
+            amount: 2100000,
+            type: 'expense',
+            category: 'Other',
+            transactionDate: DateTime(2026, 12, 28),
+            walletId: emergencySavingsId,
+          ),
+          throwsStateError,
+        );
+        await expectLater(
+          () => transferRepo.addTransfer(
+            sourceWalletId: emergencySavingsId,
+            destinationWalletId: mainWalletId,
+            amount: 2100000,
+            transferDate: DateTime(2026, 12, 28),
+          ),
+          throwsStateError,
+        );
+        await expectLater(
+          () => loanRepo.createLoan(
+            borrowerName: 'Teman',
+            amount: 2100000,
+            sourceWalletId: emergencySavingsId,
+            loanDate: DateTime(2026, 12, 28),
+          ),
+          throwsStateError,
+        );
+        await expectLater(
+          () => walletRepo.updateWallet(
+            id: emergencySavingsId,
+            name: 'Emergency Savings',
+            type: 'bank',
+            currentBalance: 1400000,
+          ),
+          throwsStateError,
+        );
+
+        // Unallocated withdrawal cannot consume goal allocations (max 2,000,000).
+        await expectLater(
+          () => savingsRepo.withdrawTransfer(
+            sourceSavingsWalletId: emergencySavingsId,
+            destinationWalletId: mainWalletId,
+            amount: 2100000,
+            goalId: null,
+          ),
           throwsArgumentError,
         );
 
-        // Partial withdrawal Rp 400,000 into Bank BCA -> goal drops to 600k (In Progress)
-        // and Bank BCA rises from 5,000,000 to 5,400,000 without counting as income.
-        await savingsRepo.withdraw(
-          goalId: goalId,
-          destinationWalletId: bankWalletId,
-          amount: 400000,
+        // Goal withdrawal cannot exceed goal allocation (Emergency Fund has 500,000).
+        await expectLater(
+          () => savingsRepo.withdrawTransfer(
+            sourceSavingsWalletId: emergencySavingsId,
+            destinationWalletId: mainWalletId,
+            amount: 600000,
+            goalId: emergencyGoalId,
+          ),
+          throwsArgumentError,
         );
-        await Future<void>.delayed(const Duration(milliseconds: 30));
 
-        goalDetails = container
-            .read(savingsGoalDetailsProvider(goalId))
+        // Partial goal withdrawal Rp 200,000: Emergency Savings 3.5M -> 3.3M, Main 1.5M -> 1.7M.
+        await savingsRepo.withdrawTransfer(
+          sourceSavingsWalletId: emergencySavingsId,
+          destinationWalletId: mainWalletId,
+          amount: 200000,
+          goalId: emergencyGoalId,
+        );
+        expect(
+          await savingsRepo.computeAvailableWalletBalance(emergencySavingsId),
+          3300000,
+        );
+        expect(
+          await savingsRepo.computeAvailableWalletBalance(mainWalletId),
+          1700000,
+        );
+        await _settleSavingsProviders(container);
+        final updatedGoal = container
+            .read(savingsGoalDetailsProvider(emergencyGoalId))
             .requireValue!;
-        expect(goalDetails.currentSaved, 600000);
-        expect(goalDetails.status, SavingsGoalStatus.inProgress);
-        expect(
-          await savingsRepo.computeAvailableWalletBalance(bankWalletId),
-          5400000,
+        expect(updatedGoal.currentSaved, 300000);
+        await savingsRepo.withdrawTransfer(
+          sourceSavingsWalletId: emergencySavingsId,
+          destinationWalletId: mainWalletId,
+          amount: 300000,
+          goalId: emergencyGoalId,
         );
+        await _settleSavingsProviders(container);
         expect(
-          await savingsRepo.computeAvailableWalletBalance(cashWalletId),
-          1000000,
-        );
-        expect(
-          container.read(dashboardSummaryProvider).requireValue.totalIncome,
-          0,
-        );
-        expect(
-          container.read(dashboardSummaryProvider).requireValue.totalExpense,
-          0,
-        );
-
-        // Wallet balance reconciliation (updateWallet) accounts for savings movements.
-        await walletRepo.updateWallet(
-          id: cashWalletId,
-          name: 'Cash',
-          type: 'cash',
-          currentBalance: 1200000,
-        );
-        expect(
-          await savingsRepo.computeAvailableWalletBalance(cashWalletId),
-          1200000,
-        );
-
-        // Full withdrawal of remaining Rp 600,000 -> goal returns to Rp 0 (Not Started).
-        await savingsRepo.withdraw(goalId: goalId, amount: 600000);
-        await Future<void>.delayed(const Duration(milliseconds: 30));
-        goalDetails = container
-            .read(savingsGoalDetailsProvider(goalId))
-            .requireValue!;
-        expect(goalDetails.currentSaved, 0);
-        expect(goalDetails.status, SavingsGoalStatus.notStarted);
-        expect(
-          await savingsRepo.computeAvailableWalletBalance(cashWalletId),
-          1800000,
+          container
+              .read(savingsGoalDetailsProvider(emergencyGoalId))
+              .requireValue!
+              .status,
+          SavingsGoalStatus.notStarted,
         );
       },
     );
 
     test(
-      'supports safe movement edit and soft-void reversal while preserving audit trail',
+      'fixes double-counting: legacy v10 allocations inside a Savings Wallet reconcile strictly to Total Savings = Actual Savings Wallet Balance',
       () async {
-        final goalId = await savingsRepo.createGoal(
-          name: 'Vacation',
+        // Reproduce exact screenshot scenario:
+        // Neo Bank Savings Wallet actual balance = Rp 1,586,000
+        // Goal allocation (including legacy v10 record) = Rp 1,586,000
+        // Expected: Total Savings = Rp 1,586,000, Allocated = Rp 1,586,000, Unallocated = Rp 0!
+        final neoBankId = await walletRepo.addWallet(
+          name: 'Neo Bank',
+          type: 'bank',
+          initialBalance: 0,
+          isSavingsWallet: true,
+        );
+        final neoGoalId = await savingsRepo.createGoal(
+          name: 'Tabungan Neo',
+          targetAmount: 5000000,
+          savingsWalletId: neoBankId,
+        );
+        await db
+            .into(db.savingsMovements)
+            .insert(
+              SavingsMovementsCompanion.insert(
+                goalId: neoGoalId,
+                walletId: neoBankId,
+                type: 'contribution',
+                amount: 1586000,
+                movementDate: DateTime(2026, 12, 20),
+                isLegacyVirtual: const Value(true),
+              ),
+            );
+        // Set Neo Bank's actual current balance to Rp 1,586,000 (just like user's device).
+        await walletRepo.updateWallet(
+          id: neoBankId,
+          name: 'Neo Bank',
+          type: 'bank',
+          currentBalance: 1586000,
+          isSavingsWallet: true,
+        );
+
+        // Zero out default emergencySavingsId for a clean single-wallet assertion.
+        await walletRepo.updateWallet(
+          id: emergencySavingsId,
+          name: 'Emergency Savings',
+          type: 'bank',
+          currentBalance: 0,
+          isSavingsWallet: true,
+        );
+
+        final container = ProviderContainer(
+          overrides: [appDatabaseProvider.overrideWithValue(db)],
+        );
+        addTearDown(container.dispose);
+        final subW = container.listen(walletBalancesProvider, (_, _) {});
+        final subS = container.listen(savingsOverviewProvider, (_, _) {});
+        addTearDown(subW.close);
+        addTearDown(subS.close);
+        await _settleSavingsProviders(container);
+
+        final overview = container.read(savingsOverviewProvider).requireValue;
+        expect(overview.totalSavings, 1586000);
+        expect(overview.totalAllocated, 1586000);
+        expect(overview.totalUnallocated, 0);
+        expect(
+          overview.totalSavings,
+          overview.totalAllocated + overview.totalUnallocated,
+        );
+      },
+    );
+
+    test(
+      'safely deletes a goal: releases allocation to unallocated savings without altering wallet balance or transfer history, and is idempotent',
+      () async {
+        // Setup matching Section 4 example:
+        // Savings Wallet = Rp 2,000,000, Goal A = Rp 1,200,000, Other Goal = Rp 500,000, Unallocated = Rp 300,000.
+        await walletRepo.updateWallet(
+          id: emergencySavingsId,
+          name: 'Emergency Savings',
+          type: 'bank',
+          currentBalance: 2000000,
+          isSavingsWallet: true,
+        );
+        final goalA = await savingsRepo.createGoal(
+          name: 'Goal A',
+          targetAmount: 2000000,
+          savingsWalletId: emergencySavingsId,
+        );
+        final otherGoal = await savingsRepo.createGoal(
+          name: 'Other Goal',
           targetAmount: 1000000,
-          fundingWalletId: cashWalletId,
+          savingsWalletId: emergencySavingsId,
+        );
+        final zeroGoal = await savingsRepo.createGoal(
+          name: 'Empty Goal',
+          targetAmount: 500000,
+          savingsWalletId: emergencySavingsId,
         );
 
-        final movementId = await savingsRepo.contribute(
-          goalId: goalId,
-          amount: 400000,
-          note: 'Initial save',
+        await savingsRepo.allocateUnallocatedToGoal(
+          goalId: goalA,
+          amount: 1200000,
         );
-        expect(
-          await savingsRepo.computeAvailableWalletBalance(cashWalletId),
-          1600000,
-        );
-
-        // Edit contribution from 400k -> 500k.
-        await savingsRepo.updateMovement(
-          movementId: movementId,
+        await savingsRepo.allocateUnallocatedToGoal(
+          goalId: otherGoal,
           amount: 500000,
-          walletId: cashWalletId,
-          movementDate: DateTime(2026, 12, 22),
-          note: 'Adjusted save',
-        );
-        expect(
-          await savingsRepo.computeAvailableWalletBalance(cashWalletId),
-          1500000,
         );
 
-        // Reverse (soft-void) contribution -> restores Cash to 2,000,000 and keeps history row.
-        await savingsRepo.voidMovement(movementId);
+        final transfersBefore = (await db.select(db.transfers).get()).length;
+
+        // Delete Goal A -> releases Rp 1,200,000 back to unallocated savings.
+        final released = await savingsRepo.deleteGoal(goalA);
+        expect(released, 1200000);
+
+        // Repeated delete call is idempotent (0 released, no duplicate release entry).
+        final repeatedRelease = await savingsRepo.deleteGoal(goalA);
+        expect(repeatedRelease, 0);
+
+        // Delete zero-allocation goal cleanly.
+        expect(await savingsRepo.deleteGoal(zeroGoal), 0);
+
+        // Actual wallet balance and transfer table remain 100% untouched!
         expect(
-          await savingsRepo.computeAvailableWalletBalance(cashWalletId),
+          await savingsRepo.computeAvailableWalletBalance(emergencySavingsId),
           2000000,
         );
-        final rows = await db.select(db.savingsMovements).get();
-        expect(rows, hasLength(1));
-        expect(rows.single.isVoided, isTrue);
+        expect((await db.select(db.transfers).get()).length, transfersBefore);
+
+        final container = ProviderContainer(
+          overrides: [appDatabaseProvider.overrideWithValue(db)],
+        );
+        addTearDown(container.dispose);
+        final subW = container.listen(walletBalancesProvider, (_, _) {});
+        final subS = container.listen(savingsOverviewProvider, (_, _) {});
+        addTearDown(subW.close);
+        addTearDown(subS.close);
+        await _settleSavingsProviders(container);
+
+        final overview = container.read(savingsOverviewProvider).requireValue;
+        expect(overview.totalSavings, 2000000);
+        expect(overview.totalAllocated, 500000);
+        expect(overview.totalUnallocated, 1500000);
+        expect(overview.goals.map((g) => g.goal.id), [otherGoal]);
       },
     );
 
     test(
-      'enforces income reminder eligibility, wallet matching, and idempotency',
+      'handles income reminders for ordinary wallet vs direct Savings Wallet income and enforces idempotency',
       () async {
-        final cashGoalActive = await savingsRepo.createGoal(
-          name: 'Cash Goal 10%',
-          targetAmount: 1000000,
-          fundingWalletId: cashWalletId,
+        final goalId = await savingsRepo.createGoal(
+          name: 'Emergency Fund',
+          targetAmount: 2000000,
+          savingsWalletId: emergencySavingsId,
           reminderEnabled: true,
           contributionPercentage: 10,
         );
-        await savingsRepo.createGoal(
-          name: 'Cash Goal Disabled',
-          targetAmount: 1000000,
-          fundingWalletId: cashWalletId,
-          reminderEnabled: false,
-          contributionPercentage: 15,
-        );
-        await savingsRepo.createGoal(
-          name: 'Bank Goal 20%',
-          targetAmount: 2000000,
-          fundingWalletId: bankWalletId,
-          reminderEnabled: true,
-          contributionPercentage: 20,
-        );
 
-        final incomeTxId = await txRepo.addTransaction(
+        // 1. Income into Ordinary Wallet -> transferToSavingsWallet plan.
+        final ordinaryIncomeId = await txRepo.addTransaction(
           title: 'Salary',
           amount: 5000000,
           type: 'income',
           category: 'Salary',
           transactionDate: DateTime(2026, 12, 25),
-          walletId: cashWalletId,
+          walletId: mainWalletId,
         );
-
-        // Only the enabled active goal linked to Cash matches.
-        final eligible = await savingsRepo.findEligibleGoalsForIncome(
-          incomeTransactionId: incomeTxId,
-          walletId: cashWalletId,
+        final plan = await savingsRepo.findIncomeReminderPlan(
+          incomeTransactionId: ordinaryIncomeId,
+          incomeWalletId: mainWalletId,
         );
-        expect(eligible.map((g) => g.goal.id), [cashGoalActive]);
+        expect(plan, isNotNull);
+        expect(plan!.mode, IncomeSavingsReminderMode.transferToSavingsWallet);
+        expect(plan.sourceWallet.id, mainWalletId);
+        expect(plan.defaultSavingsWalletId, emergencySavingsId);
+        expect(plan.defaultGoalId, goalId);
 
-        // Confirm contribution linked to incomeTxId -> atomic + idempotent!
-        await savingsRepo.contribute(
-          goalId: cashGoalActive,
+        // Confirm transfer -> idempotency prevents duplicate submission!
+        await savingsRepo.contributeTransfer(
+          sourceWalletId: mainWalletId,
+          destinationSavingsWalletId: emergencySavingsId,
           amount: 500000,
-          linkedIncomeTransactionId: incomeTxId,
+          goalId: goalId,
+          linkedIncomeTransactionId: ordinaryIncomeId,
         );
-
-        // Repeated submission for the same income event is rejected!
         await expectLater(
-          () => savingsRepo.contribute(
-            goalId: cashGoalActive,
+          () => savingsRepo.contributeTransfer(
+            sourceWalletId: mainWalletId,
+            destinationSavingsWalletId: emergencySavingsId,
             amount: 500000,
-            linkedIncomeTransactionId: incomeTxId,
+            goalId: goalId,
+            linkedIncomeTransactionId: ordinaryIncomeId,
           ),
           throwsStateError,
         );
-
-        // Subsequent lookup returns empty list so no duplicate dialog can appear.
         expect(
-          await savingsRepo.findEligibleGoalsForIncome(
-            incomeTransactionId: incomeTxId,
-            walletId: cashWalletId,
+          await savingsRepo.findIncomeReminderPlan(
+            incomeTransactionId: ordinaryIncomeId,
+            incomeWalletId: mainWalletId,
           ),
-          isEmpty,
+          isNull,
         );
 
-        // Skipping an income reminder also persists idempotently.
-        final secondIncomeTxId = await txRepo.addTransaction(
-          title: 'Bonus',
+        // 2. Income directly into a Savings Wallet -> allocateInSavingsWallet (NO redundant transfer!).
+        final directSavingsIncomeId = await txRepo.addTransaction(
+          title: 'Interest',
           amount: 1000000,
           type: 'income',
           category: 'Salary',
           transactionDate: DateTime(2026, 12, 26),
-          walletId: cashWalletId,
+          walletId: emergencySavingsId,
         );
-        await savingsRepo.markIncomeReminderSkipped(secondIncomeTxId);
-        await savingsRepo.markIncomeReminderSkipped(secondIncomeTxId);
+        final directPlan = await savingsRepo.findIncomeReminderPlan(
+          incomeTransactionId: directSavingsIncomeId,
+          incomeWalletId: emergencySavingsId,
+        );
+        expect(directPlan, isNotNull);
         expect(
-          await savingsRepo.findEligibleGoalsForIncome(
-            incomeTransactionId: secondIncomeTxId,
-            walletId: cashWalletId,
-          ),
-          isEmpty,
+          directPlan!.mode,
+          IncomeSavingsReminderMode.allocateInSavingsWallet,
         );
 
-        // Transfers and loan repayments do not create income reminder events.
-        await transferRepo.addTransfer(
-          sourceWalletId: bankWalletId,
-          destinationWalletId: cashWalletId,
-          amount: 200000,
-          transferDate: DateTime(2026, 12, 26),
-        );
-        final loanId = await loanRepo.createLoan(
-          borrowerName: 'Andi',
+        final transferCountBefore =
+            (await db.select(db.transfers).get()).length;
+        await savingsRepo.allocateUnallocatedToGoal(
+          goalId: goalId,
           amount: 100000,
-          sourceWalletId: cashWalletId,
-          loanDate: DateTime(2026, 12, 26),
+          linkedIncomeTransactionId: directSavingsIncomeId,
         );
-        await loanRepo.recordRepayment(
-          loanId: loanId,
-          destinationWalletId: cashWalletId,
-          amount: 100000,
-          repaymentDate: DateTime(2026, 12, 27),
+        // Zero new wallet transfers created for direct Savings Wallet allocation!
+        expect(
+          (await db.select(db.transfers).get()).length,
+          transferCountBefore,
         );
-        final events = await db.select(db.savingsIncomeReminderEvents).get();
-        expect(events, hasLength(2));
       },
     );
 
     test(
-      'includes savings data in Cloud & Local backups and restores older backups cleanly',
+      'backups include isSavingsWallet, savings transfers, and goal allocations without duplicating transfers on restore, and legacy backups still restore',
       () async {
         final goalId = await savingsRepo.createGoal(
           name: 'Education',
           targetAmount: 2000000,
-          fundingWalletId: cashWalletId,
+          savingsWalletId: emergencySavingsId,
           contributionPercentage: 15,
         );
-        final incomeId = await txRepo.addTransaction(
-          title: 'Salary',
-          amount: 1000000,
-          type: 'income',
-          category: 'Salary',
-          transactionDate: DateTime(2026, 12, 20),
-          walletId: cashWalletId,
-        );
-        await savingsRepo.contribute(
+        await savingsRepo.contributeTransfer(
+          sourceWalletId: mainWalletId,
+          destinationSavingsWalletId: emergencySavingsId,
+          amount: 400000,
           goalId: goalId,
-          amount: 150000,
-          linkedIncomeTransactionId: incomeId,
         );
 
-        // Cloud backup snapshot contains all 3 savings tables and passes integrity check.
         final cloudService = PulseBackupService(db, useIsolateEncoding: false);
         final bundle = await cloudService.buildValidatedSnapshot();
-        final counts = bundle.payload['recordCounts'] as Map<String, int>;
-        expect(counts['savings_goals'], 1);
-        expect(counts['savings_movements'], 1);
-        expect(counts['savings_income_reminder_events'], 1);
+        final data = bundle.payload['data'] as Map<String, Object?>;
+        final walletsJson = data['wallets'] as List;
+        final emergencyJson = walletsJson
+            .cast<Map<String, Object?>>()
+            .singleWhere((w) => w['id'] == emergencySavingsId);
+        expect(emergencyJson['isSavingsWallet'], isTrue);
 
-        // Local encrypted backup -> restore into fresh DB preserves all savings records.
         final tempDir = await Directory.systemTemp.createTemp(
-          'pulse_savings_backup_test_',
+          'pulse_real_savings_backup_',
         );
         addTearDown(() async {
           if (await tempDir.exists()) await tempDir.delete(recursive: true);
@@ -625,96 +754,102 @@ void main() {
 
         final restoredDb = AppDatabase.forTesting(NativeDatabase.memory());
         addTearDown(restoredDb.close);
-        final restoredLocalBackup = PulseLocalBackupService(
+        final restoredBackup = PulseLocalBackupService(
           restoredDb,
           crypto: fastCrypto,
           backupDirectoryResolver: () async => tempDir,
         );
-        await restoredLocalBackup.restoreFromBackup(
+        await restoredBackup.restoreFromBackup(
           file: backupResult.file,
           passphrase: 'strong-pass-123',
         );
 
+        // No duplicate transfers or movements on restore, balances exact!
+        final restoredTransfers = await restoredDb
+            .select(restoredDb.transfers)
+            .get();
+        expect(restoredTransfers, hasLength(1));
+        expect(restoredTransfers.single.kind, 'savings_contribution');
+        expect(restoredTransfers.single.savingsGoalId, goalId);
+
+        final restoredRepo = SavingsRepository(restoredDb);
         expect(
-          await restoredDb.select(restoredDb.savingsGoals).get(),
-          hasLength(1),
+          await restoredRepo.computeAvailableWalletBalance(mainWalletId),
+          1600000,
         );
         expect(
-          await restoredDb.select(restoredDb.savingsMovements).get(),
-          hasLength(1),
-        );
-        expect(
-          await restoredDb.select(restoredDb.savingsIncomeReminderEvents).get(),
-          hasLength(1),
-        );
-        final restoredSavingsRepo = SavingsRepository(restoredDb);
-        expect(
-          await restoredSavingsRepo.isIncomeReminderHandled(incomeId),
-          isTrue,
+          await restoredRepo.computeAvailableWalletBalance(emergencySavingsId),
+          3400000,
         );
 
-        // Backward compatibility: older JSON backup WITHOUT savings tables restores cleanly.
-        final legacyPayload = <String, Object?>{
-          'format': 'pulse_database_backup',
-          'backupFormatVersion': 1,
-          'data': <String, Object?>{
-            'wallets': [
-              {
-                'id': 1,
-                'name': 'Cash',
-                'type': 'cash',
-                'initialBalance': 900000,
-                'isArchived': false,
-                'createdAt': DateTime(2026, 1, 1).toIso8601String(),
-              },
-            ],
-            'transactions': const <Object?>[],
-            'budgets': const <Object?>[],
-            'transfers': const <Object?>[],
-            'mika_memories': const <Object?>[],
-            'mika_conversations': const <Object?>[],
-            'mika_conversation_messages': const <Object?>[],
-            'app_notifications': const <Object?>[],
-            'app_profiles': [
-              {
-                'id': 1,
-                'displayName': 'Odi',
-                'updatedAt': DateTime(2026, 1, 1).toIso8601String(),
-              },
-            ],
-          },
-        };
+        // Older plain JSON backup without v11 fields still restores cleanly.
         final legacyFile = File(
-          '${tempDir.path}${Platform.pathSeparator}legacy_v9.json',
+          '${tempDir.path}${Platform.pathSeparator}legacy.json',
         );
-        await legacyFile.writeAsString(jsonEncode(legacyPayload));
-
-        await restoredLocalBackup.restoreFromBackup(file: legacyFile);
-        expect(await restoredDb.select(restoredDb.wallets).get(), hasLength(1));
-        expect(await restoredDb.select(restoredDb.savingsGoals).get(), isEmpty);
-        expect(
-          await restoredDb.select(restoredDb.savingsMovements).get(),
-          isEmpty,
+        await legacyFile.writeAsString(
+          jsonEncode({
+            'format': 'pulse_database_backup',
+            'backupFormatVersion': 1,
+            'data': {
+              'wallets': [
+                {
+                  'id': 1,
+                  'name': 'Old Cash',
+                  'type': 'cash',
+                  'initialBalance': 750000,
+                  'isArchived': false,
+                  'createdAt': DateTime(2026, 1, 1).toIso8601String(),
+                },
+              ],
+              'transactions': const <Object?>[],
+              'budgets': const <Object?>[],
+              'transfers': const <Object?>[],
+              'mika_memories': const <Object?>[],
+              'mika_conversations': const <Object?>[],
+              'mika_conversation_messages': const <Object?>[],
+              'app_notifications': const <Object?>[],
+              'app_profiles': [
+                {
+                  'id': 1,
+                  'displayName': 'Odi',
+                  'updatedAt': DateTime(2026, 1, 1).toIso8601String(),
+                },
+              ],
+            },
+          }),
         );
+        await restoredBackup.restoreFromBackup(file: legacyFile);
+        final legacyWallets = await restoredDb.select(restoredDb.wallets).get();
+        expect(legacyWallets, hasLength(1));
+        expect(legacyWallets.single.isSavingsWallet, isFalse);
       },
     );
   });
 
-  group('Savings UI & Income-Based Savings Reminder Widget Flows', () {
+  group('Real Savings UI, Activity Transfer Item & Income Reminder Flows', () {
     late AppDatabase db;
-    late int cashWalletId;
+    late int mainWalletId;
+    late int savingsWalletId;
 
     setUp(() async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       SharedPreferencesAsyncPlatform.instance =
           InMemorySharedPreferencesAsync.empty();
       db = AppDatabase.forTesting(NativeDatabase.memory());
-      cashWalletId = (await db.select(db.wallets).get()).single.id;
-      await WalletRepository(db).updateWallet(
-        id: cashWalletId,
-        name: 'Cash',
+      final walletRepo = WalletRepository(db);
+      mainWalletId = (await db.select(db.wallets).get()).single.id;
+      await walletRepo.updateWallet(
+        id: mainWalletId,
+        name: 'Main Wallet',
         type: 'cash',
         currentBalance: 1000000,
+        isSavingsWallet: false,
+      );
+      savingsWalletId = await walletRepo.addWallet(
+        name: 'Emergency Savings',
+        type: 'bank',
+        initialBalance: 2000000,
+        isSavingsWallet: true,
       );
     });
 
@@ -723,22 +858,15 @@ void main() {
     });
 
     testWidgets(
-      'Home & Activity expose Savings entry, SavingsPage creates & opens goals, and recording income prompts Time to save! without auto-deducting',
+      'recording ordinary income triggers Time to save!, performs real transfer on confirm, and displays one logical Savings Contribution item in Activity',
       (tester) async {
         final savingsRepo = SavingsRepository(db);
-        final goalA = await savingsRepo.createGoal(
+        final goalId = await savingsRepo.createGoal(
           name: 'Emergency Fund',
-          targetAmount: 2000000,
-          fundingWalletId: cashWalletId,
+          targetAmount: 5000000,
+          savingsWalletId: savingsWalletId,
           reminderEnabled: true,
           contributionPercentage: 10,
-        );
-        final goalB = await savingsRepo.createGoal(
-          name: 'New Motorcycle',
-          targetAmount: 10000000,
-          fundingWalletId: cashWalletId,
-          reminderEnabled: true,
-          contributionPercentage: 20,
         );
 
         await tester.pumpWidget(
@@ -757,26 +885,9 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Home screen shows compact Savings Goals summary card.
-        final homeCard = find.byKey(const ValueKey('home-savings-goals-card'));
-        await tester.scrollUntilVisible(
-          homeCard,
-          200,
-          scrollable: find
-              .descendant(
-                of: find.byKey(
-                  const PageStorageKey<String>('dashboard-scroll'),
-                ),
-                matching: find.byType(Scrollable),
-              )
-              .first,
-        );
-        expect(homeCard, findsOneWidget);
-
-        // Open Add Transaction sheet via FAB and record Rp 5,000,000 Income.
+        // Record Rp 5,000,000 ordinary Income into Main Wallet via FAB.
         await tester.tap(find.byIcon(Icons.add_rounded).first);
         await tester.pumpAndSettle();
-
         await tester.tap(
           find.descendant(
             of: find.byType(AddTransactionSheet),
@@ -784,16 +895,14 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-
         await tester.enterText(find.byType(TextFormField).first, '5000000');
         await tester.pumpAndSettle();
-
-        final saveTxButton = find.text('Save Transaction');
-        await tester.ensureVisible(saveTxButton);
-        await tester.tap(saveTxButton);
+        final saveTxBtn = find.text('Save Transaction');
+        await tester.ensureVisible(saveTxBtn);
+        await tester.tap(saveTxBtn);
         await tester.pumpAndSettle();
 
-        // Contextual "Time to save!" reminder appears with BOTH eligible goals.
+        // Reminder sheet appears with destination Savings Wallet selector.
         expect(
           find.byKey(const ValueKey('income-savings-reminder-sheet')),
           findsOneWidget,
@@ -805,21 +914,10 @@ void main() {
           ),
           findsOneWidget,
         );
+        // Zero transfers before confirmation!
+        expect(await db.select(db.transfers).get(), isEmpty);
 
-        // Before user taps confirm, NO money has been moved to savings!
-        expect(await db.select(db.savingsMovements).get(), isEmpty);
-
-        // Select second goal (20% -> Rp 1,000,000) and verify suggestion recalculates!
-        await tester.tap(find.byKey(ValueKey('reminder-goal-option-$goalB')));
-        await tester.pumpAndSettle();
-        expect(find.textContaining('20%'), findsWidgets);
-        expect(find.text('1000000'), findsOneWidget);
-
-        // Switch back to goalA (10% -> Rp 500,000) and explicitly confirm.
-        await tester.tap(find.byKey(ValueKey('reminder-goal-option-$goalA')));
-        await tester.pumpAndSettle();
-        expect(find.text('500000'), findsOneWidget);
-
+        // Explicitly confirm.
         final confirmBtn = find.byKey(
           const ValueKey('reminder-confirm-button'),
         );
@@ -827,45 +925,116 @@ void main() {
         await tester.tap(confirmBtn);
         await tester.pumpAndSettle();
 
-        // Exactly 1 contribution of Rp 500,000 recorded to goalA.
-        final movements = await db.select(db.savingsMovements).get();
-        expect(movements, hasLength(1));
-        expect(movements.single.goalId, goalA);
-        expect(movements.single.amount, 500000);
-        expect(movements.single.linkedIncomeTransactionId, isNotNull);
-
-        // Cash wallet: 1M initial + 5M income - 500k savings = 5.5M.
+        // Real wallet transfer occurred:
+        // Main Wallet: 1M + 5M - 500k = 5.5M
+        // Emergency Savings: 2M + 500k = 2.5M
         expect(
-          await savingsRepo.computeAvailableWalletBalance(cashWalletId),
+          await savingsRepo.computeAvailableWalletBalance(mainWalletId),
           5500000,
         );
+        expect(
+          await savingsRepo.computeAvailableWalletBalance(savingsWalletId),
+          2500000,
+        );
 
-        // Wait for toast auto-dismiss cleanly.
         await tester.pump(const Duration(seconds: 4));
         await tester.pumpAndSettle();
 
-        // Navigate to Activity and verify compact Savings entry exists.
+        // Switch to Activity -> single logical "Savings Contribution" item appears!
         await tester.tap(find.text('Activity'));
         await tester.pumpAndSettle();
-        final activitySavings = find.byKey(
-          const ValueKey('activity-savings-entry-card'),
-        );
-        expect(activitySavings, findsOneWidget);
 
-        // Tap Savings entry -> opens SavingsPage -> opens Goal Detail page.
-        await tester.tap(activitySavings);
+        final transfers = await db.select(db.transfers).get();
+        expect(transfers, hasLength(1));
+        final transferTile = find.byKey(
+          ValueKey('activity-savings-transfer-${transfers.single.id}'),
+        );
+        await tester.scrollUntilVisible(
+          transferTile,
+          200,
+          scrollable: find
+              .descendant(
+                of: find.byKey(const PageStorageKey<String>('activity-list')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        expect(transferTile, findsOneWidget);
+        expect(find.text('Savings Contribution'), findsOneWidget);
+        expect(find.text('Main Wallet → Emergency Savings'), findsOneWidget);
+
+        // Open SavingsPage -> verify Savings Wallets section & duplicate buttons are REMOVED,
+        // and Total Savings = Rp 2,500,000 (500k allocated + 2,000k unallocated, zero double-count).
+        await tester.drag(
+          find.byKey(const PageStorageKey<String>('activity-list')),
+          const Offset(0, 400),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey('activity-savings-entry-card')),
+        );
         await tester.pumpAndSettle();
         expect(find.byType(SavingsPage), findsOneWidget);
-        expect(find.text('Emergency Fund'), findsOneWidget);
 
-        await tester.tap(find.byKey(ValueKey('savings-goal-card-$goalA')));
-        await tester.pumpAndSettle();
-        expect(find.byType(SavingsGoalDetailPage), findsOneWidget);
+        // No Savings Wallets section, no Manage shortcut, no duplicate New Goal button.
+        expect(find.text('Savings Wallets'), findsNothing);
+        expect(find.text('Manage'), findsNothing);
+        expect(find.text('New Goal'), findsNothing);
+        expect(find.text('+ Transfer'), findsNothing);
+
+        // Exactly ONE entrypoint for each primary action.
+        expect(find.text('Add Savings'), findsOneWidget);
+        expect(find.text('Withdraw'), findsOneWidget);
+        expect(find.text('Create Goal'), findsOneWidget);
+
+        // Reconciled breakdown: Total = 2.5M, Allocated = 500k, Unallocated = 2.0M.
+        expect(find.text('Rp 2.500.000'), findsOneWidget);
         expect(
-          find.byKey(const ValueKey('goal-detail-saved-amount')),
+          find.text('Allocated: Rp 500.000 · Unallocated: Rp 2.000.000'),
           findsOneWidget,
         );
 
+        final goalCard = find.byKey(ValueKey('savings-goal-card-$goalId'));
+        await tester.ensureVisible(goalCard);
+        await tester.tap(goalCard);
+        await tester.pumpAndSettle();
+        expect(find.byType(SavingsGoalDetailPage), findsOneWidget);
+
+        // Delete Goal via overflow menu -> confirmation displays allocated amount ->
+        // releases Rp 500,000 to unallocated while keeping Total Savings = Rp 2,500,000!
+        await tester.tap(
+          find.byKey(const ValueKey('goal-detail-overflow-menu')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey('goal-detail-delete-menu-item')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey('delete-savings-goal-dialog')),
+          findsOneWidget,
+        );
+        expect(find.textContaining('Rp 500.000'), findsWidgets);
+
+        await tester.tap(
+          find.byKey(const ValueKey('delete-goal-confirm-button')),
+        );
+        await tester.pumpAndSettle();
+
+        // Back on SavingsPage: goal removed, Total Savings still Rp 2,500,000, Unallocated = Rp 2,500,000!
+        expect(find.byType(SavingsPage), findsOneWidget);
+        expect(goalCard, findsNothing);
+        expect(
+          find.text('Allocated: Rp 0 · Unallocated: Rp 2.500.000'),
+          findsOneWidget,
+        );
+        expect(
+          await savingsRepo.computeAvailableWalletBalance(savingsWalletId),
+          2500000,
+        );
+
+        await tester.pump(const Duration(seconds: 4));
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpAndSettle();
       },

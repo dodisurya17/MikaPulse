@@ -305,10 +305,10 @@ class PulseLocalBackupService {
       // Delete child tables before parent tables to satisfy FK constraints.
       await _database.delete(_database.savingsIncomeReminderEvents).go();
       await _database.delete(_database.savingsMovements).go();
+      await _database.delete(_database.transfers).go();
       await _database.delete(_database.savingsGoals).go();
       await _database.delete(_database.loanRepayments).go();
       await _database.delete(_database.loans).go();
-      await _database.delete(_database.transfers).go();
       await _database.delete(_database.transactions).go();
       await _database.delete(_database.mikaConversationMessages).go();
       await _database.delete(_database.mikaConversations).go();
@@ -329,6 +329,9 @@ class PulseLocalBackupService {
                 type: Value(_requireString(row, 'type')),
                 initialBalance: Value(_optionalInt(row, 'initialBalance') ?? 0),
                 isArchived: Value(_optionalBool(row, 'isArchived') ?? false),
+                isSavingsWallet: Value(
+                  _optionalBool(row, 'isSavingsWallet') ?? false,
+                ),
                 createdAt: Value(_parseDateTime(row['createdAt'])),
               ),
             ),
@@ -369,6 +372,41 @@ class PulseLocalBackupService {
           );
         }
 
+        if (savingsGoalsRaw.isNotEmpty) {
+          batch.insertAll(
+            _database.savingsGoals,
+            savingsGoalsRaw.map(
+              (row) => SavingsGoalsCompanion(
+                id: Value(_requireInt(row, 'id')),
+                name: Value(_requireString(row, 'name')),
+                targetAmount: Value(_requireInt(row, 'targetAmount')),
+                fundingWalletId: Value(_requireInt(row, 'fundingWalletId')),
+                targetDate: Value(
+                  row['targetDate'] == null
+                      ? null
+                      : _parseDateTime(row['targetDate']),
+                ),
+                description: Value(_optionalString(row, 'description')),
+                reminderEnabled: Value(
+                  _optionalBool(row, 'reminderEnabled') ?? true,
+                ),
+                contributionPercentage: Value(
+                  _optionalDouble(row, 'contributionPercentage') ?? 10.0,
+                ),
+                isArchived: Value(_optionalBool(row, 'isArchived') ?? false),
+                isDeleted: Value(_optionalBool(row, 'isDeleted') ?? false),
+                deletedAt: Value(
+                  row['deletedAt'] == null
+                      ? null
+                      : _parseDateTime(row['deletedAt']),
+                ),
+                createdAt: Value(_parseDateTime(row['createdAt'])),
+                updatedAt: Value(_parseDateTime(row['updatedAt'])),
+              ),
+            ),
+          );
+        }
+
         if (transfersRaw.isNotEmpty) {
           batch.insertAll(
             _database.transfers,
@@ -382,6 +420,12 @@ class PulseLocalBackupService {
                 amount: Value(_requireInt(row, 'amount')),
                 transferDate: Value(_parseDateTime(row['transferDate'])),
                 note: Value(row['note'] as String?),
+                kind: Value(_optionalString(row, 'kind') ?? 'standard'),
+                savingsGoalId: Value(_optionalInt(row, 'savingsGoalId')),
+                linkedIncomeTransactionId: Value(
+                  _optionalInt(row, 'linkedIncomeTransactionId'),
+                ),
+                isVoided: Value(_optionalBool(row, 'isVoided') ?? false),
                 createdAt: Value(_parseDateTime(row['createdAt'])),
               ),
             ),
@@ -521,35 +565,6 @@ class PulseLocalBackupService {
           );
         }
 
-        if (savingsGoalsRaw.isNotEmpty) {
-          batch.insertAll(
-            _database.savingsGoals,
-            savingsGoalsRaw.map(
-              (row) => SavingsGoalsCompanion(
-                id: Value(_requireInt(row, 'id')),
-                name: Value(_requireString(row, 'name')),
-                targetAmount: Value(_requireInt(row, 'targetAmount')),
-                fundingWalletId: Value(_requireInt(row, 'fundingWalletId')),
-                targetDate: Value(
-                  row['targetDate'] == null
-                      ? null
-                      : _parseDateTime(row['targetDate']),
-                ),
-                description: Value(_optionalString(row, 'description')),
-                reminderEnabled: Value(
-                  _optionalBool(row, 'reminderEnabled') ?? true,
-                ),
-                contributionPercentage: Value(
-                  _optionalDouble(row, 'contributionPercentage') ?? 10.0,
-                ),
-                isArchived: Value(_optionalBool(row, 'isArchived') ?? false),
-                createdAt: Value(_parseDateTime(row['createdAt'])),
-                updatedAt: Value(_parseDateTime(row['updatedAt'])),
-              ),
-            ),
-          );
-        }
-
         if (savingsMovementsRaw.isNotEmpty) {
           batch.insertAll(
             _database.savingsMovements,
@@ -561,6 +576,11 @@ class PulseLocalBackupService {
                 type: Value(_requireString(row, 'type')),
                 amount: Value(_requireInt(row, 'amount')),
                 movementDate: Value(_parseDateTime(row['movementDate'])),
+                transferId: Value(_optionalInt(row, 'transferId')),
+                isLegacyVirtual: Value(
+                  _optionalBool(row, 'isLegacyVirtual') ??
+                      (_optionalInt(row, 'transferId') == null),
+                ),
                 linkedIncomeTransactionId: Value(
                   _optionalInt(row, 'linkedIncomeTransactionId'),
                 ),
@@ -682,6 +702,7 @@ class PulseLocalBackupService {
                 'type': row.type,
                 'initialBalance': row.initialBalance,
                 'isArchived': row.isArchived,
+                'isSavingsWallet': row.isSavingsWallet,
                 'createdAt': row.createdAt.toIso8601String(),
               },
             )
@@ -695,6 +716,10 @@ class PulseLocalBackupService {
                 'amount': row.amount,
                 'transferDate': row.transferDate.toIso8601String(),
                 'note': row.note,
+                'kind': row.kind,
+                'savingsGoalId': row.savingsGoalId,
+                'linkedIncomeTransactionId': row.linkedIncomeTransactionId,
+                'isVoided': row.isVoided,
                 'createdAt': row.createdAt.toIso8601String(),
               },
             )
@@ -800,6 +825,8 @@ class PulseLocalBackupService {
                 'reminderEnabled': row.reminderEnabled,
                 'contributionPercentage': row.contributionPercentage,
                 'isArchived': row.isArchived,
+                'isDeleted': row.isDeleted,
+                'deletedAt': row.deletedAt?.toIso8601String(),
                 'createdAt': row.createdAt.toIso8601String(),
                 'updatedAt': row.updatedAt.toIso8601String(),
               },
@@ -814,6 +841,8 @@ class PulseLocalBackupService {
                 'type': row.type,
                 'amount': row.amount,
                 'movementDate': row.movementDate.toIso8601String(),
+                'transferId': row.transferId,
+                'isLegacyVirtual': row.isLegacyVirtual,
                 'linkedIncomeTransactionId': row.linkedIncomeTransactionId,
                 'note': row.note,
                 'isVoided': row.isVoided,

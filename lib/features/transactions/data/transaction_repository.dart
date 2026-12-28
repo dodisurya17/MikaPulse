@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/finance/wallet_ledger_helper.dart';
 import '../../../core/utils/currency_formatter.dart';
 
 class TransactionRepository {
@@ -40,6 +41,14 @@ class TransactionRepository {
     await _validateWallet(walletId);
 
     return _database.transaction(() async {
+      if (type == 'expense') {
+        await WalletLedgerHelper.assertSavingsWalletAllocationIntegrity(
+          _database,
+          walletId,
+          balanceDelta: -amount,
+        );
+      }
+
       final transactionId = await _database
           .into(_database.transactions)
           .insert(
@@ -180,26 +189,75 @@ class TransactionRepository {
 
     await _validateWallet(walletId);
 
-    return (_database.update(
-      _database.transactions,
-    )..where((t) => t.id.equals(id))).write(
-      TransactionsCompanion(
-        title: Value(title.trim()),
-        amount: Value(amount),
-        type: Value(type),
-        category: Value(category),
-        transactionDate: Value(transactionDate),
-        walletId: Value(walletId),
-        note: Value(_normalizeNote(note)),
-      ),
-    );
+    return _database.transaction(() async {
+      final existing = await (_database.select(
+        _database.transactions,
+      )..where((t) => t.id.equals(id))).getSingleOrNull();
+      if (existing != null) {
+        final deltas = <int, int>{};
+        if (existing.walletId != null) {
+          final oldEffect = existing.type == 'income'
+              ? existing.amount
+              : -existing.amount;
+          deltas.update(
+            existing.walletId!,
+            (v) => v - oldEffect,
+            ifAbsent: () => -oldEffect,
+          );
+        }
+        final newEffect = type == 'income' ? amount : -amount;
+        deltas.update(
+          walletId,
+          (v) => v + newEffect,
+          ifAbsent: () => newEffect,
+        );
+        for (final entry in deltas.entries) {
+          if (entry.value < 0) {
+            await WalletLedgerHelper.assertSavingsWalletAllocationIntegrity(
+              _database,
+              entry.key,
+              balanceDelta: entry.value,
+            );
+          }
+        }
+      }
+
+      return (_database.update(
+        _database.transactions,
+      )..where((t) => t.id.equals(id))).write(
+        TransactionsCompanion(
+          title: Value(title.trim()),
+          amount: Value(amount),
+          type: Value(type),
+          category: Value(category),
+          transactionDate: Value(transactionDate),
+          walletId: Value(walletId),
+          note: Value(_normalizeNote(note)),
+        ),
+      );
+    });
   }
 
   // Delete transaction.
   Future<int> deleteTransaction(int id) {
-    return (_database.delete(
-      _database.transactions,
-    )..where((t) => t.id.equals(id))).go();
+    return _database.transaction(() async {
+      final existing = await (_database.select(
+        _database.transactions,
+      )..where((t) => t.id.equals(id))).getSingleOrNull();
+      if (existing != null &&
+          existing.walletId != null &&
+          existing.type == 'income') {
+        await WalletLedgerHelper.assertSavingsWalletAllocationIntegrity(
+          _database,
+          existing.walletId!,
+          balanceDelta: -existing.amount,
+        );
+      }
+
+      return (_database.delete(
+        _database.transactions,
+      )..where((t) => t.id.equals(id))).go();
+    });
   }
 
   // Ensure selected wallet exists.

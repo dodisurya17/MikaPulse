@@ -13,9 +13,14 @@ import '../../../wallets/data/wallet_provider.dart';
 import '../../data/savings_provider.dart';
 import '../../domain/savings_models.dart';
 import '../widgets/savings_goal_form_sheet.dart';
+import '../widgets/savings_movement_sheet.dart';
 import 'savings_goal_detail_page.dart';
 
-/// Main Savings Goals screen opened from Home Dashboard or Activity.
+/// Main Savings screen focused strictly on Total Savings, savings goals,
+/// contributions, and withdrawals.
+///
+/// Savings Wallet designation management lives exclusively under
+/// Profile -> Wallets.
 class SavingsPage extends ConsumerStatefulWidget {
   const SavingsPage({super.key});
 
@@ -26,6 +31,38 @@ class SavingsPage extends ConsumerStatefulWidget {
 class _SavingsPageState extends ConsumerState<SavingsPage> {
   static final DateFormat _dateFormat = DateFormat('dd MMM yyyy');
   SavingsFilter _filter = SavingsFilter.active;
+
+  Future<void> _openAddSavings() async {
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) =>
+          const SavingsMovementSheet(mode: SavingsSheetMode.addSavings),
+    );
+    if (!mounted || saved != true) return;
+    PulseToast.show(
+      context,
+      'Savings transfer completed and recorded in Activity.',
+      title: 'Savings added',
+    );
+  }
+
+  Future<void> _openWithdrawSavings() async {
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) =>
+          const SavingsMovementSheet(mode: SavingsSheetMode.withdrawSavings),
+    );
+    if (!mounted || saved != true) return;
+    PulseToast.show(
+      context,
+      'Savings withdrawal completed and recorded in Activity.',
+      title: 'Withdrawal saved',
+    );
+  }
 
   Future<void> _openCreateGoal() async {
     final created = await showModalBottomSheet<bool>(
@@ -68,11 +105,11 @@ class _SavingsPageState extends ConsumerState<SavingsPage> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         key: const ValueKey('savings-add-fab'),
-        onPressed: _openCreateGoal,
-        backgroundColor: tokens.primary,
-        foregroundColor: tokens.onPrimary,
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('New Goal'),
+        onPressed: _openAddSavings,
+        backgroundColor: tokens.income,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.savings_outlined),
+        label: const Text('Add Savings'),
       ),
       body: PulseStyleBackdrop(
         child: SafeArea(
@@ -81,7 +118,7 @@ class _SavingsPageState extends ConsumerState<SavingsPage> {
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (_, _) => Center(
               child: Text(
-                'Unable to load savings goals.',
+                'Unable to load savings.',
                 style: TextStyle(color: tokens.muted),
               ),
             ),
@@ -100,7 +137,17 @@ class _SavingsPageState extends ConsumerState<SavingsPage> {
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 96),
                   children: [
                     _SavingsSummaryHeader(overview: overview),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 12),
+                    _SavingsPrimaryActions(
+                      canWithdraw:
+                          overview.savingsWalletCount > 0 &&
+                          overview.totalSavings > 0,
+                      onWithdraw: _openWithdrawSavings,
+                      onCreateGoal: _openCreateGoal,
+                    ),
+                    const SizedBox(height: 18),
+                    Text('Savings Goals', style: tokens.sectionTitleStyle),
+                    const SizedBox(height: 10),
                     PulseSegmentedControl<SavingsFilter>(
                       height: 36,
                       value: _filter,
@@ -124,11 +171,11 @@ class _SavingsPageState extends ConsumerState<SavingsPage> {
                       ],
                       onChanged: (next) => setState(() => _filter = next),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
                     if (filtered.isEmpty)
                       _SavingsEmptyState(
                         filter: _filter,
-                        onCreateGoal: _openCreateGoal,
+                        hasSavingsWallets: overview.savingsWalletCount > 0,
                       )
                     else
                       for (final item in filtered) ...[
@@ -164,6 +211,9 @@ class _SavingsSummaryHeader extends StatelessWidget {
     final progressPct = SavingsCalculator.formatPercentage(
       overview.overallProgressPercentage,
     );
+    final displayUnallocated = overview.totalUnallocated < 0
+        ? 0
+        : overview.totalUnallocated;
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -196,7 +246,7 @@ class _SavingsSummaryHeader extends StatelessWidget {
                     borderRadius: BorderRadius.circular(99),
                   ),
                   child: Text(
-                    '$progressPct overall',
+                    '$progressPct goals progress',
                     style: TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
@@ -222,8 +272,10 @@ class _SavingsSummaryHeader extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Tracked wallet allocations · separate from available balance',
-            style: TextStyle(fontSize: 11, color: tokens.muted),
+            'Allocated: ${PulseFormatter.rupiah(overview.totalAllocated)} · '
+            'Unallocated: ${PulseFormatter.rupiah(displayUnallocated)}',
+            key: const ValueKey('savings-allocation-breakdown'),
+            style: TextStyle(fontSize: 11.5, color: tokens.muted),
           ),
           if (overview.nonArchivedCount > 0) ...[
             const SizedBox(height: 12),
@@ -261,6 +313,62 @@ class _SavingsSummaryHeader extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _SavingsPrimaryActions extends StatelessWidget {
+  const _SavingsPrimaryActions({
+    required this.canWithdraw,
+    required this.onWithdraw,
+    required this.onCreateGoal,
+  });
+
+  final bool canWithdraw;
+  final VoidCallback onWithdraw;
+  final VoidCallback onCreateGoal;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.pulseTheme;
+    return Row(
+      children: [
+        Expanded(
+          child: OutlinedButton.icon(
+            key: const ValueKey('savings-withdraw-button'),
+            onPressed: canWithdraw ? onWithdraw : null,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: tokens.ink,
+              side: BorderSide(color: tokens.line),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(
+                  tokens.dynamicControlRadius,
+                ),
+              ),
+            ),
+            icon: const Icon(Icons.outbox_rounded, size: 16),
+            label: const Text('Withdraw', style: TextStyle(fontSize: 12.5)),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: OutlinedButton.icon(
+            key: const ValueKey('savings-create-goal-button'),
+            onPressed: onCreateGoal,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: tokens.primaryText,
+              side: BorderSide(color: tokens.line),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(
+                  tokens.dynamicControlRadius,
+                ),
+              ),
+            ),
+            icon: const Icon(Icons.flag_outlined, size: 16),
+            label: const Text('Create Goal', style: TextStyle(fontSize: 12.5)),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -450,10 +558,7 @@ class _SavingsGoalCard extends StatelessWidget {
                   spacing: 12,
                   runSpacing: 4,
                   children: [
-                    _MetaChip(
-                      icon: Icons.account_balance_wallet_outlined,
-                      label: walletName,
-                    ),
+                    _MetaChip(icon: Icons.savings_outlined, label: walletName),
                     if (details.goal.targetDate != null)
                       _MetaChip(
                         icon: Icons.event_outlined,
@@ -496,10 +601,13 @@ class _MetaChip extends StatelessWidget {
 }
 
 class _SavingsEmptyState extends StatelessWidget {
-  const _SavingsEmptyState({required this.filter, required this.onCreateGoal});
+  const _SavingsEmptyState({
+    required this.filter,
+    required this.hasSavingsWallets,
+  });
 
   final SavingsFilter filter;
-  final VoidCallback onCreateGoal;
+  final bool hasSavingsWallets;
 
   @override
   Widget build(BuildContext context) {
@@ -508,29 +616,14 @@ class _SavingsEmptyState extends StatelessWidget {
       SavingsFilter.active => 'No active savings goals yet.',
       SavingsFilter.completed => 'No completed goals yet.',
       SavingsFilter.archived => 'No archived goals.',
-      SavingsFilter.all => 'Start saving toward a goal.',
+      SavingsFilter.all => 'No savings goals yet.',
     };
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
       decoration: tokens.raisedDecoration(radius: AppTheme.radiusCard),
       child: Column(
         children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: tokens.iconWellDecoration(
-              fill: tokens.incomeSurface,
-              accentColor: tokens.income,
-              radius: 16,
-            ),
-            child: Icon(
-              Icons.savings_outlined,
-              size: 26,
-              color: tokens.iconWellForeground(tokens.income),
-            ),
-          ),
-          const SizedBox(height: 12),
           Text(
             message,
             textAlign: TextAlign.center,
@@ -540,21 +633,14 @@ class _SavingsEmptyState extends StatelessWidget {
               color: tokens.ink,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           Text(
-            'Link a funding wallet and optionally set an income reminder.',
+            hasSavingsWallets
+                ? 'Tap Create Goal above to start tracking a savings target.'
+                : 'Enable Savings Wallet on a wallet under Profile → Wallets first.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, color: tokens.muted),
           ),
-          if (filter == SavingsFilter.active ||
-              filter == SavingsFilter.all) ...[
-            const SizedBox(height: 14),
-            OutlinedButton.icon(
-              onPressed: onCreateGoal,
-              icon: const Icon(Icons.add_rounded, size: 18),
-              label: const Text('Create New Goal'),
-            ),
-          ],
         ],
       ),
     );

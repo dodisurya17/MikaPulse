@@ -7,25 +7,32 @@ import '../../../../core/utils/currency_formatter.dart';
 import '../../../../shared/widgets/pulse_toast.dart';
 import '../../../wallets/data/wallet_provider.dart';
 import '../../data/savings_provider.dart';
+import '../../data/savings_repository.dart';
 import '../../domain/savings_models.dart';
 
 /// Result returned when [IncomeSavingsReminderSheet] closes.
 enum IncomeSavingsReminderOutcome { contributed, skipped }
 
 /// Contextual bottom sheet shown ONLY after a new ordinary income transaction
-/// commits and at least one active savings goal linked to that income wallet
-/// has income reminders enabled.
+/// commits.
 ///
-/// Never deducts funds automatically — requires explicit user confirmation.
+/// - When income lands in an ordinary wallet: suggests a real wallet-to-wallet
+///   transfer from that wallet to a selected dedicated Savings Wallet (and
+///   optional goal inside that wallet).
+/// - When income lands directly in a Savings Wallet: suggests allocating part
+///   of the new unallocated balance to a goal WITHOUT creating a redundant
+///   wallet transfer.
+///
+/// Never moves funds automatically — requires explicit user confirmation.
 class IncomeSavingsReminderSheet extends ConsumerStatefulWidget {
   const IncomeSavingsReminderSheet({
     super.key,
     required this.incomeEvent,
-    required this.eligibleGoals,
+    required this.plan,
   });
 
   final RecordedIncomeEvent incomeEvent;
-  final List<SavingsGoalDetails> eligibleGoals;
+  final IncomeSavingsReminderPlan plan;
 
   @override
   ConsumerState<IncomeSavingsReminderSheet> createState() =>
@@ -37,32 +44,45 @@ class _IncomeSavingsReminderSheetState
   final _formKey = GlobalKey<FormState>();
   final _amountController = TextEditingController();
 
-  late int _selectedGoalId;
+  late int _selectedSavingsWalletId;
+  int? _selectedGoalId;
   bool _isSubmitting = false;
 
-  SavingsGoalDetails get _selectedGoal {
-    for (final item in widget.eligibleGoals) {
-      if (item.goal.id == _selectedGoalId) return item;
+  bool get _isDirectAllocate =>
+      widget.plan.mode == IncomeSavingsReminderMode.allocateInSavingsWallet;
+
+  List<SavingsGoalDetails> get _goalsForSelectedWallet =>
+      widget.plan.eligibleGoalsByWallet[_selectedSavingsWalletId] ??
+      const <SavingsGoalDetails>[];
+
+  SavingsGoalDetails? get _selectedGoal {
+    final targetId = _selectedGoalId;
+    if (targetId == null) return null;
+    for (final item in _goalsForSelectedWallet) {
+      if (item.goal.id == targetId) return item;
     }
-    return widget.eligibleGoals.first;
+    return null;
   }
 
-  int _suggestedFor(SavingsGoalDetails details) {
-    return SavingsCalculator.calculateSuggestedAmount(
-      incomeAmount: widget.incomeEvent.amount,
-      percentage: details.goal.contributionPercentage,
-    );
-  }
+  double get _activePercentage =>
+      _selectedGoal?.goal.contributionPercentage ??
+      SavingsCalculator.defaultContributionPercentage;
+
+  int get _suggestedAmount => SavingsCalculator.calculateSuggestedAmount(
+    incomeAmount: widget.incomeEvent.amount,
+    percentage: _activePercentage,
+  );
 
   @override
   void initState() {
     super.initState();
-    _selectedGoalId = widget.eligibleGoals.first.goal.id;
+    _selectedSavingsWalletId = widget.plan.defaultSavingsWalletId;
+    _selectedGoalId = widget.plan.defaultGoalId;
     _syncSuggestedAmount();
   }
 
   void _syncSuggestedAmount() {
-    final suggested = _suggestedFor(_selectedGoal);
+    final suggested = _suggestedAmount;
     _amountController.text = suggested > 0 ? suggested.toString() : '';
   }
 
@@ -72,7 +92,7 @@ class _IncomeSavingsReminderSheetState
     super.dispose();
   }
 
-  Future<void> _confirmContribution() async {
+  Future<void> _confirm() async {
     if (_isSubmitting) return;
     if (!_formKey.currentState!.validate()) return;
 
@@ -82,13 +102,29 @@ class _IncomeSavingsReminderSheetState
     setState(() => _isSubmitting = true);
     try {
       final repo = ref.read(savingsRepositoryProvider);
-      await repo.contribute(
-        goalId: _selectedGoal.goal.id,
-        amount: amount,
-        movementDate: widget.incomeEvent.transactionDate,
-        note: 'From ${widget.incomeEvent.category} income',
-        linkedIncomeTransactionId: widget.incomeEvent.transactionId,
-      );
+      if (_isDirectAllocate) {
+        final goalId = _selectedGoalId;
+        if (goalId == null) {
+          throw ArgumentError('Please select a savings goal.');
+        }
+        await repo.allocateUnallocatedToGoal(
+          goalId: goalId,
+          amount: amount,
+          movementDate: widget.incomeEvent.transactionDate,
+          note: 'Allocated from ${widget.incomeEvent.category} income',
+          linkedIncomeTransactionId: widget.incomeEvent.transactionId,
+        );
+      } else {
+        await repo.contributeTransfer(
+          sourceWalletId: widget.plan.sourceWallet.id,
+          destinationSavingsWalletId: _selectedSavingsWalletId,
+          amount: amount,
+          goalId: _selectedGoalId,
+          movementDate: widget.incomeEvent.transactionDate,
+          note: 'From ${widget.incomeEvent.category} income',
+          linkedIncomeTransactionId: widget.incomeEvent.transactionId,
+        );
+      }
 
       if (!mounted) return;
       Navigator.pop(context, IncomeSavingsReminderOutcome.contributed);
@@ -121,19 +157,17 @@ class _IncomeSavingsReminderSheetState
   @override
   Widget build(BuildContext context) {
     final tokens = context.pulseTheme;
-    final selectedGoal = _selectedGoal;
-    final pctLabel = SavingsCalculator.formatPercentage(
-      selectedGoal.goal.contributionPercentage,
-    );
-    final suggestedAmount = _suggestedFor(selectedGoal);
+    final pctLabel = SavingsCalculator.formatPercentage(_activePercentage);
+    final suggestedAmount = _suggestedAmount;
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    final goalsInWallet = _goalsForSelectedWallet;
 
-    final walletBalance = ref
+    final sourceWalletBalance = ref
         .watch(walletBalancesProvider)
         .maybeWhen(
           data: (list) {
             for (final wb in list) {
-              if (wb.wallet.id == widget.incomeEvent.walletId) return wb;
+              if (wb.wallet.id == widget.plan.sourceWallet.id) return wb;
             }
             return null;
           },
@@ -190,16 +224,20 @@ class _IncomeSavingsReminderSheetState
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Time to save!',
+                            _isDirectAllocate
+                                ? 'Allocate to a goal?'
+                                : 'Time to save!',
                             style: TextStyle(
                               fontSize: 20,
                               fontWeight: FontWeight.w700,
                               color: tokens.ink,
                             ),
                           ),
-                          if (walletBalance != null)
+                          if (sourceWalletBalance != null)
                             Text(
-                              '${walletBalance.wallet.name} · ${PulseFormatter.rupiah(walletBalance.balance)} available',
+                              '${_isDirectAllocate ? 'Wallet' : 'From'}: '
+                              '${sourceWalletBalance.wallet.name} · '
+                              '${PulseFormatter.rupiah(sourceWalletBalance.balance)}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -215,8 +253,11 @@ class _IncomeSavingsReminderSheetState
 
                 const SizedBox(height: 14),
                 Text(
-                  'You received ${PulseFormatter.rupiah(widget.incomeEvent.amount)}. '
-                  'Would you like to save $pctLabel (${PulseFormatter.rupiah(suggestedAmount)})?',
+                  _isDirectAllocate
+                      ? 'You received ${PulseFormatter.rupiah(widget.incomeEvent.amount)} directly in ${widget.plan.sourceWallet.name}. '
+                            'Would you like to allocate $pctLabel (${PulseFormatter.rupiah(suggestedAmount)}) to a goal?'
+                      : 'You received ${PulseFormatter.rupiah(widget.incomeEvent.amount)}. '
+                            'Would you like to save $pctLabel (${PulseFormatter.rupiah(suggestedAmount)})?',
                   style: TextStyle(
                     fontSize: 13.5,
                     height: 1.45,
@@ -224,10 +265,73 @@ class _IncomeSavingsReminderSheetState
                   ),
                 ),
 
-                if (widget.eligibleGoals.length > 1) ...[
+                if (!_isDirectAllocate) ...[
                   const SizedBox(height: 14),
                   Text(
-                    'Select Savings Goal',
+                    'Destination Savings Wallet',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: tokens.muted,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<int>(
+                    key: const ValueKey('reminder-savings-wallet-dropdown'),
+                    initialValue: _selectedSavingsWalletId,
+                    isExpanded: true,
+                    dropdownColor: tokens.surface,
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: tokens.surfaceInset,
+                      prefixIcon: Icon(
+                        Icons.savings_outlined,
+                        size: 19,
+                        color: tokens.income,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(
+                          tokens.dynamicControlRadius,
+                        ),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                    items: widget.plan.savingsWallets
+                        .map(
+                          (wallet) => DropdownMenuItem<int>(
+                            value: wallet.id,
+                            child: Text(
+                              wallet.name,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        )
+                        .toList(growable: false),
+                    onChanged: _isSubmitting
+                        ? null
+                        : (value) {
+                            if (value == null ||
+                                value == _selectedSavingsWalletId) {
+                              return;
+                            }
+                            setState(() {
+                              _selectedSavingsWalletId = value;
+                              final nextGoals = _goalsForSelectedWallet;
+                              _selectedGoalId = nextGoals.isNotEmpty
+                                  ? nextGoals.first.goal.id
+                                  : null;
+                              _syncSuggestedAmount();
+                            });
+                          },
+                  ),
+                ],
+
+                if (goalsInWallet.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  Text(
+                    _isDirectAllocate
+                        ? 'Select Savings Goal'
+                        : 'Savings Goal (Optional)',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -237,12 +341,12 @@ class _IncomeSavingsReminderSheetState
                   const SizedBox(height: 8),
                   Column(
                     children: [
-                      for (final item in widget.eligibleGoals)
+                      for (final item in goalsInWallet)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 8),
                           child: _GoalChoiceTile(
                             details: item,
-                            selected: item.goal.id == selectedGoal.goal.id,
+                            selected: item.goal.id == _selectedGoalId,
                             onTap: () {
                               if (_selectedGoalId == item.goal.id) return;
                               setState(() {
@@ -254,18 +358,11 @@ class _IncomeSavingsReminderSheetState
                         ),
                     ],
                   ),
-                ] else ...[
-                  const SizedBox(height: 14),
-                  _GoalChoiceTile(
-                    details: selectedGoal,
-                    selected: true,
-                    onTap: null,
-                  ),
                 ],
 
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 Text(
-                  'Contribution Amount',
+                  _isDirectAllocate ? 'Allocation Amount' : 'Transfer Amount',
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
@@ -299,8 +396,9 @@ class _IncomeSavingsReminderSheetState
                     if (parsed == null || parsed <= 0) {
                       return 'Enter a valid amount';
                     }
-                    if (walletBalance != null &&
-                        parsed > walletBalance.balance) {
+                    if (!_isDirectAllocate &&
+                        sourceWalletBalance != null &&
+                        parsed > sourceWalletBalance.balance) {
                       return 'Exceeds available wallet balance';
                     }
                     return null;
@@ -308,7 +406,9 @@ class _IncomeSavingsReminderSheetState
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Nothing is moved until you confirm. Tracked as an internal savings allocation.',
+                  _isDirectAllocate
+                      ? 'Allocates existing balance inside ${widget.plan.sourceWallet.name} without creating another transfer.'
+                      : 'Transfers funds from ${widget.plan.sourceWallet.name} only after you confirm.',
                   style: TextStyle(fontSize: 11, color: tokens.muted),
                 ),
                 const SizedBox(height: 18),
@@ -337,7 +437,7 @@ class _IncomeSavingsReminderSheetState
                       flex: 2,
                       child: ElevatedButton(
                         key: const ValueKey('reminder-confirm-button'),
-                        onPressed: _isSubmitting ? null : _confirmContribution,
+                        onPressed: _isSubmitting ? null : _confirm,
                         style: ElevatedButton.styleFrom(
                           minimumSize: const Size.fromHeight(48),
                           backgroundColor: tokens.income,
@@ -357,9 +457,13 @@ class _IncomeSavingsReminderSheetState
                                   color: Colors.white,
                                 ),
                               )
-                            : const Text(
-                                'Confirm Savings',
-                                style: TextStyle(fontWeight: FontWeight.w600),
+                            : Text(
+                                _isDirectAllocate
+                                    ? 'Confirm Allocation'
+                                    : 'Confirm Savings',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                       ),
                     ),

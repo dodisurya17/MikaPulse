@@ -5,6 +5,7 @@ import 'wallets.dart';
 @DataClassName('SavingsGoalEntry')
 @TableIndex(name: 'idx_savings_goals_wallet', columns: {#fundingWalletId})
 @TableIndex(name: 'idx_savings_goals_archived', columns: {#isArchived})
+@TableIndex(name: 'idx_savings_goals_deleted', columns: {#isDeleted})
 class SavingsGoals extends Table {
   IntColumn get id => integer().autoIncrement()();
 
@@ -30,6 +31,12 @@ class SavingsGoals extends Table {
       real().withDefault(const Constant(10.0))();
 
   BoolColumn get isArchived => boolean().withDefault(const Constant(false))();
+
+  /// Soft-delete flag so deleting a goal releases its internal allocation back
+  /// to unallocated savings without losing historical financial records.
+  BoolColumn get isDeleted => boolean().withDefault(const Constant(false))();
+
+  DateTimeColumn get deletedAt => dateTime().nullable()();
 
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 

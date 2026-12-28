@@ -237,6 +237,7 @@ void main() {
             type: 'bank',
             initialBalance: 5000000,
             isArchived: false,
+            isSavingsWallet: false,
             createdAt: DateTime(2026, 10, 1),
           ),
           WalletEntry(
@@ -245,6 +246,7 @@ void main() {
             type: 'e_wallet',
             initialBalance: 1000000,
             isArchived: false,
+            isSavingsWallet: false,
             createdAt: DateTime(2026, 10, 1),
           ),
         ];
@@ -256,6 +258,8 @@ void main() {
             destinationWalletId: 2,
             amount: 1500000,
             transferDate: DateTime(2026, 12, 5, 10),
+            kind: 'standard',
+            isVoided: false,
             createdAt: DateTime(2026, 12, 5, 10),
           ),
         ];

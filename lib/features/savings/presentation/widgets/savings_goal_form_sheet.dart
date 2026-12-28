@@ -11,12 +11,17 @@ import '../../../wallets/data/wallet_provider.dart';
 import '../../data/savings_provider.dart';
 import '../../domain/savings_models.dart';
 
-/// Modal bottom sheet to create or edit a Savings Goal, including funding
-/// wallet selection and income-based savings reminder percentage configuration.
+/// Modal bottom sheet to create or edit a Savings Goal associated with one
+/// dedicated Savings Wallet (`isSavingsWallet == true`).
 class SavingsGoalFormSheet extends ConsumerStatefulWidget {
-  const SavingsGoalFormSheet({super.key, this.existingGoal});
+  const SavingsGoalFormSheet({
+    super.key,
+    this.existingGoal,
+    this.initialSavingsWalletId,
+  });
 
   final SavingsGoalEntry? existingGoal;
+  final int? initialSavingsWalletId;
 
   @override
   ConsumerState<SavingsGoalFormSheet> createState() =>
@@ -32,7 +37,7 @@ class _SavingsGoalFormSheetState extends ConsumerState<SavingsGoalFormSheet> {
   final _descriptionController = TextEditingController();
   final _customPercentController = TextEditingController();
 
-  int? _fundingWalletId;
+  int? _savingsWalletId;
   DateTime? _targetDate;
   bool _reminderEnabled = true;
   double _selectedPercentage = SavingsCalculator.defaultContributionPercentage;
@@ -49,7 +54,7 @@ class _SavingsGoalFormSheetState extends ConsumerState<SavingsGoalFormSheet> {
       _nameController.text = existing.name;
       _targetController.text = existing.targetAmount.toString();
       _descriptionController.text = existing.description ?? '';
-      _fundingWalletId = existing.fundingWalletId;
+      _savingsWalletId = existing.fundingWalletId;
       _targetDate = existing.targetDate;
       _reminderEnabled = existing.reminderEnabled;
       _selectedPercentage = existing.contributionPercentage;
@@ -62,6 +67,8 @@ class _SavingsGoalFormSheetState extends ConsumerState<SavingsGoalFormSheet> {
           existing.contributionPercentage,
         );
       }
+    } else {
+      _savingsWalletId = widget.initialSavingsWalletId;
     }
   }
 
@@ -98,31 +105,36 @@ class _SavingsGoalFormSheetState extends ConsumerState<SavingsGoalFormSheet> {
     }
   }
 
-  List<WalletBalance> _availableWallets(List<WalletBalance> balances) {
+  List<WalletBalance> _availableSavingsWallets(List<WalletBalance> balances) {
     final currentWalletId = widget.existingGoal?.fundingWalletId;
     return balances
-        .where((wb) => !wb.wallet.isArchived || wb.wallet.id == currentWalletId)
+        .where(
+          (wb) =>
+              (wb.wallet.isSavingsWallet && !wb.wallet.isArchived) ||
+              wb.wallet.id == currentWalletId,
+        )
         .toList(growable: false);
   }
 
   int? _resolveWalletId(List<WalletBalance> balances) {
-    final available = _availableWallets(balances);
-    final preferred = _fundingWalletId ?? widget.existingGoal?.fundingWalletId;
+    final available = _availableSavingsWallets(balances);
+    final preferred = _savingsWalletId ?? widget.existingGoal?.fundingWalletId;
     if (preferred != null && available.any((wb) => wb.wallet.id == preferred)) {
       return preferred;
     }
     for (final wb in available) {
-      if (!wb.wallet.isArchived) return wb.wallet.id;
+      if (wb.wallet.isSavingsWallet && !wb.wallet.isArchived) {
+        return wb.wallet.id;
+      }
     }
     return null;
   }
 
   double? _resolvePercentage() {
     if (!_isCustomPercentage) return _selectedPercentage;
-    final parsed = double.tryParse(
+    return double.tryParse(
       _customPercentController.text.trim().replaceAll(',', '.'),
     );
-    return parsed;
   }
 
   Future<void> _save() async {
@@ -146,9 +158,9 @@ class _SavingsGoalFormSheetState extends ConsumerState<SavingsGoalFormSheet> {
     if (walletId == null) {
       PulseToast.show(
         context,
-        'Please create an active wallet first.',
+        'Designate or create a Savings Wallet first.',
         isError: true,
-        title: 'No active wallet',
+        title: 'No Savings Wallet',
       );
       return;
     }
@@ -175,7 +187,7 @@ class _SavingsGoalFormSheetState extends ConsumerState<SavingsGoalFormSheet> {
           goalId: widget.existingGoal!.id,
           name: _nameController.text,
           targetAmount: targetAmount,
-          fundingWalletId: walletId,
+          savingsWalletId: walletId,
           targetDate: _targetDate,
           description: _descriptionController.text,
           reminderEnabled: _reminderEnabled,
@@ -185,7 +197,7 @@ class _SavingsGoalFormSheetState extends ConsumerState<SavingsGoalFormSheet> {
         await repo.createGoal(
           name: _nameController.text,
           targetAmount: targetAmount,
-          fundingWalletId: walletId,
+          savingsWalletId: walletId,
           targetDate: _targetDate,
           description: _descriptionController.text,
           reminderEnabled: _reminderEnabled,
@@ -254,7 +266,7 @@ class _SavingsGoalFormSheetState extends ConsumerState<SavingsGoalFormSheet> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Savings balances are tracked allocations from your chosen wallet.',
+                  'Link this goal to a dedicated Savings Wallet.',
                   style: TextStyle(fontSize: 11.5, color: tokens.muted),
                 ),
                 const SizedBox(height: 18),
@@ -307,9 +319,9 @@ class _SavingsGoalFormSheetState extends ConsumerState<SavingsGoalFormSheet> {
                 ),
                 const SizedBox(height: 16),
 
-                _fieldLabel(tokens, 'Funding Wallet'),
+                _fieldLabel(tokens, 'Savings Wallet'),
                 const SizedBox(height: 8),
-                _buildWalletDropdown(tokens, balancesAsync),
+                _buildSavingsWalletDropdown(tokens, balancesAsync),
                 const SizedBox(height: 16),
 
                 _fieldLabel(tokens, 'Target Date (Optional)'),
@@ -413,7 +425,7 @@ class _SavingsGoalFormSheetState extends ConsumerState<SavingsGoalFormSheet> {
                                   ),
                                 ),
                                 Text(
-                                  'Suggest saving when income hits this wallet',
+                                  'Suggest transferring a share of new income',
                                   style: TextStyle(
                                     fontSize: 11,
                                     color: tokens.muted,
@@ -575,7 +587,7 @@ class _SavingsGoalFormSheetState extends ConsumerState<SavingsGoalFormSheet> {
     );
   }
 
-  Widget _buildWalletDropdown(
+  Widget _buildSavingsWalletDropdown(
     PulseThemeTokens tokens,
     AsyncValue<List<WalletBalance>> balancesAsync,
   ) {
@@ -595,12 +607,16 @@ class _SavingsGoalFormSheetState extends ConsumerState<SavingsGoalFormSheet> {
         style: TextStyle(fontSize: 12, color: tokens.expense),
       ),
       data: (balances) {
-        final available = _availableWallets(balances);
+        final available = _availableSavingsWallets(balances);
         final selected = _resolveWalletId(balances);
         if (available.isEmpty) {
-          return Text(
-            'No active wallet available.',
-            style: TextStyle(fontSize: 12, color: tokens.expense),
+          return Container(
+            padding: const EdgeInsets.all(14),
+            decoration: tokens.insetDecoration(radius: AppTheme.radiusControl),
+            child: Text(
+              'No Savings Wallet yet. Enable Savings Wallet on any wallet under Profile → Wallets.',
+              style: TextStyle(fontSize: 12, color: tokens.muted),
+            ),
           );
         }
 
@@ -612,9 +628,9 @@ class _SavingsGoalFormSheetState extends ConsumerState<SavingsGoalFormSheet> {
           decoration: _inputDecoration(
             tokens,
             prefixIcon: Icon(
-              Icons.account_balance_wallet_outlined,
+              Icons.savings_outlined,
               size: 19,
-              color: tokens.muted,
+              color: tokens.income,
             ),
           ),
           items: available
@@ -623,7 +639,7 @@ class _SavingsGoalFormSheetState extends ConsumerState<SavingsGoalFormSheet> {
                   value: wb.wallet.id,
                   child: Text(
                     '${wb.wallet.name} · ${PulseFormatter.rupiah(wb.balance)}'
-                    '${wb.wallet.isArchived ? ' (Archived)' : ''}',
+                    '${!wb.wallet.isSavingsWallet ? ' (Ordinary)' : ''}',
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -631,8 +647,9 @@ class _SavingsGoalFormSheetState extends ConsumerState<SavingsGoalFormSheet> {
               .toList(growable: false),
           onChanged: _isSaving
               ? null
-              : (value) => setState(() => _fundingWalletId = value),
-          validator: (value) => value == null ? 'Please select a wallet' : null,
+              : (value) => setState(() => _savingsWalletId = value),
+          validator: (value) =>
+              value == null ? 'Please select a Savings Wallet' : null,
         );
       },
     );

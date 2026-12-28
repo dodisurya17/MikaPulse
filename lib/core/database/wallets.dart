@@ -14,5 +14,10 @@ class Wallets extends Table {
 
   BoolColumn get isArchived => boolean().withDefault(const Constant(false))();
 
+  /// Designates this wallet as a dedicated Savings Wallet whose actual balance
+  /// counts toward Total Savings and can receive Add Savings transfers.
+  BoolColumn get isSavingsWallet =>
+      boolean().withDefault(const Constant(false))();
+
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
