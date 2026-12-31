@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../data/insights_provider.dart';
 import '../../domain/insights_calculator.dart';
 import '../../domain/financial_health_calculator.dart';
+import '../../../demon_court/presentation/widgets/demon_court_review_action_bar.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../core/refresh/pulse_refresh_coordinator.dart';
 import '../../../../core/utils/currency_formatter.dart';
@@ -492,7 +493,9 @@ class InsightsPage extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildHeader(tokens, now),
-            const SizedBox(height: 28),
+            const SizedBox(height: 20),
+            const RepaintBoundary(child: DemonCourtWeeklyReviewBanner()),
+            const SizedBox(height: 20),
             _buildSummaryCard(tokens, summary),
             const SizedBox(height: 28),
 

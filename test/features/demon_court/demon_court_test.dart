@@ -20,6 +20,7 @@ import 'package:myfinance/features/demon_court/application/demon_court_share_ser
 import 'package:myfinance/features/demon_court/data/demon_court_exp_engine.dart';
 import 'package:myfinance/features/demon_court/domain/demon_court_models.dart';
 import 'package:myfinance/features/demon_court/presentation/pages/demon_court_gallery_page.dart';
+import 'package:myfinance/features/demon_court/presentation/pages/demon_court_hub_page.dart';
 import 'package:myfinance/features/demon_court/presentation/widgets/demon_court_level_up_dialog.dart';
 import 'package:myfinance/features/demon_court/presentation/widgets/demon_court_share_card.dart';
 import 'package:myfinance/features/loans/application/loan_reminder_scheduler.dart';
@@ -259,10 +260,19 @@ void main() {
     test(
       'awards +10 EXP for eligible non-income records and strictly 0 EXP for excluded actions',
       () async {
+        Future<int> fixedCategoryExp() async {
+          final rows = await db.select(db.expLedger).get();
+          return rows
+              .where(
+                (r) => r.rewardCategory == DemonCourtExpEngine.categoryFixed,
+              )
+              .fold<int>(0, (sum, r) => sum + r.expAmount);
+        }
+
         // Excluded: wallet creation & edits already happened in setUp -> 0 EXP.
         expect(await DemonCourtExpEngine.computeLifetimeExp(db), 0);
 
-        // 1. Ordinary expense: +10 EXP.
+        // 1. Ordinary expense: +10 fixed + 5 Keeper of Records + 25 First Ledger = 40 EXP.
         final expenseId = await txRepo.addTransaction(
           title: 'Lunch',
           amount: 50000,
@@ -271,7 +281,8 @@ void main() {
           transactionDate: DateTime(2026, 12, 10),
           walletId: mainWalletId,
         );
-        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 10);
+        expect(await fixedCategoryExp(), 10);
+        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 40);
 
         // Duplicate fixed award call with same eventKey -> 0 additional EXP.
         final dupOutcome = await DemonCourtExpEngine.awardFixedRecordExp(
@@ -281,7 +292,8 @@ void main() {
           sourceRecordId: expenseId,
         );
         expect(dupOutcome.awardedExp, 0);
-        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 10);
+        expect(await fixedCategoryExp(), 10);
+        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 40);
 
         // Editing existing expense -> 0 additional EXP.
         await txRepo.updateTransaction(
@@ -293,44 +305,51 @@ void main() {
           transactionDate: DateTime(2026, 12, 10),
           walletId: mainWalletId,
         );
-        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 10);
+        expect(await fixedCategoryExp(), 10);
+        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 40);
 
-        // 2. Loan disbursement: +10 EXP (total 20).
+        // 2. Loan disbursement: +10 fixed (fixed=20, total=50).
         final loanId = await loanRepo.createLoan(
           borrowerName: 'Faisal',
           amount: 500000,
           sourceWalletId: mainWalletId,
           loanDate: DateTime(2026, 12, 11),
         );
-        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 20);
+        expect(await fixedCategoryExp(), 20);
+        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 50);
 
-        // 3. Partial repayment: +10 EXP (total 30).
+        // 3. Partial repayment: +10 fixed (fixed=30, total=60).
         await loanRepo.recordRepayment(
           loanId: loanId,
           destinationWalletId: mainWalletId,
           amount: 200000,
           repaymentDate: DateTime(2026, 12, 12),
         );
-        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 30);
+        expect(await fixedCategoryExp(), 30);
+        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 60);
 
-        // 4. Full repayment: +10 EXP (total 40) — NOT counted as monthly income!
+        // 4. Full repayment: +10 fixed + 50 Trust Returned achievement (fixed=40, total=120) — NOT counted as monthly income!
         await loanRepo.recordRepayment(
           loanId: loanId,
           destinationWalletId: mainWalletId,
           amount: 300000,
           repaymentDate: DateTime(2026, 12, 13),
         );
-        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 40);
+        expect(await fixedCategoryExp(), 40);
+        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 120);
         expect(await db.select(db.monthlyIncomeExpBuckets).get(), isEmpty);
 
-        // Excluded: internal wallet transfer -> 0 EXP.
+        // Excluded: ordinary internal wallet transfer -> 0 EXP.
         await transferRepo.addTransfer(
           sourceWalletId: mainWalletId,
           destinationWalletId: secondWalletId,
           amount: 100000,
           transferDate: DateTime(2026, 12, 14),
         );
-        // Excluded: Savings Wallet transfers & allocations -> 0 EXP.
+        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 120);
+
+        // Real Savings Wallet contribution -> 0 fixed transaction EXP,
+        // +5 Savings Habit quest + 25 First Contribution achievement = +30 progression EXP (total 150).
         final goalId = await savingsRepo.createGoal(
           name: 'Emergency Fund',
           targetAmount: 5000000,
@@ -342,6 +361,10 @@ void main() {
           amount: 250000,
           goalId: goalId,
         );
+        expect(await fixedCategoryExp(), 40);
+        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 150);
+
+        // Excluded: Savings withdrawal, goal allocation-only, and wallet rename -> 0 additional EXP!
         await savingsRepo.withdrawTransfer(
           sourceSavingsWalletId: savingsWalletId,
           destinationWalletId: mainWalletId,
@@ -352,7 +375,6 @@ void main() {
           goalId: goalId,
           amount: 50000,
         );
-        // Excluded: wallet rename/edit -> 0 EXP.
         await walletRepo.updateWallet(
           id: secondWalletId,
           name: 'Bank BCA Main',
@@ -360,13 +382,27 @@ void main() {
           currentBalance: 5100000,
         );
 
-        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 40);
+        expect(await fixedCategoryExp(), 40);
+        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 150);
       },
     );
 
     test(
       'calculates incremental monthly income EXP, blocks transaction splitting, and ignores zero-delta increments',
       () async {
+        Future<int> incomeCategoryExp() async {
+          final rows = await db.select(db.expLedger).get();
+          return rows
+              .where(
+                (r) =>
+                    r.rewardCategory ==
+                        DemonCourtExpEngine.categoryMonthlyIncome ||
+                    r.rewardCategory ==
+                        DemonCourtExpEngine.categoryCompensating,
+              )
+              .fold<int>(0, (sum, r) => sum + r.expAmount);
+        }
+
         final outcomes = <DemonCourtExpOutcome>[];
         final observedTxRepo = TransactionRepository(
           db,
@@ -374,7 +410,7 @@ void main() {
         );
         final dec = DateTime(2026, 12, 10, 9, 0);
 
-        // First income Rp 100,000 -> +16 EXP.
+        // First income Rp 100,000 -> +16 income EXP (+5 Keeper of Records + 25 First Ledger = 46 total).
         await observedTxRepo.addTransaction(
           title: 'Freelance 1',
           amount: 100000,
@@ -385,9 +421,10 @@ void main() {
           createdAtOverride: dec,
         );
         expect(outcomes.last.awardedExp, 16);
-        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 16);
+        expect(await incomeCategoryExp(), 16);
+        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 46);
 
-        // Second income Rp 400,000 (total Rp 500,000 -> target 25) -> delta +9 EXP.
+        // Second income Rp 400,000 same day (total Rp 500,000 -> target 25) -> delta +9 EXP (55 total).
         await observedTxRepo.addTransaction(
           title: 'Freelance 2',
           amount: 400000,
@@ -398,9 +435,10 @@ void main() {
           createdAtOverride: dec.add(const Duration(hours: 2)),
         );
         expect(outcomes.last.awardedExp, 9);
-        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 25);
+        expect(await incomeCategoryExp(), 25);
+        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 55);
 
-        // Small income Rp 1,000 (total Rp 501,000 -> target still 25) -> 0 EXP, no ledger entry!
+        // Small income Rp 1,000 same day (total Rp 501,000 -> target still 25) -> 0 EXP, no ledger entry!
         final ledgerCountBefore = (await db.select(db.expLedger).get()).length;
         await observedTxRepo.addTransaction(
           title: 'Tiny Bonus',
@@ -413,9 +451,10 @@ void main() {
         );
         expect((await db.select(db.expLedger).get()).length, ledgerCountBefore);
         expect(outcomes, hasLength(2));
-        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 25);
+        expect(await incomeCategoryExp(), 25);
+        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 55);
 
-        // Compare split (5 x Rp 100,000) in a separate month (Jan 2027) -> EXACTLY 25 EXP!
+        // Compare split (5 x Rp 100,000) in a separate month (Jan 2027) -> EXACTLY 25 income EXP (+5 Keeper of Records for new day)!
         final jan = DateTime(2027, 1, 5, 10, 0);
         for (var i = 0; i < 5; i++) {
           await observedTxRepo.addTransaction(
@@ -433,14 +472,28 @@ void main() {
         )..where((b) => b.rewardMonth.equals('2027-01'))).getSingle();
         expect(janBucket.eligibleIncomeTotal, 500000);
         expect(janBucket.grantedExp, 25);
-        // Lifetime EXP = 25 (Dec) + 25 (Jan) = 50.
-        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 50);
+        // Income EXP = 25 (Dec) + 25 (Jan) = 50; Total = 55 + 25 + 5 (Jan Keeper of Records) = 85.
+        expect(await incomeCategoryExp(), 50);
+        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 85);
       },
     );
 
     test(
       'blocks backdating across months, records auditable compensating adjustments on edit/delete/void, and handles concurrent income writes',
       () async {
+        Future<int> incomeCategoryExp() async {
+          final rows = await db.select(db.expLedger).get();
+          return rows
+              .where(
+                (r) =>
+                    r.rewardCategory ==
+                        DemonCourtExpEngine.categoryMonthlyIncome ||
+                    r.rewardCategory ==
+                        DemonCourtExpEngine.categoryCompensating,
+              )
+              .fold<int>(0, (sum, r) => sum + r.expAmount);
+        }
+
         final dec = DateTime(2026, 12, 15, 12, 0);
         final tx1 = await txRepo.addTransaction(
           title: 'Income A',
@@ -451,7 +504,8 @@ void main() {
           walletId: mainWalletId,
           createdAtOverride: dec,
         );
-        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 25);
+        expect(await incomeCategoryExp(), 25);
+        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 55);
 
         // Backdate editable transactionDate to November 2026 -> rewardMonth stays 2026-12!
         await txRepo.updateTransaction(
@@ -467,7 +521,7 @@ void main() {
             .select(db.monthlyIncomeExpBuckets)
             .get();
         expect(bucketsAfterBackdate.map((b) => b.rewardMonth), ['2026-12']);
-        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 25);
+        expect(await incomeCategoryExp(), 25);
 
         // Edit income downward from Rp 500,000 -> Rp 100,000 (target 25 -> 16, compensating -9).
         await txRepo.updateTransaction(
@@ -479,13 +533,21 @@ void main() {
           transactionDate: dec,
           walletId: mainWalletId,
         );
-        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 16);
-        final ledgerRows = await db.select(db.expLedger).get();
-        expect(ledgerRows.map((e) => e.expAmount).toList(), [25, -9]);
+        expect(await incomeCategoryExp(), 16);
+        final incomeLedgerRows = (await db.select(db.expLedger).get())
+            .where(
+              (r) =>
+                  r.rewardCategory ==
+                      DemonCourtExpEngine.categoryMonthlyIncome ||
+                  r.rewardCategory == DemonCourtExpEngine.categoryCompensating,
+            )
+            .toList();
+        expect(incomeLedgerRows.map((e) => e.expAmount).toList(), [25, -9]);
 
-        // Delete income -> compensating -16, lifetime EXP = 0 (never negative).
+        // Delete income -> compensating -16, income EXP = 0 (never negative); historical quest/achievement preserved.
         await txRepo.deleteTransaction(tx1);
-        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 0);
+        expect(await incomeCategoryExp(), 0);
+        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 30);
 
         // Concurrent income writes in Feb 2027 serialize without duplicate EXP.
         final feb = DateTime(2027, 2, 10, 8, 0);
@@ -514,7 +576,8 @@ void main() {
         )..where((b) => b.rewardMonth.equals('2027-02'))).getSingle();
         expect(febBucket.eligibleIncomeTotal, 500000);
         expect(febBucket.grantedExp, 25);
-        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 25);
+        expect(await incomeCategoryExp(), 25);
+        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 60);
 
         // Bulk-imported / legacy income row without rewardMonth grants 0 EXP.
         await db
@@ -529,7 +592,8 @@ void main() {
                 walletId: Value(mainWalletId),
               ),
             );
-        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 25);
+        expect(await incomeCategoryExp(), 25);
+        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 60);
       },
     );
 
@@ -553,7 +617,7 @@ void main() {
         final txId = await txRepo.addTransaction(
           title: 'Big Bonus',
           amount:
-              1000000, // +30 EXP -> 1,510 total, crossing Fiend (500) & Hellion (1,500)!
+              1000000, // +30 income + 5 Keeper of Records + 25 First Ledger -> 1,540 total!
           type: 'income',
           category: 'Salary',
           transactionDate: now,
@@ -570,9 +634,9 @@ void main() {
         expect(unlocks[1].popupShownAt, isNull);
         expect(unlocks[2].popupShownAt, isNull);
 
-        // Delete the bonus -> lifetime EXP drops to 1,480, yet historical Level 3 badge remains unlocked!
+        // Delete the bonus -> compensating -30 income EXP -> 1,510 total, historical unlocks preserved!
         await txRepo.deleteTransaction(txId);
-        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 1480);
+        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 1510);
         final unlocksAfterCorrection = await db
             .select(db.demonCourtBadgeUnlocks)
             .get();
@@ -581,13 +645,17 @@ void main() {
           containsAll(<int>[1, 2, 3]),
         );
 
-        // Cloud backup snapshot validates with all 3 Demon Court tables.
+        // Cloud backup snapshot validates with all Demon Court core & expansion tables.
         final cloudService = PulseBackupService(db, useIsolateEncoding: false);
         final bundle = await cloudService.buildValidatedSnapshot();
         final data = bundle.payload['data'] as Map<String, Object?>;
         expect((data['exp_ledger'] as List), isNotEmpty);
         expect((data['monthly_income_exp_buckets'] as List), isNotEmpty);
         expect((data['demon_court_badge_unlocks'] as List), hasLength(3));
+        expect((data['demon_court_quest_records'] as List), isNotEmpty);
+        expect((data['demon_court_achievements'] as List), isNotEmpty);
+        expect((data['demon_court_streak_days'] as List), isNotEmpty);
+        expect((data['demon_court_streak_state'] as List), isNotEmpty);
 
         // Local encrypted backup & restore into fresh DB preserves everything & awards 0 duplicate EXP.
         final tempDir = await Directory.systemTemp.createTemp(
@@ -618,7 +686,7 @@ void main() {
           passphrase: 'demon-court-pass',
         );
 
-        expect(await DemonCourtExpEngine.computeLifetimeExp(restoredDb), 1480);
+        expect(await DemonCourtExpEngine.computeLifetimeExp(restoredDb), 1510);
         final restoredUnlocks = await restoredDb
             .select(restoredDb.demonCourtBadgeUnlocks)
             .get();
@@ -690,6 +758,11 @@ void main() {
         expect(find.text('2/10'), findsOneWidget);
 
         await tester.tap(card);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+
+        expect(find.byType(DemonCourtHubPage), findsOneWidget);
+        await tester.tap(find.text('Badges'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 350));
 

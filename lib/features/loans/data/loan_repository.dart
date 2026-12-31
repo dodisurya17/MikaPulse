@@ -5,6 +5,7 @@ import '../../../core/finance/pulse_financial_math.dart';
 import '../../../core/finance/wallet_ledger_helper.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../demon_court/data/demon_court_exp_engine.dart';
+import '../../demon_court/data/demon_court_progression_engine.dart';
 import '../../demon_court/domain/demon_court_models.dart';
 import '../application/loan_reminder_scheduler.dart';
 import '../domain/loan_models.dart';
@@ -138,6 +139,12 @@ class LoanRepository {
         eventKey: DemonCourtExpEngine.loanEventKey(loanId),
         sourceEventType: 'loan_disbursement',
         sourceRecordId: loanId,
+        now: now,
+      );
+
+      await DemonCourtProgressionEngine.onEligibleRecordCommitted(
+        _database,
+        triggerSource: 'loan',
         now: now,
       );
 
@@ -426,6 +433,12 @@ class LoanRepository {
         eventKey: DemonCourtExpEngine.repaymentEventKey(id),
         sourceEventType: 'loan_repayment',
         sourceRecordId: id,
+      );
+
+      await DemonCourtProgressionEngine.onEligibleRecordCommitted(
+        _database,
+        triggerSource: 'repayment',
+        loanSettled: afterDetails.isSettled,
       );
 
       return (

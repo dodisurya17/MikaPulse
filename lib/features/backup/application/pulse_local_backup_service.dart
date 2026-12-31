@@ -290,6 +290,13 @@ class PulseLocalBackupService {
     );
     final badgeUnlocksRaw = _readRowList(data['demon_court_badge_unlocks']);
     final backfillRunsRaw = _readRowList(data['demon_court_backfill_runs']);
+    final questRecordsRaw = _readRowList(data['demon_court_quest_records']);
+    final achievementsRaw = _readRowList(data['demon_court_achievements']);
+    final streakDaysRaw = _readRowList(data['demon_court_streak_days']);
+    final streakStateRaw = _readRowList(data['demon_court_streak_state']);
+    final profileCosmeticsRaw = _readRowList(
+      data['demon_court_profile_cosmetics'],
+    );
 
     final totalRecords =
         walletsRaw.length +
@@ -309,10 +316,20 @@ class PulseLocalBackupService {
         expLedgerRaw.length +
         monthlyIncomeBucketsRaw.length +
         badgeUnlocksRaw.length +
-        backfillRunsRaw.length;
+        backfillRunsRaw.length +
+        questRecordsRaw.length +
+        achievementsRaw.length +
+        streakDaysRaw.length +
+        streakStateRaw.length +
+        profileCosmeticsRaw.length;
 
     await _database.transaction(() async {
       // Delete child tables before parent tables to satisfy FK constraints.
+      await _database.delete(_database.demonCourtProfileCosmetics).go();
+      await _database.delete(_database.demonCourtStreakState).go();
+      await _database.delete(_database.demonCourtStreakDays).go();
+      await _database.delete(_database.demonCourtAchievements).go();
+      await _database.delete(_database.demonCourtQuestRecords).go();
       await _database.delete(_database.demonCourtBackfillRuns).go();
       await _database.delete(_database.expLedger).go();
       await _database.delete(_database.monthlyIncomeExpBuckets).go();
@@ -724,6 +741,96 @@ class PulseLocalBackupService {
             ),
           );
         }
+
+        if (questRecordsRaw.isNotEmpty) {
+          batch.insertAll(
+            _database.demonCourtQuestRecords,
+            questRecordsRaw.map(
+              (row) => DemonCourtQuestRecordsCompanion(
+                instanceKey: Value(_requireString(row, 'instanceKey')),
+                questId: Value(_requireString(row, 'questId')),
+                periodType: Value(_requireString(row, 'periodType')),
+                periodKey: Value(_requireString(row, 'periodKey')),
+                progress: Value(_optionalInt(row, 'progress') ?? 0),
+                target: Value(_requireInt(row, 'target')),
+                rewardExp: Value(_optionalInt(row, 'rewardExp') ?? 0),
+                completedAt: Value(
+                  row['completedAt'] == null
+                      ? null
+                      : _parseDateTime(row['completedAt']),
+                ),
+                claimedAt: Value(
+                  row['claimedAt'] == null
+                      ? null
+                      : _parseDateTime(row['claimedAt']),
+                ),
+                updatedAt: Value(_parseDateTime(row['updatedAt'])),
+              ),
+            ),
+          );
+        }
+
+        if (achievementsRaw.isNotEmpty) {
+          batch.insertAll(
+            _database.demonCourtAchievements,
+            achievementsRaw.map(
+              (row) => DemonCourtAchievementsCompanion(
+                achievementId: Value(_requireString(row, 'achievementId')),
+                category: Value(_requireString(row, 'category')),
+                rewardExp: Value(_optionalInt(row, 'rewardExp') ?? 0),
+                progressValue: Value(_optionalInt(row, 'progressValue') ?? 0),
+                unlockedAt: Value(_parseDateTime(row['unlockedAt'])),
+              ),
+            ),
+          );
+        }
+
+        if (streakDaysRaw.isNotEmpty) {
+          batch.insertAll(
+            _database.demonCourtStreakDays,
+            streakDaysRaw.map(
+              (row) => DemonCourtStreakDaysCompanion(
+                dateKey: Value(_requireString(row, 'dateKey')),
+                triggerSource: Value(_requireString(row, 'triggerSource')),
+                qualifiedAt: Value(_parseDateTime(row['qualifiedAt'])),
+              ),
+            ),
+          );
+        }
+
+        if (streakStateRaw.isNotEmpty) {
+          batch.insertAll(
+            _database.demonCourtStreakState,
+            streakStateRaw.map(
+              (row) => DemonCourtStreakStateCompanion(
+                id: Value(_requireInt(row, 'id')),
+                currentStreak: Value(_optionalInt(row, 'currentStreak') ?? 0),
+                bestStreak: Value(_optionalInt(row, 'bestStreak') ?? 0),
+                lastQualifyingDate: Value(
+                  _optionalString(row, 'lastQualifyingDate'),
+                ),
+                updatedAt: Value(_parseDateTime(row['updatedAt'])),
+              ),
+            ),
+          );
+        }
+
+        if (profileCosmeticsRaw.isNotEmpty) {
+          batch.insertAll(
+            _database.demonCourtProfileCosmetics,
+            profileCosmeticsRaw.map(
+              (row) => DemonCourtProfileCosmeticsCompanion(
+                id: Value(_requireInt(row, 'id')),
+                equippedTitleId: Value(_optionalString(row, 'equippedTitleId')),
+                featuredAchievementId: Value(
+                  _optionalString(row, 'featuredAchievementId'),
+                ),
+                selectedFrameId: Value(_optionalString(row, 'selectedFrameId')),
+                updatedAt: Value(_parseDateTime(row['updatedAt'])),
+              ),
+            ),
+          );
+        }
       });
 
       if (walletsRaw.isEmpty) {
@@ -803,6 +910,21 @@ class PulseLocalBackupService {
           .get();
       final backfillRunRows = await _database
           .select(_database.demonCourtBackfillRuns)
+          .get();
+      final questRecordRows = await _database
+          .select(_database.demonCourtQuestRecords)
+          .get();
+      final achievementRows = await _database
+          .select(_database.demonCourtAchievements)
+          .get();
+      final streakDayRows = await _database
+          .select(_database.demonCourtStreakDays)
+          .get();
+      final streakStateRows = await _database
+          .select(_database.demonCourtStreakState)
+          .get();
+      final profileCosmeticRows = await _database
+          .select(_database.demonCourtProfileCosmetics)
           .get();
 
       final data = <String, Object?>{
@@ -1052,6 +1174,64 @@ class PulseLocalBackupService {
                 'processedEligibleCount': row.processedEligibleCount,
                 'completedAt': row.completedAt.toIso8601String(),
                 'acknowledgedAt': row.acknowledgedAt?.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+        'demon_court_quest_records': questRecordRows
+            .map(
+              (row) => <String, Object?>{
+                'instanceKey': row.instanceKey,
+                'questId': row.questId,
+                'periodType': row.periodType,
+                'periodKey': row.periodKey,
+                'progress': row.progress,
+                'target': row.target,
+                'rewardExp': row.rewardExp,
+                'completedAt': row.completedAt?.toIso8601String(),
+                'claimedAt': row.claimedAt?.toIso8601String(),
+                'updatedAt': row.updatedAt.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+        'demon_court_achievements': achievementRows
+            .map(
+              (row) => <String, Object?>{
+                'achievementId': row.achievementId,
+                'category': row.category,
+                'rewardExp': row.rewardExp,
+                'progressValue': row.progressValue,
+                'unlockedAt': row.unlockedAt.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+        'demon_court_streak_days': streakDayRows
+            .map(
+              (row) => <String, Object?>{
+                'dateKey': row.dateKey,
+                'triggerSource': row.triggerSource,
+                'qualifiedAt': row.qualifiedAt.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+        'demon_court_streak_state': streakStateRows
+            .map(
+              (row) => <String, Object?>{
+                'id': row.id,
+                'currentStreak': row.currentStreak,
+                'bestStreak': row.bestStreak,
+                'lastQualifyingDate': row.lastQualifyingDate,
+                'updatedAt': row.updatedAt.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+        'demon_court_profile_cosmetics': profileCosmeticRows
+            .map(
+              (row) => <String, Object?>{
+                'id': row.id,
+                'equippedTitleId': row.equippedTitleId,
+                'featuredAchievementId': row.featuredAchievementId,
+                'selectedFrameId': row.selectedFrameId,
+                'updatedAt': row.updatedAt.toIso8601String(),
               },
             )
             .toList(growable: false),

@@ -14,6 +14,7 @@ import '../../../../shared/widgets/pulse_style_backdrop.dart';
 import '../../../../shared/widgets/pulse_toast.dart';
 import '../../../activity/data/unified_activity_provider.dart';
 import '../../../activity/domain/unified_activity_models.dart';
+import '../../../demon_court/presentation/widgets/demon_court_review_action_bar.dart';
 import '../../../loans/presentation/pages/loan_detail_page.dart';
 import '../../../loans/presentation/widgets/outstanding_loans_card.dart';
 import '../../../savings/presentation/pages/savings_goal_detail_page.dart';
@@ -320,7 +321,9 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
       _buildAdditionalFilters(tokens, categories, wallets),
       const SizedBox(height: 20),
       _buildSummary(tokens, result),
-      const SizedBox(height: 24),
+      const SizedBox(height: 14),
+      const RepaintBoundary(child: DemonCourtDailyReviewBanner()),
+      const SizedBox(height: 20),
     ];
 
     final groupEntries = result.groups.entries.toList(growable: false);

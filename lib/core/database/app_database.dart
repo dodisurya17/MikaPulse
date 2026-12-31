@@ -21,6 +21,11 @@ import 'exp_ledger.dart';
 import 'monthly_income_exp_buckets.dart';
 import 'demon_court_badge_unlocks.dart';
 import 'demon_court_backfill_runs.dart';
+import 'demon_court_quest_records.dart';
+import 'demon_court_achievements.dart';
+import 'demon_court_streak_days.dart';
+import 'demon_court_streak_state.dart';
+import 'demon_court_profile_cosmetics.dart';
 
 part 'app_database.g.dart';
 
@@ -44,6 +49,11 @@ part 'app_database.g.dart';
     MonthlyIncomeExpBuckets,
     DemonCourtBadgeUnlocks,
     DemonCourtBackfillRuns,
+    DemonCourtQuestRecords,
+    DemonCourtAchievements,
+    DemonCourtStreakDays,
+    DemonCourtStreakState,
+    DemonCourtProfileCosmetics,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -52,7 +62,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 14;
+  int get schemaVersion => 15;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -368,6 +378,44 @@ class AppDatabase extends _$AppDatabase {
         await _createTableIfMissing(
           tableName: 'demon_court_backfill_runs',
           createAction: () => m.createTable(demonCourtBackfillRuns),
+        );
+      }
+
+      if (from < 15) {
+        // Additive, non-destructive tables for Demon Court Quests,
+        // Achievement Collection, Financial Streaks, and Profile Cosmetics.
+        await _createTableIfMissing(
+          tableName: 'demon_court_quest_records',
+          createAction: () => m.createTable(demonCourtQuestRecords),
+        );
+        await _createTableIfMissing(
+          tableName: 'demon_court_achievements',
+          createAction: () => m.createTable(demonCourtAchievements),
+        );
+        await _createTableIfMissing(
+          tableName: 'demon_court_streak_days',
+          createAction: () => m.createTable(demonCourtStreakDays),
+        );
+        await _createTableIfMissing(
+          tableName: 'demon_court_streak_state',
+          createAction: () => m.createTable(demonCourtStreakState),
+        );
+        await _createTableIfMissing(
+          tableName: 'demon_court_profile_cosmetics',
+          createAction: () => m.createTable(demonCourtProfileCosmetics),
+        );
+
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_dc_quests_period '
+          'ON demon_court_quest_records (period_type, period_key)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_dc_quests_completed '
+          'ON demon_court_quest_records (completed_at)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_dc_achievements_category '
+          'ON demon_court_achievements (category)',
         );
       }
     },

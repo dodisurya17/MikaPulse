@@ -435,6 +435,7 @@ void main() {
           createdAtOverride: dec,
         );
         // Live expense -> already granted +10 EXP.
+        // Unified ledger total = 16 (income) + 10 (expense) + 5 (Keeper of Records) + 25 (First Ledger) = 56.
         await txRepo.addTransaction(
           title: 'Live Dec Expense',
           amount: 30000,
@@ -444,7 +445,7 @@ void main() {
           walletId: mainWalletId,
           createdAtOverride: dec,
         );
-        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 26);
+        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 56);
 
         // 3. Simulate crash right before commit -> rollback cleanly, NOT marked completed!
         await expectLater(
@@ -456,12 +457,12 @@ void main() {
           throwsStateError,
         );
         expect(await db.select(db.demonCourtBackfillRuns).get(), isEmpty);
-        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 26);
+        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 56);
 
         // 4. Retry (plus concurrent invocation) succeeds cleanly!
         // Total Dec income = 400k + 100k = 500k -> target 25 (already had 16 -> delta +9!).
         // Missing old expense -> +10 (live expense NOT double-counted!).
-        // Expected added EXP = 9 + 10 = 19, final Lifetime EXP = 26 + 19 = 45!
+        // Expected added EXP = 9 + 10 = 19, final Lifetime EXP = 56 + 19 = 75!
         final results = await Future.wait([
           DemonCourtHistoricalBackfillService.runIfNeeded(
             db,
@@ -476,9 +477,9 @@ void main() {
         expect(results.first.fixedExpEarned, 10);
         expect(results.first.incomeExpEarned, 9);
         expect(results.first.alreadyRewardedFixed, 1);
-        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 45);
+        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 75);
 
-        // 5. Future live income Rp500k in same month (2026-12) -> total 1M -> target 30 -> +5 EXP!
+        // 5. Future live income Rp500k on new day (2026-12-25) -> total 1M -> target 30 (+5 income) + 5 Keeper of Records = +10 -> 85 EXP!
         await txRepo.addTransaction(
           title: 'Future Live Dec Income',
           amount: 500000,
@@ -488,7 +489,7 @@ void main() {
           walletId: bankWalletId,
           createdAtOverride: DateTime(2026, 12, 25),
         );
-        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 50);
+        expect(await DemonCourtExpEngine.computeLifetimeExp(db), 85);
 
         // 6. Backup & Restore preserves backfill run & awards 0 duplicate EXP!
         final cloudService = PulseBackupService(db, useIsolateEncoding: false);
@@ -531,7 +532,7 @@ void main() {
             await DemonCourtHistoricalBackfillService.runIfNeeded(restoredDb);
         expect(afterRestoreRun.alreadyCompleted, isTrue);
         expect(afterRestoreRun.historicalExpEarned, 0);
-        expect(await DemonCourtExpEngine.computeLifetimeExp(restoredDb), 50);
+        expect(await DemonCourtExpEngine.computeLifetimeExp(restoredDb), 85);
       },
     );
 

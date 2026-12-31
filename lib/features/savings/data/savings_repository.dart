@@ -4,6 +4,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/finance/pulse_financial_math.dart';
 import '../../../core/finance/wallet_ledger_helper.dart';
 import '../../../core/utils/currency_formatter.dart';
+import '../../demon_court/data/demon_court_progression_engine.dart';
 import '../domain/savings_models.dart';
 
 /// Modes for contextual income-based savings suggestions.
@@ -465,6 +466,14 @@ class SavingsRepository {
               type: 'system',
             ),
           );
+
+      // Real ordinary -> Savings Wallet contribution qualifies Daily Savings
+      // Habit quest, Financial Streak, and Savings achievements.
+      await DemonCourtProgressionEngine.onSavingsContributionCommitted(
+        _database,
+        goalId: goal?.id,
+        now: now,
+      );
 
       return transferId;
     });

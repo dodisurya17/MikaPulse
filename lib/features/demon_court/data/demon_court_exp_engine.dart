@@ -12,6 +12,9 @@ abstract final class DemonCourtExpEngine {
   static const String categoryFixed = 'non_income_fixed';
   static const String categoryMonthlyIncome = 'monthly_income_progressive';
   static const String categoryCompensating = 'compensating_adjustment';
+  static const String categoryQuestReward = 'quest_reward';
+  static const String categoryAchievementReward = 'achievement_reward';
+  static const String categoryStreakMilestone = 'streak_milestone';
 
   /// Stable event key builders for fixed non-income records.
   static String expenseEventKey(int txId) => 'expense:$txId';
@@ -70,6 +73,67 @@ abstract final class DemonCourtExpEngine {
     return DemonCourtExpOutcome(
       awardedExp: DemonCourtCatalog.fixedNonIncomeExp,
       rewardCategory: categoryFixed,
+      lifetimeExpAfter: lifetimeAfter,
+      newlyUnlockedRanks: unlocked,
+    );
+  }
+
+  /// Idempotently awards [expAmount] into the unified `exp_ledger` for a
+  /// Quest, Achievement, or Streak Milestone using a stable [eventKey].
+  static Future<DemonCourtExpOutcome> awardUniqueRewardExp(
+    AppDatabase db, {
+    required String eventKey,
+    required String sourceEventType,
+    required int expAmount,
+    required String rewardCategory,
+    int? sourceRecordId,
+    DateTime? now,
+  }) async {
+    final timestamp = now ?? DateTime.now();
+    if (expAmount <= 0) {
+      final lifetime = await computeLifetimeExp(db);
+      return DemonCourtExpOutcome(
+        awardedExp: 0,
+        rewardCategory: rewardCategory,
+        lifetimeExpAfter: lifetime,
+      );
+    }
+
+    final existing = await (db.select(
+      db.expLedger,
+    )..where((e) => e.eventKey.equals(eventKey))).getSingleOrNull();
+    if (existing != null) {
+      final lifetime = await computeLifetimeExp(db);
+      return DemonCourtExpOutcome(
+        awardedExp: 0,
+        rewardCategory: rewardCategory,
+        lifetimeExpAfter: lifetime,
+      );
+    }
+
+    await db
+        .into(db.expLedger)
+        .insert(
+          ExpLedgerCompanion.insert(
+            eventKey: eventKey,
+            sourceEventType: sourceEventType,
+            sourceRecordId: Value(sourceRecordId),
+            expAmount: expAmount,
+            rewardCategory: rewardCategory,
+            createdAt: Value(timestamp),
+          ),
+        );
+
+    final lifetimeAfter = await computeLifetimeExp(db);
+    final unlocked = await _syncRankUnlocks(
+      db,
+      lifetimeExp: lifetimeAfter,
+      timestamp: timestamp,
+    );
+
+    return DemonCourtExpOutcome(
+      awardedExp: expAmount,
+      rewardCategory: rewardCategory,
       lifetimeExpAfter: lifetimeAfter,
       newlyUnlockedRanks: unlocked,
     );

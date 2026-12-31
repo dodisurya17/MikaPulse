@@ -3,7 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/database_provider.dart';
+import '../../wallets/data/wallet_provider.dart';
+import '../domain/demon_court_achievement_models.dart';
+import '../domain/demon_court_cosmetic_models.dart';
 import '../domain/demon_court_models.dart';
+import '../domain/demon_court_quest_models.dart';
+import '../domain/demon_court_streak_models.dart';
+import 'demon_court_progression_engine.dart';
 
 /// Reactive repository exposing SQLite-aggregated EXP state, monthly income
 /// buckets, and persistent badge unlock history.
@@ -93,6 +99,60 @@ class DemonCourtRepository {
       DemonCourtBackfillRunsCompanion(acknowledgedAt: Value(timestamp)),
     );
   }
+
+  Stream<List<DemonCourtQuestRecordEntry>> watchQuestRecords() {
+    return _database.select(_database.demonCourtQuestRecords).watch();
+  }
+
+  Stream<List<DemonCourtAchievementEntry>> watchAchievements() {
+    return (_database.select(_database.demonCourtAchievements)..orderBy([
+          (a) =>
+              OrderingTerm(expression: a.unlockedAt, mode: OrderingMode.desc),
+        ]))
+        .watch();
+  }
+
+  Stream<List<DemonCourtStreakDayEntry>> watchStreakDays() {
+    return _database.select(_database.demonCourtStreakDays).watch();
+  }
+
+  Stream<DemonCourtStreakStateEntry?> watchStreakState() {
+    return (_database.select(
+      _database.demonCourtStreakState,
+    )..where((s) => s.id.equals(1))).watchSingleOrNull();
+  }
+
+  Stream<DemonCourtProfileCosmeticEntry?> watchProfileCosmetics() {
+    return (_database.select(
+      _database.demonCourtProfileCosmetics,
+    )..where((c) => c.id.equals(1))).watchSingleOrNull();
+  }
+
+  Future<DemonCourtProgressionOutcome> completeDailyReview({DateTime? now}) {
+    return DemonCourtProgressionEngine.completeDailyReview(_database, now: now);
+  }
+
+  Future<DemonCourtProgressionOutcome> completeWeeklyReview({DateTime? now}) {
+    return DemonCourtProgressionEngine.completeWeeklyReview(
+      _database,
+      now: now,
+    );
+  }
+
+  Future<void> saveCosmetics({
+    required String? equippedTitleId,
+    required String? featuredAchievementId,
+    required String? selectedFrameId,
+    DateTime? now,
+  }) {
+    return DemonCourtProgressionEngine.saveCosmetics(
+      _database,
+      equippedTitleId: equippedTitleId,
+      featuredAchievementId: featuredAchievementId,
+      selectedFrameId: selectedFrameId,
+      now: now,
+    );
+  }
 }
 
 final demonCourtRepositoryProvider = Provider<DemonCourtRepository>((ref) {
@@ -159,6 +219,139 @@ final demonCourtPendingPopupsProvider =
 final demonCourtPendingBackfillProvider =
     StreamProvider<DemonCourtBackfillRunEntry?>((ref) {
       return ref.watch(demonCourtRepositoryProvider).watchPendingBackfillRun();
+    });
+
+final demonCourtQuestRecordsStreamProvider =
+    StreamProvider<List<DemonCourtQuestRecordEntry>>((ref) {
+      return ref.watch(demonCourtRepositoryProvider).watchQuestRecords();
+    });
+
+final demonCourtAchievementsStreamProvider =
+    StreamProvider<List<DemonCourtAchievementEntry>>((ref) {
+      return ref.watch(demonCourtRepositoryProvider).watchAchievements();
+    });
+
+final demonCourtStreakDaysStreamProvider =
+    StreamProvider<List<DemonCourtStreakDayEntry>>((ref) {
+      return ref.watch(demonCourtRepositoryProvider).watchStreakDays();
+    });
+
+final demonCourtStreakStateStreamProvider =
+    StreamProvider<DemonCourtStreakStateEntry?>((ref) {
+      return ref.watch(demonCourtRepositoryProvider).watchStreakState();
+    });
+
+final demonCourtProfileCosmeticsStreamProvider =
+    StreamProvider<DemonCourtProfileCosmeticEntry?>((ref) {
+      return ref.watch(demonCourtRepositoryProvider).watchProfileCosmetics();
+    });
+
+/// Memoized active Quest Board derived deterministically for today & this week.
+/// Hides `Savings Habit` automatically when no active Savings Wallet exists.
+final demonCourtQuestBoardProvider =
+    Provider<AsyncValue<DemonCourtQuestBoardSummary>>((ref) {
+      final recordsAsync = ref.watch(demonCourtQuestRecordsStreamProvider);
+      final walletsAsync = ref.watch(walletsProvider);
+
+      return recordsAsync.when(
+        data: (records) {
+          final hasActiveSavingsWallet = walletsAsync.maybeWhen(
+            data: (wallets) =>
+                wallets.any((w) => !w.isArchived && w.isSavingsWallet),
+            orElse: () => false,
+          );
+          return AsyncData<DemonCourtQuestBoardSummary>(
+            DemonCourtQuestCalculator.buildBoard(
+              records: records,
+              hasActiveSavingsWallet: hasActiveSavingsWallet,
+            ),
+          );
+        },
+        loading: () => const AsyncLoading<DemonCourtQuestBoardSummary>(),
+        error: (e, st) => AsyncError<DemonCourtQuestBoardSummary>(e, st),
+      );
+    });
+
+/// Memoized Achievement Collection summary across all 13 achievements.
+final demonCourtAchievementsProvider =
+    Provider<AsyncValue<DemonCourtAchievementSummary>>((ref) {
+      return ref.watch(demonCourtAchievementsStreamProvider).whenData((rows) {
+        final byId = <String, DemonCourtAchievementEntry>{
+          for (final row in rows) row.achievementId: row,
+        };
+        final views = DemonCourtAchievementCatalog.all
+            .map((def) {
+              final row = byId[def.id];
+              return DemonCourtAchievementView(
+                definition: def,
+                unlockedAt: row?.unlockedAt,
+                persistedProgress: row?.progressValue ?? 0,
+              );
+            })
+            .toList(growable: false);
+        return DemonCourtAchievementSummary(
+          items: List<DemonCourtAchievementView>.unmodifiable(views),
+          unlockedById: Map<String, DemonCourtAchievementEntry>.unmodifiable(
+            byId,
+          ),
+        );
+      });
+    });
+
+/// Memoized Financial Streak summary computed from qualifying local dates.
+final demonCourtStreakProvider = Provider<AsyncValue<DemonCourtStreakSummary>>((
+  ref,
+) {
+  final daysAsync = ref.watch(demonCourtStreakDaysStreamProvider);
+  final stateAsync = ref.watch(demonCourtStreakStateStreamProvider);
+
+  return daysAsync.when(
+    data: (days) => AsyncData<DemonCourtStreakSummary>(
+      DemonCourtStreakCalculator.compute(
+        qualifyingDays: days,
+        storedState: stateAsync.maybeWhen(
+          data: (value) => value,
+          orElse: () => null,
+        ),
+      ),
+    ),
+    loading: () => const AsyncLoading<DemonCourtStreakSummary>(),
+    error: (e, st) => AsyncError<DemonCourtStreakSummary>(e, st),
+  );
+});
+
+/// Memoized Titles, Featured Achievement & Profile Frame customization state.
+final demonCourtCosmeticsProvider =
+    Provider<AsyncValue<DemonCourtCosmeticOverview>>((ref) {
+      final rankAsync = ref.watch(demonCourtProgressProvider);
+      final achAsync = ref.watch(demonCourtAchievementsProvider);
+      final streakAsync = ref.watch(demonCourtStreakProvider);
+      final questAsync = ref.watch(demonCourtQuestBoardProvider);
+      final storedAsync = ref.watch(demonCourtProfileCosmeticsStreamProvider);
+
+      return rankAsync.when(
+        data: (rankSummary) => achAsync.when(
+          data: (achSummary) => AsyncData<DemonCourtCosmeticOverview>(
+            DemonCourtCosmeticOverview.resolve(
+              stored: storedAsync.maybeWhen(data: (v) => v, orElse: () => null),
+              rankSummary: rankSummary,
+              achievementSummary: achSummary,
+              bestStreak: streakAsync.maybeWhen(
+                data: (s) => s.bestStreak,
+                orElse: () => 0,
+              ),
+              totalCompletedQuests: questAsync.maybeWhen(
+                data: (q) => q.totalCompletedAllTime,
+                orElse: () => 0,
+              ),
+            ),
+          ),
+          loading: () => const AsyncLoading<DemonCourtCosmeticOverview>(),
+          error: (e, st) => AsyncError<DemonCourtCosmeticOverview>(e, st),
+        ),
+        loading: () => const AsyncLoading<DemonCourtCosmeticOverview>(),
+        error: (e, st) => AsyncError<DemonCourtCosmeticOverview>(e, st),
+      );
     });
 
 /// Lightweight transient notification payload emitted after an eligible record

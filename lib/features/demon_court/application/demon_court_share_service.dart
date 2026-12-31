@@ -8,7 +8,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../domain/demon_court_achievement_models.dart';
 import '../domain/demon_court_models.dart';
+import '../presentation/widgets/demon_court_achievement_share_card.dart';
 import '../presentation/widgets/demon_court_share_card.dart';
 
 /// Platform abstraction for invoking the native Android share sheet.
@@ -190,6 +192,74 @@ class DemonCourtShareService {
       mimeType: 'image/png',
       text: shareText,
       subject: 'Mika PULSE — ${rank.name}',
+    );
+    return file;
+  }
+
+  /// Renders and shares a privacy-safe `1080x1350` PNG for an unlocked
+  /// achievement using the native Android share sheet.
+  Future<File> shareAchievement(
+    BuildContext context, {
+    required DemonCourtAchievementDefinition achievement,
+    required DateTime unlockedAt,
+    String? displayName,
+    String? equippedTitle,
+  }) async {
+    final overlay = Overlay.of(context, rootOverlay: true);
+    final boundaryKey = GlobalKey();
+    final entry = OverlayEntry(
+      builder: (_) => Positioned(
+        left: -2000,
+        top: -2000,
+        child: IgnorePointer(
+          child: Material(
+            type: MaterialType.transparency,
+            child: RepaintBoundary(
+              key: boundaryKey,
+              child: DemonCourtAchievementShareCard(
+                achievement: achievement,
+                unlockedAt: unlockedAt,
+                displayName: displayName,
+                equippedTitle: equippedTitle,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    overlay.insert(entry);
+    final Uint8List pngBytes;
+    try {
+      if (frameWaiter != null) {
+        await frameWaiter!();
+      } else {
+        WidgetsBinding.instance.scheduleFrame();
+        await WidgetsBinding.instance.endOfFrame;
+        await Future<void>.delayed(const Duration(milliseconds: 24));
+      }
+      final renderObject = boundaryKey.currentContext?.findRenderObject();
+      if (renderObject is! RenderRepaintBoundary) {
+        throw StateError('Unable to render achievement share card.');
+      }
+      pngBytes = await captureBoundaryPng(renderObject);
+    } finally {
+      entry.remove();
+    }
+
+    final dir = await _ensureShareDirectory();
+    unawaited(_cleanupStaleFiles(dir));
+
+    final fileName =
+        'pulse_achievement_${achievement.id}_${DateTime.now().millisecondsSinceEpoch}.png';
+    final file = File('${dir.path}${Platform.pathSeparator}$fileName');
+    await file.writeAsBytes(pngBytes, flush: true);
+
+    await _platform.shareImage(
+      filePath: file.path,
+      mimeType: 'image/png',
+      text: 'Unlocked "${achievement.title}" in Mika PULSE!',
+      subject: 'Mika PULSE — ${achievement.title}',
     );
     return file;
   }

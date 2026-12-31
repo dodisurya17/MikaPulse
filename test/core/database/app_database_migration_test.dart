@@ -839,5 +839,92 @@ void main() {
         }
       },
     );
+
+    test(
+      'upgrades schema v14 to v15, creates all 5 Demon Court expansion tables & indexes, and preserves existing financial & EXP data',
+      () async {
+        final directory = await Directory.systemTemp.createTemp(
+          'pulse_migration_v14_to_v15_test_',
+        );
+        final databaseFile = File(
+          '${directory.path}${Platform.pathSeparator}pulse_database.sqlite',
+        );
+
+        AppDatabase? database;
+
+        try {
+          database = AppDatabase.forTesting(NativeDatabase(databaseFile));
+          await database
+              .into(database.expLedger)
+              .insert(
+                ExpLedgerCompanion.insert(
+                  eventKey: 'expense:555',
+                  sourceEventType: 'expense',
+                  expAmount: 10,
+                  rewardCategory: 'non_income_fixed',
+                ),
+              );
+
+          // Drop v15 tables and lower user_version to 14.
+          await database.customStatement(
+            'DROP TABLE demon_court_profile_cosmetics',
+          );
+          await database.customStatement('DROP TABLE demon_court_streak_state');
+          await database.customStatement('DROP TABLE demon_court_streak_days');
+          await database.customStatement('DROP TABLE demon_court_achievements');
+          await database.customStatement(
+            'DROP TABLE demon_court_quest_records',
+          );
+          await database.customStatement('PRAGMA user_version = 14');
+          await database.close();
+          database = null;
+
+          // Reopen at schema v15; must execute non-destructive onUpgrade(14 -> 15).
+          database = AppDatabase.forTesting(NativeDatabase(databaseFile));
+
+          final ledgerAfter = await database.select(database.expLedger).get();
+          expect(ledgerAfter, hasLength(1));
+          expect(ledgerAfter.single.expAmount, 10);
+
+          expect(
+            await database.select(database.demonCourtQuestRecords).get(),
+            isEmpty,
+          );
+          expect(
+            await database.select(database.demonCourtAchievements).get(),
+            isEmpty,
+          );
+          expect(
+            await database.select(database.demonCourtStreakDays).get(),
+            isEmpty,
+          );
+          expect(
+            await database.select(database.demonCourtStreakState).get(),
+            isEmpty,
+          );
+          expect(
+            await database.select(database.demonCourtProfileCosmetics).get(),
+            isEmpty,
+          );
+
+          final indexRows = await database
+              .customSelect(
+                "SELECT name FROM sqlite_master WHERE type = 'index'",
+              )
+              .get();
+          final indexNames = indexRows
+              .map((row) => row.read<String>('name'))
+              .toSet();
+          expect(indexNames, contains('idx_dc_quests_period'));
+          expect(indexNames, contains('idx_dc_quests_completed'));
+          expect(indexNames, contains('idx_dc_achievements_category'));
+        } finally {
+          await database?.close();
+          if (await directory.exists()) {
+            await directory.delete(recursive: true);
+          }
+        }
+      },
+    );
   });
 }

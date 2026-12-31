@@ -15,9 +15,14 @@ import '../widgets/demon_court_badge_artwork.dart';
 /// Dedicated Demon Court Badge Collection page accessible from Profile and
 /// Level-Up celebrations.
 class DemonCourtGalleryPage extends ConsumerWidget {
-  const DemonCourtGalleryPage({super.key, this.initialFocusLevel});
+  const DemonCourtGalleryPage({
+    super.key,
+    this.initialFocusLevel,
+    this.embedded = false,
+  });
 
   final int? initialFocusLevel;
+  final bool embedded;
 
   Future<void> _openBadgeDetail(
     BuildContext context,
@@ -50,6 +55,173 @@ class DemonCourtGalleryPage extends ConsumerWidget {
     final tokens = context.pulseTheme;
     final progressAsync = ref.watch(demonCourtProgressProvider);
 
+    final content = progressAsync.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (error, _) =>
+          const Center(child: Text('Unable to load Demon Court ranks.')),
+      data: (summary) {
+        final currentRank = summary.currentRank;
+        final rarityAccent = currentRank.rarity.accentFor(
+          isDark: tokens.isDark,
+        );
+
+        return CustomScrollView(
+          key: const PageStorageKey<String>('demon-court-gallery-scroll'),
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              sliver: SliverToBoxAdapter(
+                child: Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: tokens.raisedDecoration(
+                    radius: AppTheme.radiusCard,
+                    emphasize: true,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          DemonCourtBadgeArtwork(
+                            rank: currentRank,
+                            assetSize: DemonCourtBadgeSize.s256,
+                            dimension: 72,
+                            unlocked: true,
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        currentRank.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w700,
+                                          color: tokens.ink,
+                                        ),
+                                      ),
+                                    ),
+                                    if (summary.isMaxRank) ...[
+                                      const SizedBox(width: 6),
+                                      _StatusPill(
+                                        label: 'MAX RANK',
+                                        color: rarityAccent,
+                                        surface: rarityAccent.withValues(
+                                          alpha: 0.16,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Level ${currentRank.level} · ${currentRank.rarity.label} · Tier ${currentRank.tier}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: rarityAccent,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${DemonCourtCatalog.formatExp(summary.lifetimeExp)} Lifetime EXP · ${summary.unlockedCount}/${DemonCourtCatalog.ranks.length} Badges',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: tokens.muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(99),
+                        child: LinearProgressIndicator(
+                          value: summary.progressFraction,
+                          minHeight: 7,
+                          backgroundColor: tokens.surfaceInset,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            rarityAccent,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            summary.isMaxRank
+                                ? 'MAX RANK achieved'
+                                : '${DemonCourtCatalog.formatExp(summary.expRemaining)} EXP to ${summary.nextRank!.name}',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: tokens.secondary,
+                            ),
+                          ),
+                          Text(
+                            'Month income EXP: +${summary.currentMonthIncomeExp}',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: tokens.primaryText,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+              sliver: SliverGrid(
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  childAspectRatio: 0.78,
+                ),
+                delegate: SliverChildBuilderDelegate((context, index) {
+                  final rank = DemonCourtCatalog.ranks[index];
+                  final unlocked = summary.isRankUnlocked(rank.level);
+                  final unlockedAt = summary.unlockedAtFor(rank.level);
+                  final isCurrent = summary.currentRank.level == rank.level;
+                  final isHighlighted = initialFocusLevel == rank.level;
+
+                  return RepaintBoundary(
+                    child: _BadgeGridTile(
+                      rank: rank,
+                      unlocked: unlocked,
+                      unlockedAt: unlockedAt,
+                      isCurrent: isCurrent,
+                      isHighlighted: isHighlighted,
+                      onTap: () => _openBadgeDetail(
+                        context,
+                        ref,
+                        rank: rank,
+                        summary: summary,
+                      ),
+                    ),
+                  );
+                }, childCount: DemonCourtCatalog.ranks.length),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (embedded) return content;
+
     return Scaffold(
       backgroundColor: tokens.background,
       appBar: AppBar(
@@ -57,173 +229,7 @@ class DemonCourtGalleryPage extends ConsumerWidget {
         elevation: 0,
         title: Text('Demon Court', style: tokens.sectionTitleStyle),
       ),
-      body: PulseStyleBackdrop(
-        child: progressAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) =>
-              const Center(child: Text('Unable to load Demon Court ranks.')),
-          data: (summary) {
-            final currentRank = summary.currentRank;
-            final rarityAccent = currentRank.rarity.accentFor(
-              isDark: tokens.isDark,
-            );
-
-            return CustomScrollView(
-              key: const PageStorageKey<String>('demon-court-gallery-scroll'),
-              slivers: [
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                  sliver: SliverToBoxAdapter(
-                    child: Container(
-                      padding: const EdgeInsets.all(18),
-                      decoration: tokens.raisedDecoration(
-                        radius: AppTheme.radiusCard,
-                        emphasize: true,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              DemonCourtBadgeArtwork(
-                                rank: currentRank,
-                                assetSize: DemonCourtBadgeSize.s256,
-                                dimension: 72,
-                                unlocked: true,
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Flexible(
-                                          child: Text(
-                                            currentRank.name,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: 18,
-                                              fontWeight: FontWeight.w700,
-                                              color: tokens.ink,
-                                            ),
-                                          ),
-                                        ),
-                                        if (summary.isMaxRank) ...[
-                                          const SizedBox(width: 6),
-                                          _StatusPill(
-                                            label: 'MAX RANK',
-                                            color: rarityAccent,
-                                            surface: rarityAccent.withValues(
-                                              alpha: 0.16,
-                                            ),
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      'Level ${currentRank.level} · ${currentRank.rarity.label} · Tier ${currentRank.tier}',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                        color: rarityAccent,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      '${DemonCourtCatalog.formatExp(summary.lifetimeExp)} Lifetime EXP · ${summary.unlockedCount}/${DemonCourtCatalog.ranks.length} Badges',
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        color: tokens.muted,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 14),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(99),
-                            child: LinearProgressIndicator(
-                              value: summary.progressFraction,
-                              minHeight: 7,
-                              backgroundColor: tokens.surfaceInset,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                rarityAccent,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                summary.isMaxRank
-                                    ? 'MAX RANK achieved'
-                                    : '${DemonCourtCatalog.formatExp(summary.expRemaining)} EXP to ${summary.nextRank!.name}',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: tokens.secondary,
-                                ),
-                              ),
-                              Text(
-                                'Month income EXP: +${summary.currentMonthIncomeExp}',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: tokens.primaryText,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
-                  sliver: SliverGrid(
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          mainAxisSpacing: 12,
-                          crossAxisSpacing: 12,
-                          childAspectRatio: 0.78,
-                        ),
-                    delegate: SliverChildBuilderDelegate((context, index) {
-                      final rank = DemonCourtCatalog.ranks[index];
-                      final unlocked = summary.isRankUnlocked(rank.level);
-                      final unlockedAt = summary.unlockedAtFor(rank.level);
-                      final isCurrent = summary.currentRank.level == rank.level;
-                      final isHighlighted = initialFocusLevel == rank.level;
-
-                      return RepaintBoundary(
-                        child: _BadgeGridTile(
-                          rank: rank,
-                          unlocked: unlocked,
-                          unlockedAt: unlockedAt,
-                          isCurrent: isCurrent,
-                          isHighlighted: isHighlighted,
-                          onTap: () => _openBadgeDetail(
-                            context,
-                            ref,
-                            rank: rank,
-                            summary: summary,
-                          ),
-                        ),
-                      );
-                    }, childCount: DemonCourtCatalog.ranks.length),
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-      ),
+      body: PulseStyleBackdrop(child: content),
     );
   }
 }

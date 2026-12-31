@@ -8,6 +8,7 @@ import '../../core/notifications/mika_reminder_notification_service.dart';
 import '../../features/backup/application/pulse_backup_scheduler.dart';
 import '../../features/backup/application/pulse_backup_service.dart';
 import '../../features/demon_court/application/demon_court_historical_backfill_service.dart';
+import '../../features/demon_court/data/demon_court_progression_engine.dart';
 import '../../features/loans/data/loan_provider.dart';
 
 enum PulseStartupStatus { initializing, ready, error }
@@ -91,6 +92,7 @@ Future<void> runMikaPulseStartup(Ref ref) async {
   Future<void> initHistoricalExpBackfill() async {
     try {
       await DemonCourtHistoricalBackfillService.runIfNeeded(database);
+      await DemonCourtProgressionEngine.syncRankAchievements(database);
     } catch (error, stackTrace) {
       debugPrint('Demon Court historical EXP backfill failed: $error');
       debugPrintStack(stackTrace: stackTrace);

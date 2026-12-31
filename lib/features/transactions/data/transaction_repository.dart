@@ -4,6 +4,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/finance/wallet_ledger_helper.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../demon_court/data/demon_court_exp_engine.dart';
+import '../../demon_court/data/demon_court_progression_engine.dart';
 import '../../demon_court/domain/demon_court_models.dart';
 
 class TransactionRepository {
@@ -103,6 +104,14 @@ class TransactionRepository {
           now: persistedCreatedAt,
         );
       }
+
+      // Advance Daily/Weekly Quests, Financial Streak, and Achievements inside
+      // the same atomic transaction.
+      await DemonCourtProgressionEngine.onEligibleRecordCommitted(
+        _database,
+        triggerSource: 'transaction',
+        now: persistedCreatedAt,
+      );
 
       return transactionId;
     });

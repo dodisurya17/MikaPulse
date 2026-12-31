@@ -797,6 +797,11 @@ class PulseBackupService {
     'monthly_income_exp_buckets',
     'demon_court_badge_unlocks',
     'demon_court_backfill_runs',
+    'demon_court_quest_records',
+    'demon_court_achievements',
+    'demon_court_streak_days',
+    'demon_court_streak_state',
+    'demon_court_profile_cosmetics',
   ];
 
   Future<SharedPreferences> _freshPreferences() async {
@@ -1261,6 +1266,21 @@ class PulseBackupService {
       final backfillRunRows = await _database
           .select(_database.demonCourtBackfillRuns)
           .get();
+      final questRecordRows = await _database
+          .select(_database.demonCourtQuestRecords)
+          .get();
+      final achievementRows = await _database
+          .select(_database.demonCourtAchievements)
+          .get();
+      final streakDayRows = await _database
+          .select(_database.demonCourtStreakDays)
+          .get();
+      final streakStateRows = await _database
+          .select(_database.demonCourtStreakState)
+          .get();
+      final profileCosmeticRows = await _database
+          .select(_database.demonCourtProfileCosmetics)
+          .get();
 
       final data = <String, Object?>{
         'transactions': transactionRows
@@ -1509,6 +1529,64 @@ class PulseBackupService {
                 'processedEligibleCount': row.processedEligibleCount,
                 'completedAt': row.completedAt.toIso8601String(),
                 'acknowledgedAt': row.acknowledgedAt?.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+        'demon_court_quest_records': questRecordRows
+            .map(
+              (row) => <String, Object?>{
+                'instanceKey': row.instanceKey,
+                'questId': row.questId,
+                'periodType': row.periodType,
+                'periodKey': row.periodKey,
+                'progress': row.progress,
+                'target': row.target,
+                'rewardExp': row.rewardExp,
+                'completedAt': row.completedAt?.toIso8601String(),
+                'claimedAt': row.claimedAt?.toIso8601String(),
+                'updatedAt': row.updatedAt.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+        'demon_court_achievements': achievementRows
+            .map(
+              (row) => <String, Object?>{
+                'achievementId': row.achievementId,
+                'category': row.category,
+                'rewardExp': row.rewardExp,
+                'progressValue': row.progressValue,
+                'unlockedAt': row.unlockedAt.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+        'demon_court_streak_days': streakDayRows
+            .map(
+              (row) => <String, Object?>{
+                'dateKey': row.dateKey,
+                'triggerSource': row.triggerSource,
+                'qualifiedAt': row.qualifiedAt.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+        'demon_court_streak_state': streakStateRows
+            .map(
+              (row) => <String, Object?>{
+                'id': row.id,
+                'currentStreak': row.currentStreak,
+                'bestStreak': row.bestStreak,
+                'lastQualifyingDate': row.lastQualifyingDate,
+                'updatedAt': row.updatedAt.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+        'demon_court_profile_cosmetics': profileCosmeticRows
+            .map(
+              (row) => <String, Object?>{
+                'id': row.id,
+                'equippedTitleId': row.equippedTitleId,
+                'featuredAchievementId': row.featuredAchievementId,
+                'selectedFrameId': row.selectedFrameId,
+                'updatedAt': row.updatedAt.toIso8601String(),
               },
             )
             .toList(growable: false),

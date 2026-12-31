@@ -9444,6 +9444,2113 @@ class DemonCourtBackfillRunsCompanion
   }
 }
 
+class $DemonCourtQuestRecordsTable extends DemonCourtQuestRecords
+    with TableInfo<$DemonCourtQuestRecordsTable, DemonCourtQuestRecordEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DemonCourtQuestRecordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _instanceKeyMeta = const VerificationMeta(
+    'instanceKey',
+  );
+  @override
+  late final GeneratedColumn<String> instanceKey = GeneratedColumn<String>(
+    'instance_key',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 96,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _questIdMeta = const VerificationMeta(
+    'questId',
+  );
+  @override
+  late final GeneratedColumn<String> questId = GeneratedColumn<String>(
+    'quest_id',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 48,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _periodTypeMeta = const VerificationMeta(
+    'periodType',
+  );
+  @override
+  late final GeneratedColumn<String> periodType = GeneratedColumn<String>(
+    'period_type',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 16,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _periodKeyMeta = const VerificationMeta(
+    'periodKey',
+  );
+  @override
+  late final GeneratedColumn<String> periodKey = GeneratedColumn<String>(
+    'period_key',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 32,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _progressMeta = const VerificationMeta(
+    'progress',
+  );
+  @override
+  late final GeneratedColumn<int> progress = GeneratedColumn<int>(
+    'progress',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _targetMeta = const VerificationMeta('target');
+  @override
+  late final GeneratedColumn<int> target = GeneratedColumn<int>(
+    'target',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _rewardExpMeta = const VerificationMeta(
+    'rewardExp',
+  );
+  @override
+  late final GeneratedColumn<int> rewardExp = GeneratedColumn<int>(
+    'reward_exp',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _completedAtMeta = const VerificationMeta(
+    'completedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> completedAt = GeneratedColumn<DateTime>(
+    'completed_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _claimedAtMeta = const VerificationMeta(
+    'claimedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> claimedAt = GeneratedColumn<DateTime>(
+    'claimed_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    instanceKey,
+    questId,
+    periodType,
+    periodKey,
+    progress,
+    target,
+    rewardExp,
+    completedAt,
+    claimedAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'demon_court_quest_records';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DemonCourtQuestRecordEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('instance_key')) {
+      context.handle(
+        _instanceKeyMeta,
+        instanceKey.isAcceptableOrUnknown(
+          data['instance_key']!,
+          _instanceKeyMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_instanceKeyMeta);
+    }
+    if (data.containsKey('quest_id')) {
+      context.handle(
+        _questIdMeta,
+        questId.isAcceptableOrUnknown(data['quest_id']!, _questIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_questIdMeta);
+    }
+    if (data.containsKey('period_type')) {
+      context.handle(
+        _periodTypeMeta,
+        periodType.isAcceptableOrUnknown(data['period_type']!, _periodTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_periodTypeMeta);
+    }
+    if (data.containsKey('period_key')) {
+      context.handle(
+        _periodKeyMeta,
+        periodKey.isAcceptableOrUnknown(data['period_key']!, _periodKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_periodKeyMeta);
+    }
+    if (data.containsKey('progress')) {
+      context.handle(
+        _progressMeta,
+        progress.isAcceptableOrUnknown(data['progress']!, _progressMeta),
+      );
+    }
+    if (data.containsKey('target')) {
+      context.handle(
+        _targetMeta,
+        target.isAcceptableOrUnknown(data['target']!, _targetMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_targetMeta);
+    }
+    if (data.containsKey('reward_exp')) {
+      context.handle(
+        _rewardExpMeta,
+        rewardExp.isAcceptableOrUnknown(data['reward_exp']!, _rewardExpMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_rewardExpMeta);
+    }
+    if (data.containsKey('completed_at')) {
+      context.handle(
+        _completedAtMeta,
+        completedAt.isAcceptableOrUnknown(
+          data['completed_at']!,
+          _completedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('claimed_at')) {
+      context.handle(
+        _claimedAtMeta,
+        claimedAt.isAcceptableOrUnknown(data['claimed_at']!, _claimedAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {instanceKey};
+  @override
+  DemonCourtQuestRecordEntry map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DemonCourtQuestRecordEntry(
+      instanceKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}instance_key'],
+      )!,
+      questId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}quest_id'],
+      )!,
+      periodType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}period_type'],
+      )!,
+      periodKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}period_key'],
+      )!,
+      progress: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}progress'],
+      )!,
+      target: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}target'],
+      )!,
+      rewardExp: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}reward_exp'],
+      )!,
+      completedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}completed_at'],
+      ),
+      claimedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}claimed_at'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $DemonCourtQuestRecordsTable createAlias(String alias) {
+    return $DemonCourtQuestRecordsTable(attachedDatabase, alias);
+  }
+}
+
+class DemonCourtQuestRecordEntry extends DataClass
+    implements Insertable<DemonCourtQuestRecordEntry> {
+  final String instanceKey;
+  final String questId;
+
+  /// `daily` or `weekly`.
+  final String periodType;
+
+  /// Local calendar period identifier (`YYYY-MM-DD` for daily,
+  /// `week:YYYY-MM-DD` anchored to local Monday for weekly).
+  final String periodKey;
+  final int progress;
+  final int target;
+  final int rewardExp;
+  final DateTime? completedAt;
+  final DateTime? claimedAt;
+  final DateTime updatedAt;
+  const DemonCourtQuestRecordEntry({
+    required this.instanceKey,
+    required this.questId,
+    required this.periodType,
+    required this.periodKey,
+    required this.progress,
+    required this.target,
+    required this.rewardExp,
+    this.completedAt,
+    this.claimedAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['instance_key'] = Variable<String>(instanceKey);
+    map['quest_id'] = Variable<String>(questId);
+    map['period_type'] = Variable<String>(periodType);
+    map['period_key'] = Variable<String>(periodKey);
+    map['progress'] = Variable<int>(progress);
+    map['target'] = Variable<int>(target);
+    map['reward_exp'] = Variable<int>(rewardExp);
+    if (!nullToAbsent || completedAt != null) {
+      map['completed_at'] = Variable<DateTime>(completedAt);
+    }
+    if (!nullToAbsent || claimedAt != null) {
+      map['claimed_at'] = Variable<DateTime>(claimedAt);
+    }
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  DemonCourtQuestRecordsCompanion toCompanion(bool nullToAbsent) {
+    return DemonCourtQuestRecordsCompanion(
+      instanceKey: Value(instanceKey),
+      questId: Value(questId),
+      periodType: Value(periodType),
+      periodKey: Value(periodKey),
+      progress: Value(progress),
+      target: Value(target),
+      rewardExp: Value(rewardExp),
+      completedAt: completedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(completedAt),
+      claimedAt: claimedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(claimedAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory DemonCourtQuestRecordEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DemonCourtQuestRecordEntry(
+      instanceKey: serializer.fromJson<String>(json['instanceKey']),
+      questId: serializer.fromJson<String>(json['questId']),
+      periodType: serializer.fromJson<String>(json['periodType']),
+      periodKey: serializer.fromJson<String>(json['periodKey']),
+      progress: serializer.fromJson<int>(json['progress']),
+      target: serializer.fromJson<int>(json['target']),
+      rewardExp: serializer.fromJson<int>(json['rewardExp']),
+      completedAt: serializer.fromJson<DateTime?>(json['completedAt']),
+      claimedAt: serializer.fromJson<DateTime?>(json['claimedAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'instanceKey': serializer.toJson<String>(instanceKey),
+      'questId': serializer.toJson<String>(questId),
+      'periodType': serializer.toJson<String>(periodType),
+      'periodKey': serializer.toJson<String>(periodKey),
+      'progress': serializer.toJson<int>(progress),
+      'target': serializer.toJson<int>(target),
+      'rewardExp': serializer.toJson<int>(rewardExp),
+      'completedAt': serializer.toJson<DateTime?>(completedAt),
+      'claimedAt': serializer.toJson<DateTime?>(claimedAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  DemonCourtQuestRecordEntry copyWith({
+    String? instanceKey,
+    String? questId,
+    String? periodType,
+    String? periodKey,
+    int? progress,
+    int? target,
+    int? rewardExp,
+    Value<DateTime?> completedAt = const Value.absent(),
+    Value<DateTime?> claimedAt = const Value.absent(),
+    DateTime? updatedAt,
+  }) => DemonCourtQuestRecordEntry(
+    instanceKey: instanceKey ?? this.instanceKey,
+    questId: questId ?? this.questId,
+    periodType: periodType ?? this.periodType,
+    periodKey: periodKey ?? this.periodKey,
+    progress: progress ?? this.progress,
+    target: target ?? this.target,
+    rewardExp: rewardExp ?? this.rewardExp,
+    completedAt: completedAt.present ? completedAt.value : this.completedAt,
+    claimedAt: claimedAt.present ? claimedAt.value : this.claimedAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  DemonCourtQuestRecordEntry copyWithCompanion(
+    DemonCourtQuestRecordsCompanion data,
+  ) {
+    return DemonCourtQuestRecordEntry(
+      instanceKey: data.instanceKey.present
+          ? data.instanceKey.value
+          : this.instanceKey,
+      questId: data.questId.present ? data.questId.value : this.questId,
+      periodType: data.periodType.present
+          ? data.periodType.value
+          : this.periodType,
+      periodKey: data.periodKey.present ? data.periodKey.value : this.periodKey,
+      progress: data.progress.present ? data.progress.value : this.progress,
+      target: data.target.present ? data.target.value : this.target,
+      rewardExp: data.rewardExp.present ? data.rewardExp.value : this.rewardExp,
+      completedAt: data.completedAt.present
+          ? data.completedAt.value
+          : this.completedAt,
+      claimedAt: data.claimedAt.present ? data.claimedAt.value : this.claimedAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DemonCourtQuestRecordEntry(')
+          ..write('instanceKey: $instanceKey, ')
+          ..write('questId: $questId, ')
+          ..write('periodType: $periodType, ')
+          ..write('periodKey: $periodKey, ')
+          ..write('progress: $progress, ')
+          ..write('target: $target, ')
+          ..write('rewardExp: $rewardExp, ')
+          ..write('completedAt: $completedAt, ')
+          ..write('claimedAt: $claimedAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    instanceKey,
+    questId,
+    periodType,
+    periodKey,
+    progress,
+    target,
+    rewardExp,
+    completedAt,
+    claimedAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DemonCourtQuestRecordEntry &&
+          other.instanceKey == this.instanceKey &&
+          other.questId == this.questId &&
+          other.periodType == this.periodType &&
+          other.periodKey == this.periodKey &&
+          other.progress == this.progress &&
+          other.target == this.target &&
+          other.rewardExp == this.rewardExp &&
+          other.completedAt == this.completedAt &&
+          other.claimedAt == this.claimedAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class DemonCourtQuestRecordsCompanion
+    extends UpdateCompanion<DemonCourtQuestRecordEntry> {
+  final Value<String> instanceKey;
+  final Value<String> questId;
+  final Value<String> periodType;
+  final Value<String> periodKey;
+  final Value<int> progress;
+  final Value<int> target;
+  final Value<int> rewardExp;
+  final Value<DateTime?> completedAt;
+  final Value<DateTime?> claimedAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const DemonCourtQuestRecordsCompanion({
+    this.instanceKey = const Value.absent(),
+    this.questId = const Value.absent(),
+    this.periodType = const Value.absent(),
+    this.periodKey = const Value.absent(),
+    this.progress = const Value.absent(),
+    this.target = const Value.absent(),
+    this.rewardExp = const Value.absent(),
+    this.completedAt = const Value.absent(),
+    this.claimedAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DemonCourtQuestRecordsCompanion.insert({
+    required String instanceKey,
+    required String questId,
+    required String periodType,
+    required String periodKey,
+    this.progress = const Value.absent(),
+    required int target,
+    required int rewardExp,
+    this.completedAt = const Value.absent(),
+    this.claimedAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : instanceKey = Value(instanceKey),
+       questId = Value(questId),
+       periodType = Value(periodType),
+       periodKey = Value(periodKey),
+       target = Value(target),
+       rewardExp = Value(rewardExp);
+  static Insertable<DemonCourtQuestRecordEntry> custom({
+    Expression<String>? instanceKey,
+    Expression<String>? questId,
+    Expression<String>? periodType,
+    Expression<String>? periodKey,
+    Expression<int>? progress,
+    Expression<int>? target,
+    Expression<int>? rewardExp,
+    Expression<DateTime>? completedAt,
+    Expression<DateTime>? claimedAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (instanceKey != null) 'instance_key': instanceKey,
+      if (questId != null) 'quest_id': questId,
+      if (periodType != null) 'period_type': periodType,
+      if (periodKey != null) 'period_key': periodKey,
+      if (progress != null) 'progress': progress,
+      if (target != null) 'target': target,
+      if (rewardExp != null) 'reward_exp': rewardExp,
+      if (completedAt != null) 'completed_at': completedAt,
+      if (claimedAt != null) 'claimed_at': claimedAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DemonCourtQuestRecordsCompanion copyWith({
+    Value<String>? instanceKey,
+    Value<String>? questId,
+    Value<String>? periodType,
+    Value<String>? periodKey,
+    Value<int>? progress,
+    Value<int>? target,
+    Value<int>? rewardExp,
+    Value<DateTime?>? completedAt,
+    Value<DateTime?>? claimedAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return DemonCourtQuestRecordsCompanion(
+      instanceKey: instanceKey ?? this.instanceKey,
+      questId: questId ?? this.questId,
+      periodType: periodType ?? this.periodType,
+      periodKey: periodKey ?? this.periodKey,
+      progress: progress ?? this.progress,
+      target: target ?? this.target,
+      rewardExp: rewardExp ?? this.rewardExp,
+      completedAt: completedAt ?? this.completedAt,
+      claimedAt: claimedAt ?? this.claimedAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (instanceKey.present) {
+      map['instance_key'] = Variable<String>(instanceKey.value);
+    }
+    if (questId.present) {
+      map['quest_id'] = Variable<String>(questId.value);
+    }
+    if (periodType.present) {
+      map['period_type'] = Variable<String>(periodType.value);
+    }
+    if (periodKey.present) {
+      map['period_key'] = Variable<String>(periodKey.value);
+    }
+    if (progress.present) {
+      map['progress'] = Variable<int>(progress.value);
+    }
+    if (target.present) {
+      map['target'] = Variable<int>(target.value);
+    }
+    if (rewardExp.present) {
+      map['reward_exp'] = Variable<int>(rewardExp.value);
+    }
+    if (completedAt.present) {
+      map['completed_at'] = Variable<DateTime>(completedAt.value);
+    }
+    if (claimedAt.present) {
+      map['claimed_at'] = Variable<DateTime>(claimedAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DemonCourtQuestRecordsCompanion(')
+          ..write('instanceKey: $instanceKey, ')
+          ..write('questId: $questId, ')
+          ..write('periodType: $periodType, ')
+          ..write('periodKey: $periodKey, ')
+          ..write('progress: $progress, ')
+          ..write('target: $target, ')
+          ..write('rewardExp: $rewardExp, ')
+          ..write('completedAt: $completedAt, ')
+          ..write('claimedAt: $claimedAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DemonCourtAchievementsTable extends DemonCourtAchievements
+    with TableInfo<$DemonCourtAchievementsTable, DemonCourtAchievementEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DemonCourtAchievementsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _achievementIdMeta = const VerificationMeta(
+    'achievementId',
+  );
+  @override
+  late final GeneratedColumn<String> achievementId = GeneratedColumn<String>(
+    'achievement_id',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 64,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 32,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _rewardExpMeta = const VerificationMeta(
+    'rewardExp',
+  );
+  @override
+  late final GeneratedColumn<int> rewardExp = GeneratedColumn<int>(
+    'reward_exp',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _progressValueMeta = const VerificationMeta(
+    'progressValue',
+  );
+  @override
+  late final GeneratedColumn<int> progressValue = GeneratedColumn<int>(
+    'progress_value',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _unlockedAtMeta = const VerificationMeta(
+    'unlockedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> unlockedAt = GeneratedColumn<DateTime>(
+    'unlocked_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    achievementId,
+    category,
+    rewardExp,
+    progressValue,
+    unlockedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'demon_court_achievements';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DemonCourtAchievementEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('achievement_id')) {
+      context.handle(
+        _achievementIdMeta,
+        achievementId.isAcceptableOrUnknown(
+          data['achievement_id']!,
+          _achievementIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_achievementIdMeta);
+    }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_categoryMeta);
+    }
+    if (data.containsKey('reward_exp')) {
+      context.handle(
+        _rewardExpMeta,
+        rewardExp.isAcceptableOrUnknown(data['reward_exp']!, _rewardExpMeta),
+      );
+    }
+    if (data.containsKey('progress_value')) {
+      context.handle(
+        _progressValueMeta,
+        progressValue.isAcceptableOrUnknown(
+          data['progress_value']!,
+          _progressValueMeta,
+        ),
+      );
+    }
+    if (data.containsKey('unlocked_at')) {
+      context.handle(
+        _unlockedAtMeta,
+        unlockedAt.isAcceptableOrUnknown(data['unlocked_at']!, _unlockedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_unlockedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {achievementId};
+  @override
+  DemonCourtAchievementEntry map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DemonCourtAchievementEntry(
+      achievementId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}achievement_id'],
+      )!,
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      )!,
+      rewardExp: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}reward_exp'],
+      )!,
+      progressValue: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}progress_value'],
+      )!,
+      unlockedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}unlocked_at'],
+      )!,
+    );
+  }
+
+  @override
+  $DemonCourtAchievementsTable createAlias(String alias) {
+    return $DemonCourtAchievementsTable(attachedDatabase, alias);
+  }
+}
+
+class DemonCourtAchievementEntry extends DataClass
+    implements Insertable<DemonCourtAchievementEntry> {
+  final String achievementId;
+  final String category;
+  final int rewardExp;
+  final int progressValue;
+  final DateTime unlockedAt;
+  const DemonCourtAchievementEntry({
+    required this.achievementId,
+    required this.category,
+    required this.rewardExp,
+    required this.progressValue,
+    required this.unlockedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['achievement_id'] = Variable<String>(achievementId);
+    map['category'] = Variable<String>(category);
+    map['reward_exp'] = Variable<int>(rewardExp);
+    map['progress_value'] = Variable<int>(progressValue);
+    map['unlocked_at'] = Variable<DateTime>(unlockedAt);
+    return map;
+  }
+
+  DemonCourtAchievementsCompanion toCompanion(bool nullToAbsent) {
+    return DemonCourtAchievementsCompanion(
+      achievementId: Value(achievementId),
+      category: Value(category),
+      rewardExp: Value(rewardExp),
+      progressValue: Value(progressValue),
+      unlockedAt: Value(unlockedAt),
+    );
+  }
+
+  factory DemonCourtAchievementEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DemonCourtAchievementEntry(
+      achievementId: serializer.fromJson<String>(json['achievementId']),
+      category: serializer.fromJson<String>(json['category']),
+      rewardExp: serializer.fromJson<int>(json['rewardExp']),
+      progressValue: serializer.fromJson<int>(json['progressValue']),
+      unlockedAt: serializer.fromJson<DateTime>(json['unlockedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'achievementId': serializer.toJson<String>(achievementId),
+      'category': serializer.toJson<String>(category),
+      'rewardExp': serializer.toJson<int>(rewardExp),
+      'progressValue': serializer.toJson<int>(progressValue),
+      'unlockedAt': serializer.toJson<DateTime>(unlockedAt),
+    };
+  }
+
+  DemonCourtAchievementEntry copyWith({
+    String? achievementId,
+    String? category,
+    int? rewardExp,
+    int? progressValue,
+    DateTime? unlockedAt,
+  }) => DemonCourtAchievementEntry(
+    achievementId: achievementId ?? this.achievementId,
+    category: category ?? this.category,
+    rewardExp: rewardExp ?? this.rewardExp,
+    progressValue: progressValue ?? this.progressValue,
+    unlockedAt: unlockedAt ?? this.unlockedAt,
+  );
+  DemonCourtAchievementEntry copyWithCompanion(
+    DemonCourtAchievementsCompanion data,
+  ) {
+    return DemonCourtAchievementEntry(
+      achievementId: data.achievementId.present
+          ? data.achievementId.value
+          : this.achievementId,
+      category: data.category.present ? data.category.value : this.category,
+      rewardExp: data.rewardExp.present ? data.rewardExp.value : this.rewardExp,
+      progressValue: data.progressValue.present
+          ? data.progressValue.value
+          : this.progressValue,
+      unlockedAt: data.unlockedAt.present
+          ? data.unlockedAt.value
+          : this.unlockedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DemonCourtAchievementEntry(')
+          ..write('achievementId: $achievementId, ')
+          ..write('category: $category, ')
+          ..write('rewardExp: $rewardExp, ')
+          ..write('progressValue: $progressValue, ')
+          ..write('unlockedAt: $unlockedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    achievementId,
+    category,
+    rewardExp,
+    progressValue,
+    unlockedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DemonCourtAchievementEntry &&
+          other.achievementId == this.achievementId &&
+          other.category == this.category &&
+          other.rewardExp == this.rewardExp &&
+          other.progressValue == this.progressValue &&
+          other.unlockedAt == this.unlockedAt);
+}
+
+class DemonCourtAchievementsCompanion
+    extends UpdateCompanion<DemonCourtAchievementEntry> {
+  final Value<String> achievementId;
+  final Value<String> category;
+  final Value<int> rewardExp;
+  final Value<int> progressValue;
+  final Value<DateTime> unlockedAt;
+  final Value<int> rowid;
+  const DemonCourtAchievementsCompanion({
+    this.achievementId = const Value.absent(),
+    this.category = const Value.absent(),
+    this.rewardExp = const Value.absent(),
+    this.progressValue = const Value.absent(),
+    this.unlockedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DemonCourtAchievementsCompanion.insert({
+    required String achievementId,
+    required String category,
+    this.rewardExp = const Value.absent(),
+    this.progressValue = const Value.absent(),
+    required DateTime unlockedAt,
+    this.rowid = const Value.absent(),
+  }) : achievementId = Value(achievementId),
+       category = Value(category),
+       unlockedAt = Value(unlockedAt);
+  static Insertable<DemonCourtAchievementEntry> custom({
+    Expression<String>? achievementId,
+    Expression<String>? category,
+    Expression<int>? rewardExp,
+    Expression<int>? progressValue,
+    Expression<DateTime>? unlockedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (achievementId != null) 'achievement_id': achievementId,
+      if (category != null) 'category': category,
+      if (rewardExp != null) 'reward_exp': rewardExp,
+      if (progressValue != null) 'progress_value': progressValue,
+      if (unlockedAt != null) 'unlocked_at': unlockedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DemonCourtAchievementsCompanion copyWith({
+    Value<String>? achievementId,
+    Value<String>? category,
+    Value<int>? rewardExp,
+    Value<int>? progressValue,
+    Value<DateTime>? unlockedAt,
+    Value<int>? rowid,
+  }) {
+    return DemonCourtAchievementsCompanion(
+      achievementId: achievementId ?? this.achievementId,
+      category: category ?? this.category,
+      rewardExp: rewardExp ?? this.rewardExp,
+      progressValue: progressValue ?? this.progressValue,
+      unlockedAt: unlockedAt ?? this.unlockedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (achievementId.present) {
+      map['achievement_id'] = Variable<String>(achievementId.value);
+    }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
+    if (rewardExp.present) {
+      map['reward_exp'] = Variable<int>(rewardExp.value);
+    }
+    if (progressValue.present) {
+      map['progress_value'] = Variable<int>(progressValue.value);
+    }
+    if (unlockedAt.present) {
+      map['unlocked_at'] = Variable<DateTime>(unlockedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DemonCourtAchievementsCompanion(')
+          ..write('achievementId: $achievementId, ')
+          ..write('category: $category, ')
+          ..write('rewardExp: $rewardExp, ')
+          ..write('progressValue: $progressValue, ')
+          ..write('unlockedAt: $unlockedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DemonCourtStreakDaysTable extends DemonCourtStreakDays
+    with TableInfo<$DemonCourtStreakDaysTable, DemonCourtStreakDayEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DemonCourtStreakDaysTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _dateKeyMeta = const VerificationMeta(
+    'dateKey',
+  );
+  @override
+  late final GeneratedColumn<String> dateKey = GeneratedColumn<String>(
+    'date_key',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 10,
+      maxTextLength: 10,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _triggerSourceMeta = const VerificationMeta(
+    'triggerSource',
+  );
+  @override
+  late final GeneratedColumn<String> triggerSource = GeneratedColumn<String>(
+    'trigger_source',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 32,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _qualifiedAtMeta = const VerificationMeta(
+    'qualifiedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> qualifiedAt = GeneratedColumn<DateTime>(
+    'qualified_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [dateKey, triggerSource, qualifiedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'demon_court_streak_days';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DemonCourtStreakDayEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('date_key')) {
+      context.handle(
+        _dateKeyMeta,
+        dateKey.isAcceptableOrUnknown(data['date_key']!, _dateKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateKeyMeta);
+    }
+    if (data.containsKey('trigger_source')) {
+      context.handle(
+        _triggerSourceMeta,
+        triggerSource.isAcceptableOrUnknown(
+          data['trigger_source']!,
+          _triggerSourceMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_triggerSourceMeta);
+    }
+    if (data.containsKey('qualified_at')) {
+      context.handle(
+        _qualifiedAtMeta,
+        qualifiedAt.isAcceptableOrUnknown(
+          data['qualified_at']!,
+          _qualifiedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_qualifiedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {dateKey};
+  @override
+  DemonCourtStreakDayEntry map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DemonCourtStreakDayEntry(
+      dateKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date_key'],
+      )!,
+      triggerSource: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}trigger_source'],
+      )!,
+      qualifiedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}qualified_at'],
+      )!,
+    );
+  }
+
+  @override
+  $DemonCourtStreakDaysTable createAlias(String alias) {
+    return $DemonCourtStreakDaysTable(attachedDatabase, alias);
+  }
+}
+
+class DemonCourtStreakDayEntry extends DataClass
+    implements Insertable<DemonCourtStreakDayEntry> {
+  final String dateKey;
+
+  /// Meaningful trigger source (`transaction`, `loan`, `repayment`,
+  /// `savings_contribution`, `daily_review`, `weekly_review`).
+  final String triggerSource;
+  final DateTime qualifiedAt;
+  const DemonCourtStreakDayEntry({
+    required this.dateKey,
+    required this.triggerSource,
+    required this.qualifiedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['date_key'] = Variable<String>(dateKey);
+    map['trigger_source'] = Variable<String>(triggerSource);
+    map['qualified_at'] = Variable<DateTime>(qualifiedAt);
+    return map;
+  }
+
+  DemonCourtStreakDaysCompanion toCompanion(bool nullToAbsent) {
+    return DemonCourtStreakDaysCompanion(
+      dateKey: Value(dateKey),
+      triggerSource: Value(triggerSource),
+      qualifiedAt: Value(qualifiedAt),
+    );
+  }
+
+  factory DemonCourtStreakDayEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DemonCourtStreakDayEntry(
+      dateKey: serializer.fromJson<String>(json['dateKey']),
+      triggerSource: serializer.fromJson<String>(json['triggerSource']),
+      qualifiedAt: serializer.fromJson<DateTime>(json['qualifiedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'dateKey': serializer.toJson<String>(dateKey),
+      'triggerSource': serializer.toJson<String>(triggerSource),
+      'qualifiedAt': serializer.toJson<DateTime>(qualifiedAt),
+    };
+  }
+
+  DemonCourtStreakDayEntry copyWith({
+    String? dateKey,
+    String? triggerSource,
+    DateTime? qualifiedAt,
+  }) => DemonCourtStreakDayEntry(
+    dateKey: dateKey ?? this.dateKey,
+    triggerSource: triggerSource ?? this.triggerSource,
+    qualifiedAt: qualifiedAt ?? this.qualifiedAt,
+  );
+  DemonCourtStreakDayEntry copyWithCompanion(
+    DemonCourtStreakDaysCompanion data,
+  ) {
+    return DemonCourtStreakDayEntry(
+      dateKey: data.dateKey.present ? data.dateKey.value : this.dateKey,
+      triggerSource: data.triggerSource.present
+          ? data.triggerSource.value
+          : this.triggerSource,
+      qualifiedAt: data.qualifiedAt.present
+          ? data.qualifiedAt.value
+          : this.qualifiedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DemonCourtStreakDayEntry(')
+          ..write('dateKey: $dateKey, ')
+          ..write('triggerSource: $triggerSource, ')
+          ..write('qualifiedAt: $qualifiedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(dateKey, triggerSource, qualifiedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DemonCourtStreakDayEntry &&
+          other.dateKey == this.dateKey &&
+          other.triggerSource == this.triggerSource &&
+          other.qualifiedAt == this.qualifiedAt);
+}
+
+class DemonCourtStreakDaysCompanion
+    extends UpdateCompanion<DemonCourtStreakDayEntry> {
+  final Value<String> dateKey;
+  final Value<String> triggerSource;
+  final Value<DateTime> qualifiedAt;
+  final Value<int> rowid;
+  const DemonCourtStreakDaysCompanion({
+    this.dateKey = const Value.absent(),
+    this.triggerSource = const Value.absent(),
+    this.qualifiedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DemonCourtStreakDaysCompanion.insert({
+    required String dateKey,
+    required String triggerSource,
+    required DateTime qualifiedAt,
+    this.rowid = const Value.absent(),
+  }) : dateKey = Value(dateKey),
+       triggerSource = Value(triggerSource),
+       qualifiedAt = Value(qualifiedAt);
+  static Insertable<DemonCourtStreakDayEntry> custom({
+    Expression<String>? dateKey,
+    Expression<String>? triggerSource,
+    Expression<DateTime>? qualifiedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (dateKey != null) 'date_key': dateKey,
+      if (triggerSource != null) 'trigger_source': triggerSource,
+      if (qualifiedAt != null) 'qualified_at': qualifiedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DemonCourtStreakDaysCompanion copyWith({
+    Value<String>? dateKey,
+    Value<String>? triggerSource,
+    Value<DateTime>? qualifiedAt,
+    Value<int>? rowid,
+  }) {
+    return DemonCourtStreakDaysCompanion(
+      dateKey: dateKey ?? this.dateKey,
+      triggerSource: triggerSource ?? this.triggerSource,
+      qualifiedAt: qualifiedAt ?? this.qualifiedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (dateKey.present) {
+      map['date_key'] = Variable<String>(dateKey.value);
+    }
+    if (triggerSource.present) {
+      map['trigger_source'] = Variable<String>(triggerSource.value);
+    }
+    if (qualifiedAt.present) {
+      map['qualified_at'] = Variable<DateTime>(qualifiedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DemonCourtStreakDaysCompanion(')
+          ..write('dateKey: $dateKey, ')
+          ..write('triggerSource: $triggerSource, ')
+          ..write('qualifiedAt: $qualifiedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DemonCourtStreakStateTable extends DemonCourtStreakState
+    with TableInfo<$DemonCourtStreakStateTable, DemonCourtStreakStateEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DemonCourtStreakStateTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _currentStreakMeta = const VerificationMeta(
+    'currentStreak',
+  );
+  @override
+  late final GeneratedColumn<int> currentStreak = GeneratedColumn<int>(
+    'current_streak',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _bestStreakMeta = const VerificationMeta(
+    'bestStreak',
+  );
+  @override
+  late final GeneratedColumn<int> bestStreak = GeneratedColumn<int>(
+    'best_streak',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _lastQualifyingDateMeta =
+      const VerificationMeta('lastQualifyingDate');
+  @override
+  late final GeneratedColumn<String> lastQualifyingDate =
+      GeneratedColumn<String>(
+        'last_qualifying_date',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    currentStreak,
+    bestStreak,
+    lastQualifyingDate,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'demon_court_streak_state';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DemonCourtStreakStateEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('current_streak')) {
+      context.handle(
+        _currentStreakMeta,
+        currentStreak.isAcceptableOrUnknown(
+          data['current_streak']!,
+          _currentStreakMeta,
+        ),
+      );
+    }
+    if (data.containsKey('best_streak')) {
+      context.handle(
+        _bestStreakMeta,
+        bestStreak.isAcceptableOrUnknown(data['best_streak']!, _bestStreakMeta),
+      );
+    }
+    if (data.containsKey('last_qualifying_date')) {
+      context.handle(
+        _lastQualifyingDateMeta,
+        lastQualifyingDate.isAcceptableOrUnknown(
+          data['last_qualifying_date']!,
+          _lastQualifyingDateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  DemonCourtStreakStateEntry map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DemonCourtStreakStateEntry(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      currentStreak: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}current_streak'],
+      )!,
+      bestStreak: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}best_streak'],
+      )!,
+      lastQualifyingDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_qualifying_date'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $DemonCourtStreakStateTable createAlias(String alias) {
+    return $DemonCourtStreakStateTable(attachedDatabase, alias);
+  }
+}
+
+class DemonCourtStreakStateEntry extends DataClass
+    implements Insertable<DemonCourtStreakStateEntry> {
+  final int id;
+  final int currentStreak;
+  final int bestStreak;
+  final String? lastQualifyingDate;
+  final DateTime updatedAt;
+  const DemonCourtStreakStateEntry({
+    required this.id,
+    required this.currentStreak,
+    required this.bestStreak,
+    this.lastQualifyingDate,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['current_streak'] = Variable<int>(currentStreak);
+    map['best_streak'] = Variable<int>(bestStreak);
+    if (!nullToAbsent || lastQualifyingDate != null) {
+      map['last_qualifying_date'] = Variable<String>(lastQualifyingDate);
+    }
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  DemonCourtStreakStateCompanion toCompanion(bool nullToAbsent) {
+    return DemonCourtStreakStateCompanion(
+      id: Value(id),
+      currentStreak: Value(currentStreak),
+      bestStreak: Value(bestStreak),
+      lastQualifyingDate: lastQualifyingDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastQualifyingDate),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory DemonCourtStreakStateEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DemonCourtStreakStateEntry(
+      id: serializer.fromJson<int>(json['id']),
+      currentStreak: serializer.fromJson<int>(json['currentStreak']),
+      bestStreak: serializer.fromJson<int>(json['bestStreak']),
+      lastQualifyingDate: serializer.fromJson<String?>(
+        json['lastQualifyingDate'],
+      ),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'currentStreak': serializer.toJson<int>(currentStreak),
+      'bestStreak': serializer.toJson<int>(bestStreak),
+      'lastQualifyingDate': serializer.toJson<String?>(lastQualifyingDate),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  DemonCourtStreakStateEntry copyWith({
+    int? id,
+    int? currentStreak,
+    int? bestStreak,
+    Value<String?> lastQualifyingDate = const Value.absent(),
+    DateTime? updatedAt,
+  }) => DemonCourtStreakStateEntry(
+    id: id ?? this.id,
+    currentStreak: currentStreak ?? this.currentStreak,
+    bestStreak: bestStreak ?? this.bestStreak,
+    lastQualifyingDate: lastQualifyingDate.present
+        ? lastQualifyingDate.value
+        : this.lastQualifyingDate,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  DemonCourtStreakStateEntry copyWithCompanion(
+    DemonCourtStreakStateCompanion data,
+  ) {
+    return DemonCourtStreakStateEntry(
+      id: data.id.present ? data.id.value : this.id,
+      currentStreak: data.currentStreak.present
+          ? data.currentStreak.value
+          : this.currentStreak,
+      bestStreak: data.bestStreak.present
+          ? data.bestStreak.value
+          : this.bestStreak,
+      lastQualifyingDate: data.lastQualifyingDate.present
+          ? data.lastQualifyingDate.value
+          : this.lastQualifyingDate,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DemonCourtStreakStateEntry(')
+          ..write('id: $id, ')
+          ..write('currentStreak: $currentStreak, ')
+          ..write('bestStreak: $bestStreak, ')
+          ..write('lastQualifyingDate: $lastQualifyingDate, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, currentStreak, bestStreak, lastQualifyingDate, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DemonCourtStreakStateEntry &&
+          other.id == this.id &&
+          other.currentStreak == this.currentStreak &&
+          other.bestStreak == this.bestStreak &&
+          other.lastQualifyingDate == this.lastQualifyingDate &&
+          other.updatedAt == this.updatedAt);
+}
+
+class DemonCourtStreakStateCompanion
+    extends UpdateCompanion<DemonCourtStreakStateEntry> {
+  final Value<int> id;
+  final Value<int> currentStreak;
+  final Value<int> bestStreak;
+  final Value<String?> lastQualifyingDate;
+  final Value<DateTime> updatedAt;
+  const DemonCourtStreakStateCompanion({
+    this.id = const Value.absent(),
+    this.currentStreak = const Value.absent(),
+    this.bestStreak = const Value.absent(),
+    this.lastQualifyingDate = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  DemonCourtStreakStateCompanion.insert({
+    this.id = const Value.absent(),
+    this.currentStreak = const Value.absent(),
+    this.bestStreak = const Value.absent(),
+    this.lastQualifyingDate = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  static Insertable<DemonCourtStreakStateEntry> custom({
+    Expression<int>? id,
+    Expression<int>? currentStreak,
+    Expression<int>? bestStreak,
+    Expression<String>? lastQualifyingDate,
+    Expression<DateTime>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (currentStreak != null) 'current_streak': currentStreak,
+      if (bestStreak != null) 'best_streak': bestStreak,
+      if (lastQualifyingDate != null)
+        'last_qualifying_date': lastQualifyingDate,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  DemonCourtStreakStateCompanion copyWith({
+    Value<int>? id,
+    Value<int>? currentStreak,
+    Value<int>? bestStreak,
+    Value<String?>? lastQualifyingDate,
+    Value<DateTime>? updatedAt,
+  }) {
+    return DemonCourtStreakStateCompanion(
+      id: id ?? this.id,
+      currentStreak: currentStreak ?? this.currentStreak,
+      bestStreak: bestStreak ?? this.bestStreak,
+      lastQualifyingDate: lastQualifyingDate ?? this.lastQualifyingDate,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (currentStreak.present) {
+      map['current_streak'] = Variable<int>(currentStreak.value);
+    }
+    if (bestStreak.present) {
+      map['best_streak'] = Variable<int>(bestStreak.value);
+    }
+    if (lastQualifyingDate.present) {
+      map['last_qualifying_date'] = Variable<String>(lastQualifyingDate.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DemonCourtStreakStateCompanion(')
+          ..write('id: $id, ')
+          ..write('currentStreak: $currentStreak, ')
+          ..write('bestStreak: $bestStreak, ')
+          ..write('lastQualifyingDate: $lastQualifyingDate, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DemonCourtProfileCosmeticsTable extends DemonCourtProfileCosmetics
+    with
+        TableInfo<
+          $DemonCourtProfileCosmeticsTable,
+          DemonCourtProfileCosmeticEntry
+        > {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DemonCourtProfileCosmeticsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _equippedTitleIdMeta = const VerificationMeta(
+    'equippedTitleId',
+  );
+  @override
+  late final GeneratedColumn<String> equippedTitleId = GeneratedColumn<String>(
+    'equipped_title_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _featuredAchievementIdMeta =
+      const VerificationMeta('featuredAchievementId');
+  @override
+  late final GeneratedColumn<String> featuredAchievementId =
+      GeneratedColumn<String>(
+        'featured_achievement_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _selectedFrameIdMeta = const VerificationMeta(
+    'selectedFrameId',
+  );
+  @override
+  late final GeneratedColumn<String> selectedFrameId = GeneratedColumn<String>(
+    'selected_frame_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    equippedTitleId,
+    featuredAchievementId,
+    selectedFrameId,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'demon_court_profile_cosmetics';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DemonCourtProfileCosmeticEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('equipped_title_id')) {
+      context.handle(
+        _equippedTitleIdMeta,
+        equippedTitleId.isAcceptableOrUnknown(
+          data['equipped_title_id']!,
+          _equippedTitleIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('featured_achievement_id')) {
+      context.handle(
+        _featuredAchievementIdMeta,
+        featuredAchievementId.isAcceptableOrUnknown(
+          data['featured_achievement_id']!,
+          _featuredAchievementIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('selected_frame_id')) {
+      context.handle(
+        _selectedFrameIdMeta,
+        selectedFrameId.isAcceptableOrUnknown(
+          data['selected_frame_id']!,
+          _selectedFrameIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  DemonCourtProfileCosmeticEntry map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DemonCourtProfileCosmeticEntry(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      equippedTitleId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}equipped_title_id'],
+      ),
+      featuredAchievementId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}featured_achievement_id'],
+      ),
+      selectedFrameId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}selected_frame_id'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $DemonCourtProfileCosmeticsTable createAlias(String alias) {
+    return $DemonCourtProfileCosmeticsTable(attachedDatabase, alias);
+  }
+}
+
+class DemonCourtProfileCosmeticEntry extends DataClass
+    implements Insertable<DemonCourtProfileCosmeticEntry> {
+  final int id;
+  final String? equippedTitleId;
+  final String? featuredAchievementId;
+  final String? selectedFrameId;
+  final DateTime updatedAt;
+  const DemonCourtProfileCosmeticEntry({
+    required this.id,
+    this.equippedTitleId,
+    this.featuredAchievementId,
+    this.selectedFrameId,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    if (!nullToAbsent || equippedTitleId != null) {
+      map['equipped_title_id'] = Variable<String>(equippedTitleId);
+    }
+    if (!nullToAbsent || featuredAchievementId != null) {
+      map['featured_achievement_id'] = Variable<String>(featuredAchievementId);
+    }
+    if (!nullToAbsent || selectedFrameId != null) {
+      map['selected_frame_id'] = Variable<String>(selectedFrameId);
+    }
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  DemonCourtProfileCosmeticsCompanion toCompanion(bool nullToAbsent) {
+    return DemonCourtProfileCosmeticsCompanion(
+      id: Value(id),
+      equippedTitleId: equippedTitleId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(equippedTitleId),
+      featuredAchievementId: featuredAchievementId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(featuredAchievementId),
+      selectedFrameId: selectedFrameId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(selectedFrameId),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory DemonCourtProfileCosmeticEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DemonCourtProfileCosmeticEntry(
+      id: serializer.fromJson<int>(json['id']),
+      equippedTitleId: serializer.fromJson<String?>(json['equippedTitleId']),
+      featuredAchievementId: serializer.fromJson<String?>(
+        json['featuredAchievementId'],
+      ),
+      selectedFrameId: serializer.fromJson<String?>(json['selectedFrameId']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'equippedTitleId': serializer.toJson<String?>(equippedTitleId),
+      'featuredAchievementId': serializer.toJson<String?>(
+        featuredAchievementId,
+      ),
+      'selectedFrameId': serializer.toJson<String?>(selectedFrameId),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  DemonCourtProfileCosmeticEntry copyWith({
+    int? id,
+    Value<String?> equippedTitleId = const Value.absent(),
+    Value<String?> featuredAchievementId = const Value.absent(),
+    Value<String?> selectedFrameId = const Value.absent(),
+    DateTime? updatedAt,
+  }) => DemonCourtProfileCosmeticEntry(
+    id: id ?? this.id,
+    equippedTitleId: equippedTitleId.present
+        ? equippedTitleId.value
+        : this.equippedTitleId,
+    featuredAchievementId: featuredAchievementId.present
+        ? featuredAchievementId.value
+        : this.featuredAchievementId,
+    selectedFrameId: selectedFrameId.present
+        ? selectedFrameId.value
+        : this.selectedFrameId,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  DemonCourtProfileCosmeticEntry copyWithCompanion(
+    DemonCourtProfileCosmeticsCompanion data,
+  ) {
+    return DemonCourtProfileCosmeticEntry(
+      id: data.id.present ? data.id.value : this.id,
+      equippedTitleId: data.equippedTitleId.present
+          ? data.equippedTitleId.value
+          : this.equippedTitleId,
+      featuredAchievementId: data.featuredAchievementId.present
+          ? data.featuredAchievementId.value
+          : this.featuredAchievementId,
+      selectedFrameId: data.selectedFrameId.present
+          ? data.selectedFrameId.value
+          : this.selectedFrameId,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DemonCourtProfileCosmeticEntry(')
+          ..write('id: $id, ')
+          ..write('equippedTitleId: $equippedTitleId, ')
+          ..write('featuredAchievementId: $featuredAchievementId, ')
+          ..write('selectedFrameId: $selectedFrameId, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    equippedTitleId,
+    featuredAchievementId,
+    selectedFrameId,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DemonCourtProfileCosmeticEntry &&
+          other.id == this.id &&
+          other.equippedTitleId == this.equippedTitleId &&
+          other.featuredAchievementId == this.featuredAchievementId &&
+          other.selectedFrameId == this.selectedFrameId &&
+          other.updatedAt == this.updatedAt);
+}
+
+class DemonCourtProfileCosmeticsCompanion
+    extends UpdateCompanion<DemonCourtProfileCosmeticEntry> {
+  final Value<int> id;
+  final Value<String?> equippedTitleId;
+  final Value<String?> featuredAchievementId;
+  final Value<String?> selectedFrameId;
+  final Value<DateTime> updatedAt;
+  const DemonCourtProfileCosmeticsCompanion({
+    this.id = const Value.absent(),
+    this.equippedTitleId = const Value.absent(),
+    this.featuredAchievementId = const Value.absent(),
+    this.selectedFrameId = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  DemonCourtProfileCosmeticsCompanion.insert({
+    this.id = const Value.absent(),
+    this.equippedTitleId = const Value.absent(),
+    this.featuredAchievementId = const Value.absent(),
+    this.selectedFrameId = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  static Insertable<DemonCourtProfileCosmeticEntry> custom({
+    Expression<int>? id,
+    Expression<String>? equippedTitleId,
+    Expression<String>? featuredAchievementId,
+    Expression<String>? selectedFrameId,
+    Expression<DateTime>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (equippedTitleId != null) 'equipped_title_id': equippedTitleId,
+      if (featuredAchievementId != null)
+        'featured_achievement_id': featuredAchievementId,
+      if (selectedFrameId != null) 'selected_frame_id': selectedFrameId,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  DemonCourtProfileCosmeticsCompanion copyWith({
+    Value<int>? id,
+    Value<String?>? equippedTitleId,
+    Value<String?>? featuredAchievementId,
+    Value<String?>? selectedFrameId,
+    Value<DateTime>? updatedAt,
+  }) {
+    return DemonCourtProfileCosmeticsCompanion(
+      id: id ?? this.id,
+      equippedTitleId: equippedTitleId ?? this.equippedTitleId,
+      featuredAchievementId:
+          featuredAchievementId ?? this.featuredAchievementId,
+      selectedFrameId: selectedFrameId ?? this.selectedFrameId,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (equippedTitleId.present) {
+      map['equipped_title_id'] = Variable<String>(equippedTitleId.value);
+    }
+    if (featuredAchievementId.present) {
+      map['featured_achievement_id'] = Variable<String>(
+        featuredAchievementId.value,
+      );
+    }
+    if (selectedFrameId.present) {
+      map['selected_frame_id'] = Variable<String>(selectedFrameId.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DemonCourtProfileCosmeticsCompanion(')
+          ..write('id: $id, ')
+          ..write('equippedTitleId: $equippedTitleId, ')
+          ..write('featuredAchievementId: $featuredAchievementId, ')
+          ..write('selectedFrameId: $selectedFrameId, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -9475,6 +11582,16 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $DemonCourtBadgeUnlocksTable(this);
   late final $DemonCourtBackfillRunsTable demonCourtBackfillRuns =
       $DemonCourtBackfillRunsTable(this);
+  late final $DemonCourtQuestRecordsTable demonCourtQuestRecords =
+      $DemonCourtQuestRecordsTable(this);
+  late final $DemonCourtAchievementsTable demonCourtAchievements =
+      $DemonCourtAchievementsTable(this);
+  late final $DemonCourtStreakDaysTable demonCourtStreakDays =
+      $DemonCourtStreakDaysTable(this);
+  late final $DemonCourtStreakStateTable demonCourtStreakState =
+      $DemonCourtStreakStateTable(this);
+  late final $DemonCourtProfileCosmeticsTable demonCourtProfileCosmetics =
+      $DemonCourtProfileCosmeticsTable(this);
   late final Index idxTransactionsDate = Index(
     'idx_transactions_date',
     'CREATE INDEX idx_transactions_date ON transactions (transaction_date)',
@@ -9595,6 +11712,18 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_exp_ledger_source',
     'CREATE INDEX idx_exp_ledger_source ON exp_ledger (source_event_type, source_record_id)',
   );
+  late final Index idxDcQuestsPeriod = Index(
+    'idx_dc_quests_period',
+    'CREATE INDEX idx_dc_quests_period ON demon_court_quest_records (period_type, period_key)',
+  );
+  late final Index idxDcQuestsCompleted = Index(
+    'idx_dc_quests_completed',
+    'CREATE INDEX idx_dc_quests_completed ON demon_court_quest_records (completed_at)',
+  );
+  late final Index idxDcAchievementsCategory = Index(
+    'idx_dc_achievements_category',
+    'CREATE INDEX idx_dc_achievements_category ON demon_court_achievements (category)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -9618,6 +11747,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     monthlyIncomeExpBuckets,
     demonCourtBadgeUnlocks,
     demonCourtBackfillRuns,
+    demonCourtQuestRecords,
+    demonCourtAchievements,
+    demonCourtStreakDays,
+    demonCourtStreakState,
+    demonCourtProfileCosmetics,
     idxTransactionsDate,
     idxTransactionsWallet,
     idxTransactionsTypeCategoryDate,
@@ -9648,6 +11782,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxExpLedgerCreated,
     idxExpLedgerMonth,
     idxExpLedgerSource,
+    idxDcQuestsPeriod,
+    idxDcQuestsCompleted,
+    idxDcAchievementsCategory,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -17809,6 +19946,1231 @@ typedef $$DemonCourtBackfillRunsTableProcessedTableManager =
       DemonCourtBackfillRunEntry,
       PrefetchHooks Function()
     >;
+typedef $$DemonCourtQuestRecordsTableCreateCompanionBuilder =
+    DemonCourtQuestRecordsCompanion Function({
+      required String instanceKey,
+      required String questId,
+      required String periodType,
+      required String periodKey,
+      Value<int> progress,
+      required int target,
+      required int rewardExp,
+      Value<DateTime?> completedAt,
+      Value<DateTime?> claimedAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$DemonCourtQuestRecordsTableUpdateCompanionBuilder =
+    DemonCourtQuestRecordsCompanion Function({
+      Value<String> instanceKey,
+      Value<String> questId,
+      Value<String> periodType,
+      Value<String> periodKey,
+      Value<int> progress,
+      Value<int> target,
+      Value<int> rewardExp,
+      Value<DateTime?> completedAt,
+      Value<DateTime?> claimedAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$DemonCourtQuestRecordsTableFilterComposer
+    extends Composer<_$AppDatabase, $DemonCourtQuestRecordsTable> {
+  $$DemonCourtQuestRecordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get instanceKey => $composableBuilder(
+    column: $table.instanceKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get questId => $composableBuilder(
+    column: $table.questId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get periodType => $composableBuilder(
+    column: $table.periodType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get periodKey => $composableBuilder(
+    column: $table.periodKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get progress => $composableBuilder(
+    column: $table.progress,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get target => $composableBuilder(
+    column: $table.target,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get rewardExp => $composableBuilder(
+    column: $table.rewardExp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get claimedAt => $composableBuilder(
+    column: $table.claimedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DemonCourtQuestRecordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $DemonCourtQuestRecordsTable> {
+  $$DemonCourtQuestRecordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get instanceKey => $composableBuilder(
+    column: $table.instanceKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get questId => $composableBuilder(
+    column: $table.questId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get periodType => $composableBuilder(
+    column: $table.periodType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get periodKey => $composableBuilder(
+    column: $table.periodKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get progress => $composableBuilder(
+    column: $table.progress,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get target => $composableBuilder(
+    column: $table.target,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get rewardExp => $composableBuilder(
+    column: $table.rewardExp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get claimedAt => $composableBuilder(
+    column: $table.claimedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DemonCourtQuestRecordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DemonCourtQuestRecordsTable> {
+  $$DemonCourtQuestRecordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get instanceKey => $composableBuilder(
+    column: $table.instanceKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get questId =>
+      $composableBuilder(column: $table.questId, builder: (column) => column);
+
+  GeneratedColumn<String> get periodType => $composableBuilder(
+    column: $table.periodType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get periodKey =>
+      $composableBuilder(column: $table.periodKey, builder: (column) => column);
+
+  GeneratedColumn<int> get progress =>
+      $composableBuilder(column: $table.progress, builder: (column) => column);
+
+  GeneratedColumn<int> get target =>
+      $composableBuilder(column: $table.target, builder: (column) => column);
+
+  GeneratedColumn<int> get rewardExp =>
+      $composableBuilder(column: $table.rewardExp, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get claimedAt =>
+      $composableBuilder(column: $table.claimedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$DemonCourtQuestRecordsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DemonCourtQuestRecordsTable,
+          DemonCourtQuestRecordEntry,
+          $$DemonCourtQuestRecordsTableFilterComposer,
+          $$DemonCourtQuestRecordsTableOrderingComposer,
+          $$DemonCourtQuestRecordsTableAnnotationComposer,
+          $$DemonCourtQuestRecordsTableCreateCompanionBuilder,
+          $$DemonCourtQuestRecordsTableUpdateCompanionBuilder,
+          (
+            DemonCourtQuestRecordEntry,
+            BaseReferences<
+              _$AppDatabase,
+              $DemonCourtQuestRecordsTable,
+              DemonCourtQuestRecordEntry
+            >,
+          ),
+          DemonCourtQuestRecordEntry,
+          PrefetchHooks Function()
+        > {
+  $$DemonCourtQuestRecordsTableTableManager(
+    _$AppDatabase db,
+    $DemonCourtQuestRecordsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DemonCourtQuestRecordsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$DemonCourtQuestRecordsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$DemonCourtQuestRecordsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> instanceKey = const Value.absent(),
+                Value<String> questId = const Value.absent(),
+                Value<String> periodType = const Value.absent(),
+                Value<String> periodKey = const Value.absent(),
+                Value<int> progress = const Value.absent(),
+                Value<int> target = const Value.absent(),
+                Value<int> rewardExp = const Value.absent(),
+                Value<DateTime?> completedAt = const Value.absent(),
+                Value<DateTime?> claimedAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DemonCourtQuestRecordsCompanion(
+                instanceKey: instanceKey,
+                questId: questId,
+                periodType: periodType,
+                periodKey: periodKey,
+                progress: progress,
+                target: target,
+                rewardExp: rewardExp,
+                completedAt: completedAt,
+                claimedAt: claimedAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String instanceKey,
+                required String questId,
+                required String periodType,
+                required String periodKey,
+                Value<int> progress = const Value.absent(),
+                required int target,
+                required int rewardExp,
+                Value<DateTime?> completedAt = const Value.absent(),
+                Value<DateTime?> claimedAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DemonCourtQuestRecordsCompanion.insert(
+                instanceKey: instanceKey,
+                questId: questId,
+                periodType: periodType,
+                periodKey: periodKey,
+                progress: progress,
+                target: target,
+                rewardExp: rewardExp,
+                completedAt: completedAt,
+                claimedAt: claimedAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $DemonCourtQuestRecordsTable,
+                    DemonCourtQuestRecordEntry
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $DemonCourtQuestRecordsTable,
+                    DemonCourtQuestRecordEntry
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DemonCourtQuestRecordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DemonCourtQuestRecordsTable,
+      DemonCourtQuestRecordEntry,
+      $$DemonCourtQuestRecordsTableFilterComposer,
+      $$DemonCourtQuestRecordsTableOrderingComposer,
+      $$DemonCourtQuestRecordsTableAnnotationComposer,
+      $$DemonCourtQuestRecordsTableCreateCompanionBuilder,
+      $$DemonCourtQuestRecordsTableUpdateCompanionBuilder,
+      (
+        DemonCourtQuestRecordEntry,
+        BaseReferences<
+          _$AppDatabase,
+          $DemonCourtQuestRecordsTable,
+          DemonCourtQuestRecordEntry
+        >,
+      ),
+      DemonCourtQuestRecordEntry,
+      PrefetchHooks Function()
+    >;
+typedef $$DemonCourtAchievementsTableCreateCompanionBuilder =
+    DemonCourtAchievementsCompanion Function({
+      required String achievementId,
+      required String category,
+      Value<int> rewardExp,
+      Value<int> progressValue,
+      required DateTime unlockedAt,
+      Value<int> rowid,
+    });
+typedef $$DemonCourtAchievementsTableUpdateCompanionBuilder =
+    DemonCourtAchievementsCompanion Function({
+      Value<String> achievementId,
+      Value<String> category,
+      Value<int> rewardExp,
+      Value<int> progressValue,
+      Value<DateTime> unlockedAt,
+      Value<int> rowid,
+    });
+
+class $$DemonCourtAchievementsTableFilterComposer
+    extends Composer<_$AppDatabase, $DemonCourtAchievementsTable> {
+  $$DemonCourtAchievementsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get achievementId => $composableBuilder(
+    column: $table.achievementId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get rewardExp => $composableBuilder(
+    column: $table.rewardExp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get progressValue => $composableBuilder(
+    column: $table.progressValue,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get unlockedAt => $composableBuilder(
+    column: $table.unlockedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DemonCourtAchievementsTableOrderingComposer
+    extends Composer<_$AppDatabase, $DemonCourtAchievementsTable> {
+  $$DemonCourtAchievementsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get achievementId => $composableBuilder(
+    column: $table.achievementId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get rewardExp => $composableBuilder(
+    column: $table.rewardExp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get progressValue => $composableBuilder(
+    column: $table.progressValue,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get unlockedAt => $composableBuilder(
+    column: $table.unlockedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DemonCourtAchievementsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DemonCourtAchievementsTable> {
+  $$DemonCourtAchievementsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get achievementId => $composableBuilder(
+    column: $table.achievementId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<int> get rewardExp =>
+      $composableBuilder(column: $table.rewardExp, builder: (column) => column);
+
+  GeneratedColumn<int> get progressValue => $composableBuilder(
+    column: $table.progressValue,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get unlockedAt => $composableBuilder(
+    column: $table.unlockedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$DemonCourtAchievementsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DemonCourtAchievementsTable,
+          DemonCourtAchievementEntry,
+          $$DemonCourtAchievementsTableFilterComposer,
+          $$DemonCourtAchievementsTableOrderingComposer,
+          $$DemonCourtAchievementsTableAnnotationComposer,
+          $$DemonCourtAchievementsTableCreateCompanionBuilder,
+          $$DemonCourtAchievementsTableUpdateCompanionBuilder,
+          (
+            DemonCourtAchievementEntry,
+            BaseReferences<
+              _$AppDatabase,
+              $DemonCourtAchievementsTable,
+              DemonCourtAchievementEntry
+            >,
+          ),
+          DemonCourtAchievementEntry,
+          PrefetchHooks Function()
+        > {
+  $$DemonCourtAchievementsTableTableManager(
+    _$AppDatabase db,
+    $DemonCourtAchievementsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DemonCourtAchievementsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$DemonCourtAchievementsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$DemonCourtAchievementsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> achievementId = const Value.absent(),
+                Value<String> category = const Value.absent(),
+                Value<int> rewardExp = const Value.absent(),
+                Value<int> progressValue = const Value.absent(),
+                Value<DateTime> unlockedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DemonCourtAchievementsCompanion(
+                achievementId: achievementId,
+                category: category,
+                rewardExp: rewardExp,
+                progressValue: progressValue,
+                unlockedAt: unlockedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String achievementId,
+                required String category,
+                Value<int> rewardExp = const Value.absent(),
+                Value<int> progressValue = const Value.absent(),
+                required DateTime unlockedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => DemonCourtAchievementsCompanion.insert(
+                achievementId: achievementId,
+                category: category,
+                rewardExp: rewardExp,
+                progressValue: progressValue,
+                unlockedAt: unlockedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $DemonCourtAchievementsTable,
+                    DemonCourtAchievementEntry
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $DemonCourtAchievementsTable,
+                    DemonCourtAchievementEntry
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DemonCourtAchievementsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DemonCourtAchievementsTable,
+      DemonCourtAchievementEntry,
+      $$DemonCourtAchievementsTableFilterComposer,
+      $$DemonCourtAchievementsTableOrderingComposer,
+      $$DemonCourtAchievementsTableAnnotationComposer,
+      $$DemonCourtAchievementsTableCreateCompanionBuilder,
+      $$DemonCourtAchievementsTableUpdateCompanionBuilder,
+      (
+        DemonCourtAchievementEntry,
+        BaseReferences<
+          _$AppDatabase,
+          $DemonCourtAchievementsTable,
+          DemonCourtAchievementEntry
+        >,
+      ),
+      DemonCourtAchievementEntry,
+      PrefetchHooks Function()
+    >;
+typedef $$DemonCourtStreakDaysTableCreateCompanionBuilder =
+    DemonCourtStreakDaysCompanion Function({
+      required String dateKey,
+      required String triggerSource,
+      required DateTime qualifiedAt,
+      Value<int> rowid,
+    });
+typedef $$DemonCourtStreakDaysTableUpdateCompanionBuilder =
+    DemonCourtStreakDaysCompanion Function({
+      Value<String> dateKey,
+      Value<String> triggerSource,
+      Value<DateTime> qualifiedAt,
+      Value<int> rowid,
+    });
+
+class $$DemonCourtStreakDaysTableFilterComposer
+    extends Composer<_$AppDatabase, $DemonCourtStreakDaysTable> {
+  $$DemonCourtStreakDaysTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get dateKey => $composableBuilder(
+    column: $table.dateKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get triggerSource => $composableBuilder(
+    column: $table.triggerSource,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get qualifiedAt => $composableBuilder(
+    column: $table.qualifiedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DemonCourtStreakDaysTableOrderingComposer
+    extends Composer<_$AppDatabase, $DemonCourtStreakDaysTable> {
+  $$DemonCourtStreakDaysTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get dateKey => $composableBuilder(
+    column: $table.dateKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get triggerSource => $composableBuilder(
+    column: $table.triggerSource,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get qualifiedAt => $composableBuilder(
+    column: $table.qualifiedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DemonCourtStreakDaysTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DemonCourtStreakDaysTable> {
+  $$DemonCourtStreakDaysTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get dateKey =>
+      $composableBuilder(column: $table.dateKey, builder: (column) => column);
+
+  GeneratedColumn<String> get triggerSource => $composableBuilder(
+    column: $table.triggerSource,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get qualifiedAt => $composableBuilder(
+    column: $table.qualifiedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$DemonCourtStreakDaysTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DemonCourtStreakDaysTable,
+          DemonCourtStreakDayEntry,
+          $$DemonCourtStreakDaysTableFilterComposer,
+          $$DemonCourtStreakDaysTableOrderingComposer,
+          $$DemonCourtStreakDaysTableAnnotationComposer,
+          $$DemonCourtStreakDaysTableCreateCompanionBuilder,
+          $$DemonCourtStreakDaysTableUpdateCompanionBuilder,
+          (
+            DemonCourtStreakDayEntry,
+            BaseReferences<
+              _$AppDatabase,
+              $DemonCourtStreakDaysTable,
+              DemonCourtStreakDayEntry
+            >,
+          ),
+          DemonCourtStreakDayEntry,
+          PrefetchHooks Function()
+        > {
+  $$DemonCourtStreakDaysTableTableManager(
+    _$AppDatabase db,
+    $DemonCourtStreakDaysTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DemonCourtStreakDaysTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DemonCourtStreakDaysTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$DemonCourtStreakDaysTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> dateKey = const Value.absent(),
+                Value<String> triggerSource = const Value.absent(),
+                Value<DateTime> qualifiedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DemonCourtStreakDaysCompanion(
+                dateKey: dateKey,
+                triggerSource: triggerSource,
+                qualifiedAt: qualifiedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String dateKey,
+                required String triggerSource,
+                required DateTime qualifiedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => DemonCourtStreakDaysCompanion.insert(
+                dateKey: dateKey,
+                triggerSource: triggerSource,
+                qualifiedAt: qualifiedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $DemonCourtStreakDaysTable,
+                    DemonCourtStreakDayEntry
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $DemonCourtStreakDaysTable,
+                    DemonCourtStreakDayEntry
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DemonCourtStreakDaysTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DemonCourtStreakDaysTable,
+      DemonCourtStreakDayEntry,
+      $$DemonCourtStreakDaysTableFilterComposer,
+      $$DemonCourtStreakDaysTableOrderingComposer,
+      $$DemonCourtStreakDaysTableAnnotationComposer,
+      $$DemonCourtStreakDaysTableCreateCompanionBuilder,
+      $$DemonCourtStreakDaysTableUpdateCompanionBuilder,
+      (
+        DemonCourtStreakDayEntry,
+        BaseReferences<
+          _$AppDatabase,
+          $DemonCourtStreakDaysTable,
+          DemonCourtStreakDayEntry
+        >,
+      ),
+      DemonCourtStreakDayEntry,
+      PrefetchHooks Function()
+    >;
+typedef $$DemonCourtStreakStateTableCreateCompanionBuilder =
+    DemonCourtStreakStateCompanion Function({
+      Value<int> id,
+      Value<int> currentStreak,
+      Value<int> bestStreak,
+      Value<String?> lastQualifyingDate,
+      Value<DateTime> updatedAt,
+    });
+typedef $$DemonCourtStreakStateTableUpdateCompanionBuilder =
+    DemonCourtStreakStateCompanion Function({
+      Value<int> id,
+      Value<int> currentStreak,
+      Value<int> bestStreak,
+      Value<String?> lastQualifyingDate,
+      Value<DateTime> updatedAt,
+    });
+
+class $$DemonCourtStreakStateTableFilterComposer
+    extends Composer<_$AppDatabase, $DemonCourtStreakStateTable> {
+  $$DemonCourtStreakStateTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get currentStreak => $composableBuilder(
+    column: $table.currentStreak,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get bestStreak => $composableBuilder(
+    column: $table.bestStreak,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastQualifyingDate => $composableBuilder(
+    column: $table.lastQualifyingDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DemonCourtStreakStateTableOrderingComposer
+    extends Composer<_$AppDatabase, $DemonCourtStreakStateTable> {
+  $$DemonCourtStreakStateTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get currentStreak => $composableBuilder(
+    column: $table.currentStreak,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get bestStreak => $composableBuilder(
+    column: $table.bestStreak,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastQualifyingDate => $composableBuilder(
+    column: $table.lastQualifyingDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DemonCourtStreakStateTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DemonCourtStreakStateTable> {
+  $$DemonCourtStreakStateTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get currentStreak => $composableBuilder(
+    column: $table.currentStreak,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get bestStreak => $composableBuilder(
+    column: $table.bestStreak,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastQualifyingDate => $composableBuilder(
+    column: $table.lastQualifyingDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$DemonCourtStreakStateTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DemonCourtStreakStateTable,
+          DemonCourtStreakStateEntry,
+          $$DemonCourtStreakStateTableFilterComposer,
+          $$DemonCourtStreakStateTableOrderingComposer,
+          $$DemonCourtStreakStateTableAnnotationComposer,
+          $$DemonCourtStreakStateTableCreateCompanionBuilder,
+          $$DemonCourtStreakStateTableUpdateCompanionBuilder,
+          (
+            DemonCourtStreakStateEntry,
+            BaseReferences<
+              _$AppDatabase,
+              $DemonCourtStreakStateTable,
+              DemonCourtStreakStateEntry
+            >,
+          ),
+          DemonCourtStreakStateEntry,
+          PrefetchHooks Function()
+        > {
+  $$DemonCourtStreakStateTableTableManager(
+    _$AppDatabase db,
+    $DemonCourtStreakStateTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DemonCourtStreakStateTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$DemonCourtStreakStateTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$DemonCourtStreakStateTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> currentStreak = const Value.absent(),
+                Value<int> bestStreak = const Value.absent(),
+                Value<String?> lastQualifyingDate = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => DemonCourtStreakStateCompanion(
+                id: id,
+                currentStreak: currentStreak,
+                bestStreak: bestStreak,
+                lastQualifyingDate: lastQualifyingDate,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> currentStreak = const Value.absent(),
+                Value<int> bestStreak = const Value.absent(),
+                Value<String?> lastQualifyingDate = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => DemonCourtStreakStateCompanion.insert(
+                id: id,
+                currentStreak: currentStreak,
+                bestStreak: bestStreak,
+                lastQualifyingDate: lastQualifyingDate,
+                updatedAt: updatedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $DemonCourtStreakStateTable,
+                    DemonCourtStreakStateEntry
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $DemonCourtStreakStateTable,
+                    DemonCourtStreakStateEntry
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DemonCourtStreakStateTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DemonCourtStreakStateTable,
+      DemonCourtStreakStateEntry,
+      $$DemonCourtStreakStateTableFilterComposer,
+      $$DemonCourtStreakStateTableOrderingComposer,
+      $$DemonCourtStreakStateTableAnnotationComposer,
+      $$DemonCourtStreakStateTableCreateCompanionBuilder,
+      $$DemonCourtStreakStateTableUpdateCompanionBuilder,
+      (
+        DemonCourtStreakStateEntry,
+        BaseReferences<
+          _$AppDatabase,
+          $DemonCourtStreakStateTable,
+          DemonCourtStreakStateEntry
+        >,
+      ),
+      DemonCourtStreakStateEntry,
+      PrefetchHooks Function()
+    >;
+typedef $$DemonCourtProfileCosmeticsTableCreateCompanionBuilder =
+    DemonCourtProfileCosmeticsCompanion Function({
+      Value<int> id,
+      Value<String?> equippedTitleId,
+      Value<String?> featuredAchievementId,
+      Value<String?> selectedFrameId,
+      Value<DateTime> updatedAt,
+    });
+typedef $$DemonCourtProfileCosmeticsTableUpdateCompanionBuilder =
+    DemonCourtProfileCosmeticsCompanion Function({
+      Value<int> id,
+      Value<String?> equippedTitleId,
+      Value<String?> featuredAchievementId,
+      Value<String?> selectedFrameId,
+      Value<DateTime> updatedAt,
+    });
+
+class $$DemonCourtProfileCosmeticsTableFilterComposer
+    extends Composer<_$AppDatabase, $DemonCourtProfileCosmeticsTable> {
+  $$DemonCourtProfileCosmeticsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get equippedTitleId => $composableBuilder(
+    column: $table.equippedTitleId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get featuredAchievementId => $composableBuilder(
+    column: $table.featuredAchievementId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get selectedFrameId => $composableBuilder(
+    column: $table.selectedFrameId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DemonCourtProfileCosmeticsTableOrderingComposer
+    extends Composer<_$AppDatabase, $DemonCourtProfileCosmeticsTable> {
+  $$DemonCourtProfileCosmeticsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get equippedTitleId => $composableBuilder(
+    column: $table.equippedTitleId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get featuredAchievementId => $composableBuilder(
+    column: $table.featuredAchievementId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get selectedFrameId => $composableBuilder(
+    column: $table.selectedFrameId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DemonCourtProfileCosmeticsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DemonCourtProfileCosmeticsTable> {
+  $$DemonCourtProfileCosmeticsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get equippedTitleId => $composableBuilder(
+    column: $table.equippedTitleId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get featuredAchievementId => $composableBuilder(
+    column: $table.featuredAchievementId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get selectedFrameId => $composableBuilder(
+    column: $table.selectedFrameId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$DemonCourtProfileCosmeticsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DemonCourtProfileCosmeticsTable,
+          DemonCourtProfileCosmeticEntry,
+          $$DemonCourtProfileCosmeticsTableFilterComposer,
+          $$DemonCourtProfileCosmeticsTableOrderingComposer,
+          $$DemonCourtProfileCosmeticsTableAnnotationComposer,
+          $$DemonCourtProfileCosmeticsTableCreateCompanionBuilder,
+          $$DemonCourtProfileCosmeticsTableUpdateCompanionBuilder,
+          (
+            DemonCourtProfileCosmeticEntry,
+            BaseReferences<
+              _$AppDatabase,
+              $DemonCourtProfileCosmeticsTable,
+              DemonCourtProfileCosmeticEntry
+            >,
+          ),
+          DemonCourtProfileCosmeticEntry,
+          PrefetchHooks Function()
+        > {
+  $$DemonCourtProfileCosmeticsTableTableManager(
+    _$AppDatabase db,
+    $DemonCourtProfileCosmeticsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DemonCourtProfileCosmeticsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$DemonCourtProfileCosmeticsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$DemonCourtProfileCosmeticsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String?> equippedTitleId = const Value.absent(),
+                Value<String?> featuredAchievementId = const Value.absent(),
+                Value<String?> selectedFrameId = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => DemonCourtProfileCosmeticsCompanion(
+                id: id,
+                equippedTitleId: equippedTitleId,
+                featuredAchievementId: featuredAchievementId,
+                selectedFrameId: selectedFrameId,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String?> equippedTitleId = const Value.absent(),
+                Value<String?> featuredAchievementId = const Value.absent(),
+                Value<String?> selectedFrameId = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => DemonCourtProfileCosmeticsCompanion.insert(
+                id: id,
+                equippedTitleId: equippedTitleId,
+                featuredAchievementId: featuredAchievementId,
+                selectedFrameId: selectedFrameId,
+                updatedAt: updatedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $DemonCourtProfileCosmeticsTable,
+                    DemonCourtProfileCosmeticEntry
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $DemonCourtProfileCosmeticsTable,
+                    DemonCourtProfileCosmeticEntry
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DemonCourtProfileCosmeticsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DemonCourtProfileCosmeticsTable,
+      DemonCourtProfileCosmeticEntry,
+      $$DemonCourtProfileCosmeticsTableFilterComposer,
+      $$DemonCourtProfileCosmeticsTableOrderingComposer,
+      $$DemonCourtProfileCosmeticsTableAnnotationComposer,
+      $$DemonCourtProfileCosmeticsTableCreateCompanionBuilder,
+      $$DemonCourtProfileCosmeticsTableUpdateCompanionBuilder,
+      (
+        DemonCourtProfileCosmeticEntry,
+        BaseReferences<
+          _$AppDatabase,
+          $DemonCourtProfileCosmeticsTable,
+          DemonCourtProfileCosmeticEntry
+        >,
+      ),
+      DemonCourtProfileCosmeticEntry,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -17864,5 +21226,25 @@ class $AppDatabaseManager {
       $$DemonCourtBackfillRunsTableTableManager(
         _db,
         _db.demonCourtBackfillRuns,
+      );
+  $$DemonCourtQuestRecordsTableTableManager get demonCourtQuestRecords =>
+      $$DemonCourtQuestRecordsTableTableManager(
+        _db,
+        _db.demonCourtQuestRecords,
+      );
+  $$DemonCourtAchievementsTableTableManager get demonCourtAchievements =>
+      $$DemonCourtAchievementsTableTableManager(
+        _db,
+        _db.demonCourtAchievements,
+      );
+  $$DemonCourtStreakDaysTableTableManager get demonCourtStreakDays =>
+      $$DemonCourtStreakDaysTableTableManager(_db, _db.demonCourtStreakDays);
+  $$DemonCourtStreakStateTableTableManager get demonCourtStreakState =>
+      $$DemonCourtStreakStateTableTableManager(_db, _db.demonCourtStreakState);
+  $$DemonCourtProfileCosmeticsTableTableManager
+  get demonCourtProfileCosmetics =>
+      $$DemonCourtProfileCosmeticsTableTableManager(
+        _db,
+        _db.demonCourtProfileCosmetics,
       );
 }
