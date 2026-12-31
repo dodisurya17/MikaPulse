@@ -793,6 +793,10 @@ class PulseBackupService {
     'savings_goals',
     'savings_movements',
     'savings_income_reminder_events',
+    'exp_ledger',
+    'monthly_income_exp_buckets',
+    'demon_court_badge_unlocks',
+    'demon_court_backfill_runs',
   ];
 
   Future<SharedPreferences> _freshPreferences() async {
@@ -1247,6 +1251,16 @@ class PulseBackupService {
       final savingsReminderEventRows = await _database
           .select(_database.savingsIncomeReminderEvents)
           .get();
+      final expLedgerRows = await _database.select(_database.expLedger).get();
+      final monthlyIncomeBucketRows = await _database
+          .select(_database.monthlyIncomeExpBuckets)
+          .get();
+      final badgeUnlockRows = await _database
+          .select(_database.demonCourtBadgeUnlocks)
+          .get();
+      final backfillRunRows = await _database
+          .select(_database.demonCourtBackfillRuns)
+          .get();
 
       final data = <String, Object?>{
         'transactions': transactionRows
@@ -1261,6 +1275,7 @@ class PulseBackupService {
                 'note': row.note,
                 'walletId': row.walletId,
                 'createdAt': row.createdAt.toIso8601String(),
+                'rewardMonth': row.rewardMonth,
               },
             )
             .toList(growable: false),
@@ -1439,6 +1454,61 @@ class PulseBackupService {
                 'outcome': row.outcome,
                 'savingsMovementId': row.savingsMovementId,
                 'handledAt': row.handledAt.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+        'exp_ledger': expLedgerRows
+            .map(
+              (row) => <String, Object?>{
+                'id': row.id,
+                'eventKey': row.eventKey,
+                'sourceEventType': row.sourceEventType,
+                'sourceRecordId': row.sourceRecordId,
+                'expAmount': row.expAmount,
+                'rewardCategory': row.rewardCategory,
+                'rewardMonth': row.rewardMonth,
+                'createdAt': row.createdAt.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+        'monthly_income_exp_buckets': monthlyIncomeBucketRows
+            .map(
+              (row) => <String, Object?>{
+                'rewardMonth': row.rewardMonth,
+                'eligibleIncomeTotal': row.eligibleIncomeTotal,
+                'grantedExp': row.grantedExp,
+                'adjustmentSeq': row.adjustmentSeq,
+                'updatedAt': row.updatedAt.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+        'demon_court_badge_unlocks': badgeUnlockRows
+            .map(
+              (row) => <String, Object?>{
+                'rankLevel': row.rankLevel,
+                'rankSlug': row.rankSlug,
+                'unlockedAt': row.unlockedAt.toIso8601String(),
+                'unlockedAtExp': row.unlockedAtExp,
+                'popupShownAt': row.popupShownAt?.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+        'demon_court_backfill_runs': backfillRunRows
+            .map(
+              (row) => <String, Object?>{
+                'backfillVersion': row.backfillVersion,
+                'status': row.status,
+                'historicalExpEarned': row.historicalExpEarned,
+                'fixedExpEarned': row.fixedExpEarned,
+                'incomeExpEarned': row.incomeExpEarned,
+                'previousLifetimeExp': row.previousLifetimeExp,
+                'finalLifetimeExp': row.finalLifetimeExp,
+                'previousRankLevel': row.previousRankLevel,
+                'newRankLevel': row.newRankLevel,
+                'newlyUnlockedLevelsCsv': row.newlyUnlockedLevelsCsv,
+                'processedEligibleCount': row.processedEligibleCount,
+                'completedAt': row.completedAt.toIso8601String(),
+                'acknowledgedAt': row.acknowledgedAt?.toIso8601String(),
               },
             )
             .toList(growable: false),

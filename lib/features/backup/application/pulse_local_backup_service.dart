@@ -284,6 +284,12 @@ class PulseLocalBackupService {
     final savingsReminderEventsRaw = _readRowList(
       data['savings_income_reminder_events'],
     );
+    final expLedgerRaw = _readRowList(data['exp_ledger']);
+    final monthlyIncomeBucketsRaw = _readRowList(
+      data['monthly_income_exp_buckets'],
+    );
+    final badgeUnlocksRaw = _readRowList(data['demon_court_badge_unlocks']);
+    final backfillRunsRaw = _readRowList(data['demon_court_backfill_runs']);
 
     final totalRecords =
         walletsRaw.length +
@@ -299,10 +305,18 @@ class PulseLocalBackupService {
         loanRepaymentsRaw.length +
         savingsGoalsRaw.length +
         savingsMovementsRaw.length +
-        savingsReminderEventsRaw.length;
+        savingsReminderEventsRaw.length +
+        expLedgerRaw.length +
+        monthlyIncomeBucketsRaw.length +
+        badgeUnlocksRaw.length +
+        backfillRunsRaw.length;
 
     await _database.transaction(() async {
       // Delete child tables before parent tables to satisfy FK constraints.
+      await _database.delete(_database.demonCourtBackfillRuns).go();
+      await _database.delete(_database.expLedger).go();
+      await _database.delete(_database.monthlyIncomeExpBuckets).go();
+      await _database.delete(_database.demonCourtBadgeUnlocks).go();
       await _database.delete(_database.savingsIncomeReminderEvents).go();
       await _database.delete(_database.savingsMovements).go();
       await _database.delete(_database.transfers).go();
@@ -352,6 +366,7 @@ class PulseLocalBackupService {
                 note: Value(row['note'] as String?),
                 walletId: Value(_optionalInt(row, 'walletId')),
                 createdAt: Value(_parseDateTime(row['createdAt'])),
+                rewardMonth: Value(_optionalString(row, 'rewardMonth')),
               ),
             ),
           );
@@ -610,6 +625,105 @@ class PulseLocalBackupService {
             ),
           );
         }
+
+        if (expLedgerRaw.isNotEmpty) {
+          batch.insertAll(
+            _database.expLedger,
+            expLedgerRaw.map(
+              (row) => ExpLedgerCompanion(
+                id: Value(_requireInt(row, 'id')),
+                eventKey: Value(_requireString(row, 'eventKey')),
+                sourceEventType: Value(_requireString(row, 'sourceEventType')),
+                sourceRecordId: Value(_optionalInt(row, 'sourceRecordId')),
+                expAmount: Value(_requireInt(row, 'expAmount')),
+                rewardCategory: Value(_requireString(row, 'rewardCategory')),
+                rewardMonth: Value(_optionalString(row, 'rewardMonth')),
+                createdAt: Value(_parseDateTime(row['createdAt'])),
+              ),
+            ),
+          );
+        }
+
+        if (monthlyIncomeBucketsRaw.isNotEmpty) {
+          batch.insertAll(
+            _database.monthlyIncomeExpBuckets,
+            monthlyIncomeBucketsRaw.map(
+              (row) => MonthlyIncomeExpBucketsCompanion(
+                rewardMonth: Value(_requireString(row, 'rewardMonth')),
+                eligibleIncomeTotal: Value(
+                  _optionalInt(row, 'eligibleIncomeTotal') ?? 0,
+                ),
+                grantedExp: Value(_optionalInt(row, 'grantedExp') ?? 0),
+                adjustmentSeq: Value(_optionalInt(row, 'adjustmentSeq') ?? 0),
+                updatedAt: Value(_parseDateTime(row['updatedAt'])),
+              ),
+            ),
+          );
+        }
+
+        if (badgeUnlocksRaw.isNotEmpty) {
+          final restoreTime = DateTime.now();
+          batch.insertAll(
+            _database.demonCourtBadgeUnlocks,
+            badgeUnlocksRaw.map(
+              (row) => DemonCourtBadgeUnlocksCompanion(
+                rankLevel: Value(_requireInt(row, 'rankLevel')),
+                rankSlug: Value(_requireString(row, 'rankSlug')),
+                unlockedAt: Value(_parseDateTime(row['unlockedAt'])),
+                unlockedAtExp: Value(_optionalInt(row, 'unlockedAtExp') ?? 0),
+                // Restored badges must never re-trigger Level-Up popups.
+                popupShownAt: Value(
+                  row['popupShownAt'] == null
+                      ? restoreTime
+                      : _parseDateTime(row['popupShownAt']),
+                ),
+              ),
+            ),
+          );
+        }
+
+        if (backfillRunsRaw.isNotEmpty) {
+          final restoreTime = DateTime.now();
+          batch.insertAll(
+            _database.demonCourtBackfillRuns,
+            backfillRunsRaw.map(
+              (row) => DemonCourtBackfillRunsCompanion(
+                backfillVersion: Value(_requireString(row, 'backfillVersion')),
+                status: Value(_optionalString(row, 'status') ?? 'completed'),
+                historicalExpEarned: Value(
+                  _optionalInt(row, 'historicalExpEarned') ?? 0,
+                ),
+                fixedExpEarned: Value(_optionalInt(row, 'fixedExpEarned') ?? 0),
+                incomeExpEarned: Value(
+                  _optionalInt(row, 'incomeExpEarned') ?? 0,
+                ),
+                previousLifetimeExp: Value(
+                  _optionalInt(row, 'previousLifetimeExp') ?? 0,
+                ),
+                finalLifetimeExp: Value(
+                  _optionalInt(row, 'finalLifetimeExp') ?? 0,
+                ),
+                previousRankLevel: Value(
+                  _optionalInt(row, 'previousRankLevel') ?? 1,
+                ),
+                newRankLevel: Value(_optionalInt(row, 'newRankLevel') ?? 1),
+                newlyUnlockedLevelsCsv: Value(
+                  _optionalString(row, 'newlyUnlockedLevelsCsv') ?? '',
+                ),
+                processedEligibleCount: Value(
+                  _optionalInt(row, 'processedEligibleCount') ?? 0,
+                ),
+                completedAt: Value(_parseDateTime(row['completedAt'])),
+                // Restored backfill summaries must never re-open popups.
+                acknowledgedAt: Value(
+                  row['acknowledgedAt'] == null
+                      ? restoreTime
+                      : _parseDateTime(row['acknowledgedAt']),
+                ),
+              ),
+            ),
+          );
+        }
       });
 
       if (walletsRaw.isEmpty) {
@@ -622,6 +736,20 @@ class PulseLocalBackupService {
             .into(_database.appProfiles)
             .insert(const AppProfilesCompanion(id: Value(1)));
       }
+      // Guarantee initial Imp rank exists silently after legacy restores.
+      final now = DateTime.now();
+      await _database
+          .into(_database.demonCourtBadgeUnlocks)
+          .insert(
+            DemonCourtBadgeUnlocksCompanion.insert(
+              rankLevel: const Value(1),
+              rankSlug: 'imp',
+              unlockedAt: now,
+              unlockedAtExp: const Value(0),
+              popupShownAt: Value(now),
+            ),
+            mode: InsertMode.insertOrIgnore,
+          );
     });
 
     final fileName = file.path.split(Platform.pathSeparator).last;
@@ -666,6 +794,16 @@ class PulseLocalBackupService {
       final savingsReminderEventRows = await _database
           .select(_database.savingsIncomeReminderEvents)
           .get();
+      final expLedgerRows = await _database.select(_database.expLedger).get();
+      final monthlyIncomeBucketRows = await _database
+          .select(_database.monthlyIncomeExpBuckets)
+          .get();
+      final badgeUnlockRows = await _database
+          .select(_database.demonCourtBadgeUnlocks)
+          .get();
+      final backfillRunRows = await _database
+          .select(_database.demonCourtBackfillRuns)
+          .get();
 
       final data = <String, Object?>{
         'transactions': transactionRows
@@ -680,6 +818,7 @@ class PulseLocalBackupService {
                 'note': row.note,
                 'walletId': row.walletId,
                 'createdAt': row.createdAt.toIso8601String(),
+                'rewardMonth': row.rewardMonth,
               },
             )
             .toList(growable: false),
@@ -858,6 +997,61 @@ class PulseLocalBackupService {
                 'outcome': row.outcome,
                 'savingsMovementId': row.savingsMovementId,
                 'handledAt': row.handledAt.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+        'exp_ledger': expLedgerRows
+            .map(
+              (row) => <String, Object?>{
+                'id': row.id,
+                'eventKey': row.eventKey,
+                'sourceEventType': row.sourceEventType,
+                'sourceRecordId': row.sourceRecordId,
+                'expAmount': row.expAmount,
+                'rewardCategory': row.rewardCategory,
+                'rewardMonth': row.rewardMonth,
+                'createdAt': row.createdAt.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+        'monthly_income_exp_buckets': monthlyIncomeBucketRows
+            .map(
+              (row) => <String, Object?>{
+                'rewardMonth': row.rewardMonth,
+                'eligibleIncomeTotal': row.eligibleIncomeTotal,
+                'grantedExp': row.grantedExp,
+                'adjustmentSeq': row.adjustmentSeq,
+                'updatedAt': row.updatedAt.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+        'demon_court_badge_unlocks': badgeUnlockRows
+            .map(
+              (row) => <String, Object?>{
+                'rankLevel': row.rankLevel,
+                'rankSlug': row.rankSlug,
+                'unlockedAt': row.unlockedAt.toIso8601String(),
+                'unlockedAtExp': row.unlockedAtExp,
+                'popupShownAt': row.popupShownAt?.toIso8601String(),
+              },
+            )
+            .toList(growable: false),
+        'demon_court_backfill_runs': backfillRunRows
+            .map(
+              (row) => <String, Object?>{
+                'backfillVersion': row.backfillVersion,
+                'status': row.status,
+                'historicalExpEarned': row.historicalExpEarned,
+                'fixedExpEarned': row.fixedExpEarned,
+                'incomeExpEarned': row.incomeExpEarned,
+                'previousLifetimeExp': row.previousLifetimeExp,
+                'finalLifetimeExp': row.finalLifetimeExp,
+                'previousRankLevel': row.previousRankLevel,
+                'newRankLevel': row.newRankLevel,
+                'newlyUnlockedLevelsCsv': row.newlyUnlockedLevelsCsv,
+                'processedEligibleCount': row.processedEligibleCount,
+                'completedAt': row.completedAt.toIso8601String(),
+                'acknowledgedAt': row.acknowledgedAt?.toIso8601String(),
               },
             )
             .toList(growable: false),

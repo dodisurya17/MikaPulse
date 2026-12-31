@@ -707,5 +707,137 @@ void main() {
         }
       },
     );
+
+    test(
+      'upgrades schema v12 to v13, creates Demon Court tables & indexes, seeds Imp silently, and preserves existing transactions without retroactive EXP',
+      () async {
+        final directory = await Directory.systemTemp.createTemp(
+          'pulse_migration_v12_to_v13_test_',
+        );
+        final databaseFile = File(
+          '${directory.path}${Platform.pathSeparator}pulse_database.sqlite',
+        );
+
+        AppDatabase? database;
+
+        try {
+          database = AppDatabase.forTesting(NativeDatabase(databaseFile));
+          final wallet = (await database.select(database.wallets).get()).single;
+
+          await database
+              .into(database.transactions)
+              .insert(
+                TransactionsCompanion.insert(
+                  title: 'Existing Historical Salary',
+                  amount: 7500000,
+                  type: 'income',
+                  category: 'Salary',
+                  transactionDate: DateTime(2026, 12, 5, 9, 0),
+                  walletId: Value(wallet.id),
+                ),
+              );
+
+          // Simulate a v12 device database before Demon Court tables existed.
+          await database.customStatement('DROP TABLE exp_ledger');
+          await database.customStatement(
+            'DROP TABLE monthly_income_exp_buckets',
+          );
+          await database.customStatement(
+            'DROP TABLE demon_court_badge_unlocks',
+          );
+          await database.customStatement('PRAGMA user_version = 12');
+          await database.close();
+          database = null;
+
+          // Reopen at schema v13; must execute non-destructive onUpgrade(12 -> 13).
+          database = AppDatabase.forTesting(NativeDatabase(databaseFile));
+
+          final txAfter = await database.select(database.transactions).get();
+          expect(txAfter, hasLength(1));
+          expect(txAfter.single.title, 'Existing Historical Salary');
+          expect(txAfter.single.amount, 7500000);
+          expect(txAfter.single.rewardMonth, equals(null));
+
+          final ledgerAfter = await database.select(database.expLedger).get();
+          expect(ledgerAfter, isEmpty);
+
+          final unlocksAfter = await database
+              .select(database.demonCourtBadgeUnlocks)
+              .get();
+          expect(unlocksAfter, hasLength(1));
+          expect(unlocksAfter.single.rankLevel, 1);
+          expect(unlocksAfter.single.rankSlug, 'imp');
+          expect(unlocksAfter.single.popupShownAt != null, isTrue);
+
+          final indexRows = await database
+              .customSelect(
+                "SELECT name FROM sqlite_master WHERE type = 'index'",
+              )
+              .get();
+          final indexNames = indexRows
+              .map((row) => row.read<String>('name'))
+              .toSet();
+          expect(indexNames, contains('idx_transactions_reward_month'));
+          expect(indexNames, contains('idx_exp_ledger_created'));
+          expect(indexNames, contains('idx_exp_ledger_month'));
+          expect(indexNames, contains('idx_exp_ledger_source'));
+        } finally {
+          await database?.close();
+          if (await directory.exists()) {
+            await directory.delete(recursive: true);
+          }
+        }
+      },
+    );
+
+    test(
+      'upgrades schema v13 to v14, adds demon_court_backfill_runs table, and preserves existing Demon Court & financial data',
+      () async {
+        final directory = await Directory.systemTemp.createTemp(
+          'pulse_migration_v13_to_v14_test_',
+        );
+        final databaseFile = File(
+          '${directory.path}${Platform.pathSeparator}pulse_database.sqlite',
+        );
+
+        AppDatabase? database;
+
+        try {
+          database = AppDatabase.forTesting(NativeDatabase(databaseFile));
+          await database
+              .into(database.expLedger)
+              .insert(
+                ExpLedgerCompanion.insert(
+                  eventKey: 'expense:999',
+                  sourceEventType: 'expense',
+                  expAmount: 10,
+                  rewardCategory: 'non_income_fixed',
+                ),
+              );
+
+          await database.customStatement(
+            'DROP TABLE demon_court_backfill_runs',
+          );
+          await database.customStatement('PRAGMA user_version = 13');
+          await database.close();
+          database = null;
+
+          database = AppDatabase.forTesting(NativeDatabase(databaseFile));
+
+          final ledgerAfter = await database.select(database.expLedger).get();
+          final runsAfter = await database
+              .select(database.demonCourtBackfillRuns)
+              .get();
+          expect(ledgerAfter, hasLength(1));
+          expect(ledgerAfter.single.expAmount, 10);
+          expect(runsAfter, isEmpty);
+        } finally {
+          await database?.close();
+          if (await directory.exists()) {
+            await directory.delete(recursive: true);
+          }
+        }
+      },
+    );
   });
 }

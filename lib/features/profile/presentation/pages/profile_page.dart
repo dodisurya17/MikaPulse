@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../app/theme/pulse_theme_provider.dart';
 import '../../../backup/presentation/pages/backup_page.dart';
+import '../../../demon_court/presentation/widgets/demon_court_profile_card.dart';
 import '../../../notifications/presentation/widgets/pulse_notification_settings_card.dart';
 import '../../../../shared/widgets/pulse_style_backdrop.dart';
 import '../../../../shared/widgets/pulse_toast.dart';
@@ -313,7 +314,9 @@ class ProfilePage extends ConsumerWidget {
                   );
                 },
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 14),
+              const DemonCourtProfileCard(),
+              const SizedBox(height: 20),
               const _SectionLabel('Personalization'),
               const SizedBox(height: 12),
               _ProfileMenuItem(

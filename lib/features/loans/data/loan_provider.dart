@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/database_provider.dart';
+import '../../demon_court/data/demon_court_provider.dart';
 import '../application/loan_reminder_scheduler.dart';
 import '../domain/loan_models.dart';
 import 'loan_repository.dart';
@@ -13,7 +14,11 @@ final loanReminderSchedulerProvider = Provider<LoanReminderScheduler>(
 final loanRepositoryProvider = Provider<LoanRepository>((ref) {
   final database = ref.watch(appDatabaseProvider);
   final scheduler = ref.watch(loanReminderSchedulerProvider);
-  return LoanRepository(database, reminderScheduler: scheduler);
+  return LoanRepository(
+    database,
+    reminderScheduler: scheduler,
+    onExpOutcome: ref.read(demonCourtFeedbackProvider.notifier).emit,
+  );
 });
 
 final loansStreamProvider = StreamProvider<List<LoanEntry>>((ref) {

@@ -4,18 +4,24 @@ import '../../../core/database/app_database.dart';
 import '../../../core/finance/pulse_financial_math.dart';
 import '../../../core/finance/wallet_ledger_helper.dart';
 import '../../../core/utils/currency_formatter.dart';
+import '../../demon_court/data/demon_court_exp_engine.dart';
+import '../../demon_court/domain/demon_court_models.dart';
 import '../application/loan_reminder_scheduler.dart';
 import '../domain/loan_models.dart';
 
 /// Transactional repository managing outgoing loans, repayments, wallet
 /// balance validation, safe reversals, and reminder synchronization.
 class LoanRepository {
-  LoanRepository(this._database, {LoanReminderScheduler? reminderScheduler})
-    : _reminderScheduler =
-          reminderScheduler ?? AndroidLoanReminderScheduler.instance;
+  LoanRepository(
+    this._database, {
+    LoanReminderScheduler? reminderScheduler,
+    this.onExpOutcome,
+  }) : _reminderScheduler =
+           reminderScheduler ?? AndroidLoanReminderScheduler.instance;
 
   final AppDatabase _database;
   final LoanReminderScheduler _reminderScheduler;
+  final void Function(DemonCourtExpOutcome outcome)? onExpOutcome;
 
   Stream<List<LoanEntry>> watchLoans() {
     return (_database.select(_database.loans)..orderBy([
@@ -126,11 +132,26 @@ class LoanRepository {
       final inserted = await (_database.select(
         _database.loans,
       )..where((l) => l.id.equals(loanId))).getSingle();
-      return LoanCalculator.buildDetails(inserted, const []);
+
+      final expOutcome = await DemonCourtExpEngine.awardFixedRecordExp(
+        _database,
+        eventKey: DemonCourtExpEngine.loanEventKey(loanId),
+        sourceEventType: 'loan_disbursement',
+        sourceRecordId: loanId,
+        now: now,
+      );
+
+      return (
+        details: LoanCalculator.buildDetails(inserted, const []),
+        expOutcome: expOutcome,
+      );
     });
 
-    await _syncReminder(createdDetails);
-    return createdDetails.loan.id;
+    await _syncReminder(createdDetails.details);
+    if (createdDetails.expOutcome.hasPositiveReward) {
+      onExpOutcome?.call(createdDetails.expOutcome);
+    }
+    return createdDetails.details.loan.id;
   }
 
   /// Updates an active or partially repaid loan atomically while enforcing
@@ -320,7 +341,11 @@ class LoanRepository {
       throw ArgumentError('Repayment amount must be greater than zero.');
     }
 
-    final (:repaymentId, :details) = await _database.transaction(() async {
+    final (
+      :repaymentId,
+      :details,
+      :expOutcome,
+    ) = await _database.transaction(() async {
       final loan = await (_database.select(
         _database.loans,
       )..where((l) => l.id.equals(loanId))).getSingleOrNull();
@@ -396,14 +421,25 @@ class LoanRepository {
             ),
           );
 
+      final expOutcome = await DemonCourtExpEngine.awardFixedRecordExp(
+        _database,
+        eventKey: DemonCourtExpEngine.repaymentEventKey(id),
+        sourceEventType: 'loan_repayment',
+        sourceRecordId: id,
+      );
+
       return (
         repaymentId: id,
         details: LoanCalculator.buildDetails(refreshedLoan, updatedRepayments),
+        expOutcome: expOutcome,
       );
     });
 
     if (details.isSettled) {
       await _reminderScheduler.cancelForLoan(loanId);
+    }
+    if (expOutcome.hasPositiveReward) {
+      onExpOutcome?.call(expOutcome);
     }
     return repaymentId;
   }
@@ -520,6 +556,14 @@ class LoanRepository {
             ..where((l) => l.id.equals(loan.id)))
           .write(LoansCompanion(updatedAt: Value(DateTime.now())));
 
+      await DemonCourtExpEngine.reverseFixedRecordExp(
+        _database,
+        originalEventKey: DemonCourtExpEngine.repaymentEventKey(repaymentId),
+        reversalEventKey: DemonCourtExpEngine.repaymentReversalKey(repaymentId),
+        sourceEventType: 'repayment_reversal',
+        sourceRecordId: repaymentId,
+      );
+
       return LoanCalculator.buildDetails(loan, repayments);
     });
 
@@ -537,6 +581,12 @@ class LoanRepository {
         throw StateError('Loan not found.');
       }
 
+      final activeRepayments =
+          await (_database.select(_database.loanRepayments)..where(
+                (r) => r.loanId.equals(loanId) & r.isVoided.equals(false),
+              ))
+              .get();
+
       await (_database.update(_database.loanRepayments)
             ..where((r) => r.loanId.equals(loanId)))
           .write(const LoanRepaymentsCompanion(isVoided: Value(true)));
@@ -550,6 +600,25 @@ class LoanRepository {
           updatedAt: Value(DateTime.now()),
         ),
       );
+
+      await DemonCourtExpEngine.reverseFixedRecordExp(
+        _database,
+        originalEventKey: DemonCourtExpEngine.loanEventKey(loanId),
+        reversalEventKey: DemonCourtExpEngine.loanReversalKey(loanId),
+        sourceEventType: 'loan_reversal',
+        sourceRecordId: loanId,
+      );
+      for (final repayment in activeRepayments) {
+        await DemonCourtExpEngine.reverseFixedRecordExp(
+          _database,
+          originalEventKey: DemonCourtExpEngine.repaymentEventKey(repayment.id),
+          reversalEventKey: DemonCourtExpEngine.repaymentReversalKey(
+            repayment.id,
+          ),
+          sourceEventType: 'repayment_reversal',
+          sourceRecordId: repayment.id,
+        );
+      }
     });
 
     await _reminderScheduler.cancelForLoan(loanId);

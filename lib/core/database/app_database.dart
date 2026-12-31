@@ -17,6 +17,10 @@ import 'loan_repayments.dart';
 import 'savings_goals.dart';
 import 'savings_movements.dart';
 import 'savings_income_reminder_events.dart';
+import 'exp_ledger.dart';
+import 'monthly_income_exp_buckets.dart';
+import 'demon_court_badge_unlocks.dart';
+import 'demon_court_backfill_runs.dart';
 
 part 'app_database.g.dart';
 
@@ -36,6 +40,10 @@ part 'app_database.g.dart';
     SavingsGoals,
     SavingsMovements,
     SavingsIncomeReminderEvents,
+    ExpLedger,
+    MonthlyIncomeExpBuckets,
+    DemonCourtBadgeUnlocks,
+    DemonCourtBackfillRuns,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -44,7 +52,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -56,6 +64,17 @@ class AppDatabase extends _$AppDatabase {
         wallets,
       ).insert(WalletsCompanion.insert(name: 'Cash', type: 'cash'));
       await into(appProfiles).insert(const AppProfilesCompanion(id: Value(1)));
+      final now = DateTime.now();
+      await into(demonCourtBadgeUnlocks).insert(
+        DemonCourtBadgeUnlocksCompanion.insert(
+          rankLevel: const Value(1),
+          rankSlug: 'imp',
+          unlockedAt: now,
+          unlockedAtExp: const Value(0),
+          popupShownAt: Value(now),
+        ),
+        mode: InsertMode.insertOrIgnore,
+      );
     },
 
     onUpgrade: (m, from, to) async {
@@ -288,6 +307,69 @@ class AppDatabase extends _$AppDatabase {
           'ON savings_goals (is_deleted)',
         );
       }
+
+      if (from < 13) {
+        // Additive, non-destructive migration for Demon Court gamification:
+        // authoritative EXP ledger, monthly progressive income buckets,
+        // persistent badge unlock history, and immutable income reward_month.
+        await _addColumnIfMissing(
+          tableName: 'transactions',
+          columnName: 'reward_month',
+          alterAction: () =>
+              m.addColumn(transactions, transactions.rewardMonth),
+        );
+        await _createTableIfMissing(
+          tableName: 'exp_ledger',
+          createAction: () => m.createTable(expLedger),
+        );
+        await _createTableIfMissing(
+          tableName: 'monthly_income_exp_buckets',
+          createAction: () => m.createTable(monthlyIncomeExpBuckets),
+        );
+        await _createTableIfMissing(
+          tableName: 'demon_court_badge_unlocks',
+          createAction: () => m.createTable(demonCourtBadgeUnlocks),
+        );
+
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_transactions_reward_month '
+          'ON transactions (type, reward_month)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_exp_ledger_created '
+          'ON exp_ledger (created_at)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_exp_ledger_month '
+          'ON exp_ledger (reward_month)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_exp_ledger_source '
+          'ON exp_ledger (source_event_type, source_record_id)',
+        );
+
+        // Seed initial rank 1 (Imp) as unlocked without triggering a popup.
+        final now = DateTime.now();
+        await into(demonCourtBadgeUnlocks).insert(
+          DemonCourtBadgeUnlocksCompanion.insert(
+            rankLevel: const Value(1),
+            rankSlug: 'imp',
+            unlockedAt: now,
+            unlockedAtExp: const Value(0),
+            popupShownAt: Value(now),
+          ),
+          mode: InsertMode.insertOrIgnore,
+        );
+      }
+
+      if (from < 14) {
+        // Additive, non-destructive table tracking one-time historical EXP
+        // backfill completion and catch-up dialog acknowledgement.
+        await _createTableIfMissing(
+          tableName: 'demon_court_backfill_runs',
+          createAction: () => m.createTable(demonCourtBackfillRuns),
+        );
+      }
     },
 
     // Enable SQLite foreign key enforcement.
@@ -305,6 +387,19 @@ class AppDatabase extends _$AppDatabase {
     final exists = columns.any((row) => row.read<String>('name') == columnName);
     if (!exists) {
       await alterAction();
+    }
+  }
+
+  Future<void> _createTableIfMissing({
+    required String tableName,
+    required Future<void> Function() createAction,
+  }) async {
+    final rows = await customSelect(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+      variables: [Variable.withString(tableName)],
+    ).get();
+    if (rows.isEmpty) {
+      await createAction();
     }
   }
 }

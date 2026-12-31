@@ -9,6 +9,10 @@ import 'wallets.dart';
   name: 'idx_transactions_type_category_date',
   columns: {#type, #category, #transactionDate},
 )
+@TableIndex(
+  name: 'idx_transactions_reward_month',
+  columns: {#type, #rewardMonth},
+)
 class Transactions extends Table {
   IntColumn get id => integer().autoIncrement()();
 
@@ -30,4 +34,10 @@ class Transactions extends Table {
   IntColumn get walletId => integer().nullable().references(Wallets, #id)();
 
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  /// Immutable local calendar month (`YYYY-MM`) assigned at creation time for
+  /// eligible ordinary income transactions. Null for non-income transactions,
+  /// pre-v13 legacy records, and imported records so backdating or restoring
+  /// never manipulates EXP buckets.
+  TextColumn get rewardMonth => text().nullable()();
 }

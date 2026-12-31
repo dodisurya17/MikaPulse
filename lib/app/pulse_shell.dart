@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/dashboard/presentation/pages/dashboard_page.dart';
+import '../features/demon_court/data/demon_court_provider.dart';
+import '../features/demon_court/presentation/widgets/demon_court_overlay_coordinator.dart';
 import '../features/savings/data/savings_provider.dart';
 import '../features/savings/domain/savings_models.dart';
 import '../features/savings/presentation/widgets/income_savings_reminder_sheet.dart';
@@ -140,6 +142,9 @@ class _PulseShellState extends State<PulseShell>
   }
 
   Future<void> _openAddTransaction() async {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final feedbackBefore = container.read(demonCourtFeedbackProvider)?.sequence;
+
     final result = await showModalBottomSheet<Object?>(
       context: context,
       isScrollControlled: true,
@@ -149,7 +154,12 @@ class _PulseShellState extends State<PulseShell>
 
     if (!mounted) return;
 
-    if (result == true || result is RecordedIncomeEvent) {
+    final feedbackAfter = container.read(demonCourtFeedbackProvider);
+    final hasNewDemonCourtEvent =
+        feedbackAfter != null && feedbackAfter.sequence != feedbackBefore;
+
+    if ((result == true || result is RecordedIncomeEvent) &&
+        !hasNewDemonCourtEvent) {
       PulseToast.show(
         context,
         'Transaction saved successfully.',
@@ -341,52 +351,64 @@ class _PulseShellState extends State<PulseShell>
         resizeToAvoidBottomInset: false,
         extendBody: isFloatingDock,
         backgroundColor: tokens.background,
-        body: GestureDetector(
-          key: const ValueKey('pulse-main-swipe-area'),
-          behavior: HitTestBehavior.translucent,
-          onHorizontalDragStart: _keyboardVisible
-              ? null
-              : _handleHorizontalDragStart,
-          onHorizontalDragUpdate: _keyboardVisible
-              ? null
-              : _handleHorizontalDragUpdate,
-          onHorizontalDragEnd: _keyboardVisible
-              ? null
-              : _handleHorizontalDragEnd,
-          onHorizontalDragCancel: _keyboardVisible
-              ? null
-              : _handleHorizontalDragCancel,
-          child: AnimatedBuilder(
-            animation: _slideCurve,
-            child: FadeTransition(
-              opacity: _fadeAnimation,
-              child: RepaintBoundary(
-                child: ValueListenableBuilder<int>(
-                  valueListenable: _selectedIndexNotifier,
-                  builder: (context, selectedIndex, _) => IndexedStack(
-                    index: selectedIndex,
-                    children: [
-                      _pageForIndex(0),
-                      _pageForIndex(1),
-                      _pageForIndex(2),
-                      _pageForIndex(3),
-                    ],
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            GestureDetector(
+              key: const ValueKey('pulse-main-swipe-area'),
+              behavior: HitTestBehavior.translucent,
+              onHorizontalDragStart: _keyboardVisible
+                  ? null
+                  : _handleHorizontalDragStart,
+              onHorizontalDragUpdate: _keyboardVisible
+                  ? null
+                  : _handleHorizontalDragUpdate,
+              onHorizontalDragEnd: _keyboardVisible
+                  ? null
+                  : _handleHorizontalDragEnd,
+              onHorizontalDragCancel: _keyboardVisible
+                  ? null
+                  : _handleHorizontalDragCancel,
+              child: AnimatedBuilder(
+                animation: _slideCurve,
+                child: FadeTransition(
+                  opacity: _fadeAnimation,
+                  child: RepaintBoundary(
+                    child: ValueListenableBuilder<int>(
+                      valueListenable: _selectedIndexNotifier,
+                      builder: (context, selectedIndex, _) => IndexedStack(
+                        index: selectedIndex,
+                        children: [
+                          _pageForIndex(0),
+                          _pageForIndex(1),
+                          _pageForIndex(2),
+                          _pageForIndex(3),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
+                builder: (context, child) {
+                  final t = 1.0 - _slideCurve.value;
+                  return FractionalTranslation(
+                    key: const ValueKey('pulse-main-tab-slide'),
+                    translation: Offset(
+                      _slideDirection * _slideOffsetFraction * t,
+                      0,
+                    ),
+                    child: child,
+                  );
+                },
               ),
             ),
-            builder: (context, child) {
-              final t = 1.0 - _slideCurve.value;
-              return FractionalTranslation(
-                key: const ValueKey('pulse-main-tab-slide'),
-                translation: Offset(
-                  _slideDirection * _slideOffsetFraction * t,
-                  0,
-                ),
-                child: child,
-              );
-            },
-          ),
+            const Positioned(
+              left: 0,
+              top: 0,
+              width: 0,
+              height: 0,
+              child: DemonCourtOverlayCoordinator(),
+            ),
+          ],
         ),
         floatingActionButton: Visibility(
           visible: !_keyboardVisible,

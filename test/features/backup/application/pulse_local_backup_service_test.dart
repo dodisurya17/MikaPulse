@@ -121,7 +121,8 @@ void main() {
           passphrase: 'mika-secret-99',
         );
         expect(backup.fileName, endsWith('.pulsebackup'));
-        expect(backup.recordCount, 9);
+        // 9 seeded financial/Mika rows + 1 initial Demon Court Imp unlock row.
+        expect(backup.recordCount, 10);
 
         final rawDiskText = await backup.file.readAsString();
         expect(rawDiskText, isNot(contains('Nasi padang')));
@@ -146,7 +147,7 @@ void main() {
           file: backup.file,
           passphrase: 'mika-secret-99',
         );
-        expect(restored.recordCount, 9);
+        expect(restored.recordCount, 10);
 
         expect(await targetDb.select(targetDb.wallets).get(), hasLength(2));
         expect(

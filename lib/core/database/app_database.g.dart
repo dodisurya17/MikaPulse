@@ -589,6 +589,17 @@ class $TransactionsTable extends Transactions
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
+  static const VerificationMeta _rewardMonthMeta = const VerificationMeta(
+    'rewardMonth',
+  );
+  @override
+  late final GeneratedColumn<String> rewardMonth = GeneratedColumn<String>(
+    'reward_month',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -600,6 +611,7 @@ class $TransactionsTable extends Transactions
     note,
     walletId,
     createdAt,
+    rewardMonth,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -677,6 +689,15 @@ class $TransactionsTable extends Transactions
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
     }
+    if (data.containsKey('reward_month')) {
+      context.handle(
+        _rewardMonthMeta,
+        rewardMonth.isAcceptableOrUnknown(
+          data['reward_month']!,
+          _rewardMonthMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -722,6 +743,10 @@ class $TransactionsTable extends Transactions
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      rewardMonth: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reward_month'],
+      ),
     );
   }
 
@@ -742,6 +767,12 @@ class TransactionEntry extends DataClass
   final String? note;
   final int? walletId;
   final DateTime createdAt;
+
+  /// Immutable local calendar month (`YYYY-MM`) assigned at creation time for
+  /// eligible ordinary income transactions. Null for non-income transactions,
+  /// pre-v13 legacy records, and imported records so backdating or restoring
+  /// never manipulates EXP buckets.
+  final String? rewardMonth;
   const TransactionEntry({
     required this.id,
     required this.title,
@@ -752,6 +783,7 @@ class TransactionEntry extends DataClass
     this.note,
     this.walletId,
     required this.createdAt,
+    this.rewardMonth,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -769,6 +801,9 @@ class TransactionEntry extends DataClass
       map['wallet_id'] = Variable<int>(walletId);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || rewardMonth != null) {
+      map['reward_month'] = Variable<String>(rewardMonth);
+    }
     return map;
   }
 
@@ -785,6 +820,9 @@ class TransactionEntry extends DataClass
           ? const Value.absent()
           : Value(walletId),
       createdAt: Value(createdAt),
+      rewardMonth: rewardMonth == null && nullToAbsent
+          ? const Value.absent()
+          : Value(rewardMonth),
     );
   }
 
@@ -803,6 +841,7 @@ class TransactionEntry extends DataClass
       note: serializer.fromJson<String?>(json['note']),
       walletId: serializer.fromJson<int?>(json['walletId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      rewardMonth: serializer.fromJson<String?>(json['rewardMonth']),
     );
   }
   @override
@@ -818,6 +857,7 @@ class TransactionEntry extends DataClass
       'note': serializer.toJson<String?>(note),
       'walletId': serializer.toJson<int?>(walletId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'rewardMonth': serializer.toJson<String?>(rewardMonth),
     };
   }
 
@@ -831,6 +871,7 @@ class TransactionEntry extends DataClass
     Value<String?> note = const Value.absent(),
     Value<int?> walletId = const Value.absent(),
     DateTime? createdAt,
+    Value<String?> rewardMonth = const Value.absent(),
   }) => TransactionEntry(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -841,6 +882,7 @@ class TransactionEntry extends DataClass
     note: note.present ? note.value : this.note,
     walletId: walletId.present ? walletId.value : this.walletId,
     createdAt: createdAt ?? this.createdAt,
+    rewardMonth: rewardMonth.present ? rewardMonth.value : this.rewardMonth,
   );
   TransactionEntry copyWithCompanion(TransactionsCompanion data) {
     return TransactionEntry(
@@ -855,6 +897,9 @@ class TransactionEntry extends DataClass
       note: data.note.present ? data.note.value : this.note,
       walletId: data.walletId.present ? data.walletId.value : this.walletId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      rewardMonth: data.rewardMonth.present
+          ? data.rewardMonth.value
+          : this.rewardMonth,
     );
   }
 
@@ -869,7 +914,8 @@ class TransactionEntry extends DataClass
           ..write('transactionDate: $transactionDate, ')
           ..write('note: $note, ')
           ..write('walletId: $walletId, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('rewardMonth: $rewardMonth')
           ..write(')'))
         .toString();
   }
@@ -885,6 +931,7 @@ class TransactionEntry extends DataClass
     note,
     walletId,
     createdAt,
+    rewardMonth,
   );
   @override
   bool operator ==(Object other) =>
@@ -898,7 +945,8 @@ class TransactionEntry extends DataClass
           other.transactionDate == this.transactionDate &&
           other.note == this.note &&
           other.walletId == this.walletId &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.rewardMonth == this.rewardMonth);
 }
 
 class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
@@ -911,6 +959,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
   final Value<String?> note;
   final Value<int?> walletId;
   final Value<DateTime> createdAt;
+  final Value<String?> rewardMonth;
   const TransactionsCompanion({
     this.id = const Value.absent(),
     this.title = const Value.absent(),
@@ -921,6 +970,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
     this.note = const Value.absent(),
     this.walletId = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.rewardMonth = const Value.absent(),
   });
   TransactionsCompanion.insert({
     this.id = const Value.absent(),
@@ -932,6 +982,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
     this.note = const Value.absent(),
     this.walletId = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.rewardMonth = const Value.absent(),
   }) : title = Value(title),
        amount = Value(amount),
        type = Value(type),
@@ -947,6 +998,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
     Expression<String>? note,
     Expression<int>? walletId,
     Expression<DateTime>? createdAt,
+    Expression<String>? rewardMonth,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -958,6 +1010,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
       if (note != null) 'note': note,
       if (walletId != null) 'wallet_id': walletId,
       if (createdAt != null) 'created_at': createdAt,
+      if (rewardMonth != null) 'reward_month': rewardMonth,
     });
   }
 
@@ -971,6 +1024,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
     Value<String?>? note,
     Value<int?>? walletId,
     Value<DateTime>? createdAt,
+    Value<String?>? rewardMonth,
   }) {
     return TransactionsCompanion(
       id: id ?? this.id,
@@ -982,6 +1036,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
       note: note ?? this.note,
       walletId: walletId ?? this.walletId,
       createdAt: createdAt ?? this.createdAt,
+      rewardMonth: rewardMonth ?? this.rewardMonth,
     );
   }
 
@@ -1015,6 +1070,9 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (rewardMonth.present) {
+      map['reward_month'] = Variable<String>(rewardMonth.value);
+    }
     return map;
   }
 
@@ -1029,7 +1087,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
           ..write('transactionDate: $transactionDate, ')
           ..write('note: $note, ')
           ..write('walletId: $walletId, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('rewardMonth: $rewardMonth')
           ..write(')'))
         .toString();
   }
@@ -7186,6 +7245,2205 @@ class SavingsIncomeReminderEventsCompanion
   }
 }
 
+class $ExpLedgerTable extends ExpLedger
+    with TableInfo<$ExpLedgerTable, ExpLedgerEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ExpLedgerTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _eventKeyMeta = const VerificationMeta(
+    'eventKey',
+  );
+  @override
+  late final GeneratedColumn<String> eventKey = GeneratedColumn<String>(
+    'event_key',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 120,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _sourceEventTypeMeta = const VerificationMeta(
+    'sourceEventType',
+  );
+  @override
+  late final GeneratedColumn<String> sourceEventType = GeneratedColumn<String>(
+    'source_event_type',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 40,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceRecordIdMeta = const VerificationMeta(
+    'sourceRecordId',
+  );
+  @override
+  late final GeneratedColumn<int> sourceRecordId = GeneratedColumn<int>(
+    'source_record_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _expAmountMeta = const VerificationMeta(
+    'expAmount',
+  );
+  @override
+  late final GeneratedColumn<int> expAmount = GeneratedColumn<int>(
+    'exp_amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _rewardCategoryMeta = const VerificationMeta(
+    'rewardCategory',
+  );
+  @override
+  late final GeneratedColumn<String> rewardCategory = GeneratedColumn<String>(
+    'reward_category',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 40,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _rewardMonthMeta = const VerificationMeta(
+    'rewardMonth',
+  );
+  @override
+  late final GeneratedColumn<String> rewardMonth = GeneratedColumn<String>(
+    'reward_month',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    eventKey,
+    sourceEventType,
+    sourceRecordId,
+    expAmount,
+    rewardCategory,
+    rewardMonth,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'exp_ledger';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ExpLedgerEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('event_key')) {
+      context.handle(
+        _eventKeyMeta,
+        eventKey.isAcceptableOrUnknown(data['event_key']!, _eventKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_eventKeyMeta);
+    }
+    if (data.containsKey('source_event_type')) {
+      context.handle(
+        _sourceEventTypeMeta,
+        sourceEventType.isAcceptableOrUnknown(
+          data['source_event_type']!,
+          _sourceEventTypeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceEventTypeMeta);
+    }
+    if (data.containsKey('source_record_id')) {
+      context.handle(
+        _sourceRecordIdMeta,
+        sourceRecordId.isAcceptableOrUnknown(
+          data['source_record_id']!,
+          _sourceRecordIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('exp_amount')) {
+      context.handle(
+        _expAmountMeta,
+        expAmount.isAcceptableOrUnknown(data['exp_amount']!, _expAmountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_expAmountMeta);
+    }
+    if (data.containsKey('reward_category')) {
+      context.handle(
+        _rewardCategoryMeta,
+        rewardCategory.isAcceptableOrUnknown(
+          data['reward_category']!,
+          _rewardCategoryMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_rewardCategoryMeta);
+    }
+    if (data.containsKey('reward_month')) {
+      context.handle(
+        _rewardMonthMeta,
+        rewardMonth.isAcceptableOrUnknown(
+          data['reward_month']!,
+          _rewardMonthMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ExpLedgerEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ExpLedgerEntry(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      eventKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}event_key'],
+      )!,
+      sourceEventType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_event_type'],
+      )!,
+      sourceRecordId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}source_record_id'],
+      ),
+      expAmount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}exp_amount'],
+      )!,
+      rewardCategory: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reward_category'],
+      )!,
+      rewardMonth: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reward_month'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ExpLedgerTable createAlias(String alias) {
+    return $ExpLedgerTable(attachedDatabase, alias);
+  }
+}
+
+class ExpLedgerEntry extends DataClass implements Insertable<ExpLedgerEntry> {
+  final int id;
+
+  /// Globally unique idempotency key (e.g. `expense:42`, `loan:7`,
+  /// `repayment:12`, `income_month:2026-12:seq:1`).
+  final String eventKey;
+
+  /// Source event type (`expense`, `income`, `income_adjustment`,
+  /// `loan_disbursement`, `loan_repayment`, `expense_reversal`,
+  /// `loan_reversal`, `repayment_reversal`).
+  final String sourceEventType;
+
+  /// Primary key of the originating financial record when applicable.
+  final int? sourceRecordId;
+
+  /// EXP delta (positive for awards, negative for compensating adjustments).
+  final int expAmount;
+
+  /// Category (`non_income_fixed`, `monthly_income_progressive`,
+  /// `compensating_adjustment`).
+  final String rewardCategory;
+
+  /// Local calendar month (`YYYY-MM`) for monthly progressive income entries.
+  final String? rewardMonth;
+  final DateTime createdAt;
+  const ExpLedgerEntry({
+    required this.id,
+    required this.eventKey,
+    required this.sourceEventType,
+    this.sourceRecordId,
+    required this.expAmount,
+    required this.rewardCategory,
+    this.rewardMonth,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['event_key'] = Variable<String>(eventKey);
+    map['source_event_type'] = Variable<String>(sourceEventType);
+    if (!nullToAbsent || sourceRecordId != null) {
+      map['source_record_id'] = Variable<int>(sourceRecordId);
+    }
+    map['exp_amount'] = Variable<int>(expAmount);
+    map['reward_category'] = Variable<String>(rewardCategory);
+    if (!nullToAbsent || rewardMonth != null) {
+      map['reward_month'] = Variable<String>(rewardMonth);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  ExpLedgerCompanion toCompanion(bool nullToAbsent) {
+    return ExpLedgerCompanion(
+      id: Value(id),
+      eventKey: Value(eventKey),
+      sourceEventType: Value(sourceEventType),
+      sourceRecordId: sourceRecordId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceRecordId),
+      expAmount: Value(expAmount),
+      rewardCategory: Value(rewardCategory),
+      rewardMonth: rewardMonth == null && nullToAbsent
+          ? const Value.absent()
+          : Value(rewardMonth),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory ExpLedgerEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ExpLedgerEntry(
+      id: serializer.fromJson<int>(json['id']),
+      eventKey: serializer.fromJson<String>(json['eventKey']),
+      sourceEventType: serializer.fromJson<String>(json['sourceEventType']),
+      sourceRecordId: serializer.fromJson<int?>(json['sourceRecordId']),
+      expAmount: serializer.fromJson<int>(json['expAmount']),
+      rewardCategory: serializer.fromJson<String>(json['rewardCategory']),
+      rewardMonth: serializer.fromJson<String?>(json['rewardMonth']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'eventKey': serializer.toJson<String>(eventKey),
+      'sourceEventType': serializer.toJson<String>(sourceEventType),
+      'sourceRecordId': serializer.toJson<int?>(sourceRecordId),
+      'expAmount': serializer.toJson<int>(expAmount),
+      'rewardCategory': serializer.toJson<String>(rewardCategory),
+      'rewardMonth': serializer.toJson<String?>(rewardMonth),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  ExpLedgerEntry copyWith({
+    int? id,
+    String? eventKey,
+    String? sourceEventType,
+    Value<int?> sourceRecordId = const Value.absent(),
+    int? expAmount,
+    String? rewardCategory,
+    Value<String?> rewardMonth = const Value.absent(),
+    DateTime? createdAt,
+  }) => ExpLedgerEntry(
+    id: id ?? this.id,
+    eventKey: eventKey ?? this.eventKey,
+    sourceEventType: sourceEventType ?? this.sourceEventType,
+    sourceRecordId: sourceRecordId.present
+        ? sourceRecordId.value
+        : this.sourceRecordId,
+    expAmount: expAmount ?? this.expAmount,
+    rewardCategory: rewardCategory ?? this.rewardCategory,
+    rewardMonth: rewardMonth.present ? rewardMonth.value : this.rewardMonth,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  ExpLedgerEntry copyWithCompanion(ExpLedgerCompanion data) {
+    return ExpLedgerEntry(
+      id: data.id.present ? data.id.value : this.id,
+      eventKey: data.eventKey.present ? data.eventKey.value : this.eventKey,
+      sourceEventType: data.sourceEventType.present
+          ? data.sourceEventType.value
+          : this.sourceEventType,
+      sourceRecordId: data.sourceRecordId.present
+          ? data.sourceRecordId.value
+          : this.sourceRecordId,
+      expAmount: data.expAmount.present ? data.expAmount.value : this.expAmount,
+      rewardCategory: data.rewardCategory.present
+          ? data.rewardCategory.value
+          : this.rewardCategory,
+      rewardMonth: data.rewardMonth.present
+          ? data.rewardMonth.value
+          : this.rewardMonth,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExpLedgerEntry(')
+          ..write('id: $id, ')
+          ..write('eventKey: $eventKey, ')
+          ..write('sourceEventType: $sourceEventType, ')
+          ..write('sourceRecordId: $sourceRecordId, ')
+          ..write('expAmount: $expAmount, ')
+          ..write('rewardCategory: $rewardCategory, ')
+          ..write('rewardMonth: $rewardMonth, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    eventKey,
+    sourceEventType,
+    sourceRecordId,
+    expAmount,
+    rewardCategory,
+    rewardMonth,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ExpLedgerEntry &&
+          other.id == this.id &&
+          other.eventKey == this.eventKey &&
+          other.sourceEventType == this.sourceEventType &&
+          other.sourceRecordId == this.sourceRecordId &&
+          other.expAmount == this.expAmount &&
+          other.rewardCategory == this.rewardCategory &&
+          other.rewardMonth == this.rewardMonth &&
+          other.createdAt == this.createdAt);
+}
+
+class ExpLedgerCompanion extends UpdateCompanion<ExpLedgerEntry> {
+  final Value<int> id;
+  final Value<String> eventKey;
+  final Value<String> sourceEventType;
+  final Value<int?> sourceRecordId;
+  final Value<int> expAmount;
+  final Value<String> rewardCategory;
+  final Value<String?> rewardMonth;
+  final Value<DateTime> createdAt;
+  const ExpLedgerCompanion({
+    this.id = const Value.absent(),
+    this.eventKey = const Value.absent(),
+    this.sourceEventType = const Value.absent(),
+    this.sourceRecordId = const Value.absent(),
+    this.expAmount = const Value.absent(),
+    this.rewardCategory = const Value.absent(),
+    this.rewardMonth = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  ExpLedgerCompanion.insert({
+    this.id = const Value.absent(),
+    required String eventKey,
+    required String sourceEventType,
+    this.sourceRecordId = const Value.absent(),
+    required int expAmount,
+    required String rewardCategory,
+    this.rewardMonth = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  }) : eventKey = Value(eventKey),
+       sourceEventType = Value(sourceEventType),
+       expAmount = Value(expAmount),
+       rewardCategory = Value(rewardCategory);
+  static Insertable<ExpLedgerEntry> custom({
+    Expression<int>? id,
+    Expression<String>? eventKey,
+    Expression<String>? sourceEventType,
+    Expression<int>? sourceRecordId,
+    Expression<int>? expAmount,
+    Expression<String>? rewardCategory,
+    Expression<String>? rewardMonth,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (eventKey != null) 'event_key': eventKey,
+      if (sourceEventType != null) 'source_event_type': sourceEventType,
+      if (sourceRecordId != null) 'source_record_id': sourceRecordId,
+      if (expAmount != null) 'exp_amount': expAmount,
+      if (rewardCategory != null) 'reward_category': rewardCategory,
+      if (rewardMonth != null) 'reward_month': rewardMonth,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  ExpLedgerCompanion copyWith({
+    Value<int>? id,
+    Value<String>? eventKey,
+    Value<String>? sourceEventType,
+    Value<int?>? sourceRecordId,
+    Value<int>? expAmount,
+    Value<String>? rewardCategory,
+    Value<String?>? rewardMonth,
+    Value<DateTime>? createdAt,
+  }) {
+    return ExpLedgerCompanion(
+      id: id ?? this.id,
+      eventKey: eventKey ?? this.eventKey,
+      sourceEventType: sourceEventType ?? this.sourceEventType,
+      sourceRecordId: sourceRecordId ?? this.sourceRecordId,
+      expAmount: expAmount ?? this.expAmount,
+      rewardCategory: rewardCategory ?? this.rewardCategory,
+      rewardMonth: rewardMonth ?? this.rewardMonth,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (eventKey.present) {
+      map['event_key'] = Variable<String>(eventKey.value);
+    }
+    if (sourceEventType.present) {
+      map['source_event_type'] = Variable<String>(sourceEventType.value);
+    }
+    if (sourceRecordId.present) {
+      map['source_record_id'] = Variable<int>(sourceRecordId.value);
+    }
+    if (expAmount.present) {
+      map['exp_amount'] = Variable<int>(expAmount.value);
+    }
+    if (rewardCategory.present) {
+      map['reward_category'] = Variable<String>(rewardCategory.value);
+    }
+    if (rewardMonth.present) {
+      map['reward_month'] = Variable<String>(rewardMonth.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExpLedgerCompanion(')
+          ..write('id: $id, ')
+          ..write('eventKey: $eventKey, ')
+          ..write('sourceEventType: $sourceEventType, ')
+          ..write('sourceRecordId: $sourceRecordId, ')
+          ..write('expAmount: $expAmount, ')
+          ..write('rewardCategory: $rewardCategory, ')
+          ..write('rewardMonth: $rewardMonth, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MonthlyIncomeExpBucketsTable extends MonthlyIncomeExpBuckets
+    with TableInfo<$MonthlyIncomeExpBucketsTable, MonthlyIncomeExpBucketEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MonthlyIncomeExpBucketsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _rewardMonthMeta = const VerificationMeta(
+    'rewardMonth',
+  );
+  @override
+  late final GeneratedColumn<String> rewardMonth = GeneratedColumn<String>(
+    'reward_month',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 7,
+      maxTextLength: 7,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _eligibleIncomeTotalMeta =
+      const VerificationMeta('eligibleIncomeTotal');
+  @override
+  late final GeneratedColumn<int> eligibleIncomeTotal = GeneratedColumn<int>(
+    'eligible_income_total',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _grantedExpMeta = const VerificationMeta(
+    'grantedExp',
+  );
+  @override
+  late final GeneratedColumn<int> grantedExp = GeneratedColumn<int>(
+    'granted_exp',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _adjustmentSeqMeta = const VerificationMeta(
+    'adjustmentSeq',
+  );
+  @override
+  late final GeneratedColumn<int> adjustmentSeq = GeneratedColumn<int>(
+    'adjustment_seq',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    rewardMonth,
+    eligibleIncomeTotal,
+    grantedExp,
+    adjustmentSeq,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'monthly_income_exp_buckets';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MonthlyIncomeExpBucketEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('reward_month')) {
+      context.handle(
+        _rewardMonthMeta,
+        rewardMonth.isAcceptableOrUnknown(
+          data['reward_month']!,
+          _rewardMonthMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_rewardMonthMeta);
+    }
+    if (data.containsKey('eligible_income_total')) {
+      context.handle(
+        _eligibleIncomeTotalMeta,
+        eligibleIncomeTotal.isAcceptableOrUnknown(
+          data['eligible_income_total']!,
+          _eligibleIncomeTotalMeta,
+        ),
+      );
+    }
+    if (data.containsKey('granted_exp')) {
+      context.handle(
+        _grantedExpMeta,
+        grantedExp.isAcceptableOrUnknown(data['granted_exp']!, _grantedExpMeta),
+      );
+    }
+    if (data.containsKey('adjustment_seq')) {
+      context.handle(
+        _adjustmentSeqMeta,
+        adjustmentSeq.isAcceptableOrUnknown(
+          data['adjustment_seq']!,
+          _adjustmentSeqMeta,
+        ),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {rewardMonth};
+  @override
+  MonthlyIncomeExpBucketEntry map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MonthlyIncomeExpBucketEntry(
+      rewardMonth: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reward_month'],
+      )!,
+      eligibleIncomeTotal: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}eligible_income_total'],
+      )!,
+      grantedExp: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}granted_exp'],
+      )!,
+      adjustmentSeq: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}adjustment_seq'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $MonthlyIncomeExpBucketsTable createAlias(String alias) {
+    return $MonthlyIncomeExpBucketsTable(attachedDatabase, alias);
+  }
+}
+
+class MonthlyIncomeExpBucketEntry extends DataClass
+    implements Insertable<MonthlyIncomeExpBucketEntry> {
+  /// Local calendar month key formatted as `YYYY-MM`.
+  final String rewardMonth;
+
+  /// Cumulative eligible ordinary income in IDR for [rewardMonth].
+  final int eligibleIncomeTotal;
+
+  /// Net monthly income EXP granted so far for [rewardMonth].
+  final int grantedExp;
+
+  /// Monotonic per-month ledger sequence counter for deterministic event keys.
+  final int adjustmentSeq;
+  final DateTime updatedAt;
+  const MonthlyIncomeExpBucketEntry({
+    required this.rewardMonth,
+    required this.eligibleIncomeTotal,
+    required this.grantedExp,
+    required this.adjustmentSeq,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['reward_month'] = Variable<String>(rewardMonth);
+    map['eligible_income_total'] = Variable<int>(eligibleIncomeTotal);
+    map['granted_exp'] = Variable<int>(grantedExp);
+    map['adjustment_seq'] = Variable<int>(adjustmentSeq);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  MonthlyIncomeExpBucketsCompanion toCompanion(bool nullToAbsent) {
+    return MonthlyIncomeExpBucketsCompanion(
+      rewardMonth: Value(rewardMonth),
+      eligibleIncomeTotal: Value(eligibleIncomeTotal),
+      grantedExp: Value(grantedExp),
+      adjustmentSeq: Value(adjustmentSeq),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory MonthlyIncomeExpBucketEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MonthlyIncomeExpBucketEntry(
+      rewardMonth: serializer.fromJson<String>(json['rewardMonth']),
+      eligibleIncomeTotal: serializer.fromJson<int>(
+        json['eligibleIncomeTotal'],
+      ),
+      grantedExp: serializer.fromJson<int>(json['grantedExp']),
+      adjustmentSeq: serializer.fromJson<int>(json['adjustmentSeq']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'rewardMonth': serializer.toJson<String>(rewardMonth),
+      'eligibleIncomeTotal': serializer.toJson<int>(eligibleIncomeTotal),
+      'grantedExp': serializer.toJson<int>(grantedExp),
+      'adjustmentSeq': serializer.toJson<int>(adjustmentSeq),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  MonthlyIncomeExpBucketEntry copyWith({
+    String? rewardMonth,
+    int? eligibleIncomeTotal,
+    int? grantedExp,
+    int? adjustmentSeq,
+    DateTime? updatedAt,
+  }) => MonthlyIncomeExpBucketEntry(
+    rewardMonth: rewardMonth ?? this.rewardMonth,
+    eligibleIncomeTotal: eligibleIncomeTotal ?? this.eligibleIncomeTotal,
+    grantedExp: grantedExp ?? this.grantedExp,
+    adjustmentSeq: adjustmentSeq ?? this.adjustmentSeq,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  MonthlyIncomeExpBucketEntry copyWithCompanion(
+    MonthlyIncomeExpBucketsCompanion data,
+  ) {
+    return MonthlyIncomeExpBucketEntry(
+      rewardMonth: data.rewardMonth.present
+          ? data.rewardMonth.value
+          : this.rewardMonth,
+      eligibleIncomeTotal: data.eligibleIncomeTotal.present
+          ? data.eligibleIncomeTotal.value
+          : this.eligibleIncomeTotal,
+      grantedExp: data.grantedExp.present
+          ? data.grantedExp.value
+          : this.grantedExp,
+      adjustmentSeq: data.adjustmentSeq.present
+          ? data.adjustmentSeq.value
+          : this.adjustmentSeq,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MonthlyIncomeExpBucketEntry(')
+          ..write('rewardMonth: $rewardMonth, ')
+          ..write('eligibleIncomeTotal: $eligibleIncomeTotal, ')
+          ..write('grantedExp: $grantedExp, ')
+          ..write('adjustmentSeq: $adjustmentSeq, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    rewardMonth,
+    eligibleIncomeTotal,
+    grantedExp,
+    adjustmentSeq,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MonthlyIncomeExpBucketEntry &&
+          other.rewardMonth == this.rewardMonth &&
+          other.eligibleIncomeTotal == this.eligibleIncomeTotal &&
+          other.grantedExp == this.grantedExp &&
+          other.adjustmentSeq == this.adjustmentSeq &&
+          other.updatedAt == this.updatedAt);
+}
+
+class MonthlyIncomeExpBucketsCompanion
+    extends UpdateCompanion<MonthlyIncomeExpBucketEntry> {
+  final Value<String> rewardMonth;
+  final Value<int> eligibleIncomeTotal;
+  final Value<int> grantedExp;
+  final Value<int> adjustmentSeq;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const MonthlyIncomeExpBucketsCompanion({
+    this.rewardMonth = const Value.absent(),
+    this.eligibleIncomeTotal = const Value.absent(),
+    this.grantedExp = const Value.absent(),
+    this.adjustmentSeq = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MonthlyIncomeExpBucketsCompanion.insert({
+    required String rewardMonth,
+    this.eligibleIncomeTotal = const Value.absent(),
+    this.grantedExp = const Value.absent(),
+    this.adjustmentSeq = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : rewardMonth = Value(rewardMonth);
+  static Insertable<MonthlyIncomeExpBucketEntry> custom({
+    Expression<String>? rewardMonth,
+    Expression<int>? eligibleIncomeTotal,
+    Expression<int>? grantedExp,
+    Expression<int>? adjustmentSeq,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (rewardMonth != null) 'reward_month': rewardMonth,
+      if (eligibleIncomeTotal != null)
+        'eligible_income_total': eligibleIncomeTotal,
+      if (grantedExp != null) 'granted_exp': grantedExp,
+      if (adjustmentSeq != null) 'adjustment_seq': adjustmentSeq,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MonthlyIncomeExpBucketsCompanion copyWith({
+    Value<String>? rewardMonth,
+    Value<int>? eligibleIncomeTotal,
+    Value<int>? grantedExp,
+    Value<int>? adjustmentSeq,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return MonthlyIncomeExpBucketsCompanion(
+      rewardMonth: rewardMonth ?? this.rewardMonth,
+      eligibleIncomeTotal: eligibleIncomeTotal ?? this.eligibleIncomeTotal,
+      grantedExp: grantedExp ?? this.grantedExp,
+      adjustmentSeq: adjustmentSeq ?? this.adjustmentSeq,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (rewardMonth.present) {
+      map['reward_month'] = Variable<String>(rewardMonth.value);
+    }
+    if (eligibleIncomeTotal.present) {
+      map['eligible_income_total'] = Variable<int>(eligibleIncomeTotal.value);
+    }
+    if (grantedExp.present) {
+      map['granted_exp'] = Variable<int>(grantedExp.value);
+    }
+    if (adjustmentSeq.present) {
+      map['adjustment_seq'] = Variable<int>(adjustmentSeq.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MonthlyIncomeExpBucketsCompanion(')
+          ..write('rewardMonth: $rewardMonth, ')
+          ..write('eligibleIncomeTotal: $eligibleIncomeTotal, ')
+          ..write('grantedExp: $grantedExp, ')
+          ..write('adjustmentSeq: $adjustmentSeq, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DemonCourtBadgeUnlocksTable extends DemonCourtBadgeUnlocks
+    with TableInfo<$DemonCourtBadgeUnlocksTable, DemonCourtBadgeUnlockEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DemonCourtBadgeUnlocksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _rankLevelMeta = const VerificationMeta(
+    'rankLevel',
+  );
+  @override
+  late final GeneratedColumn<int> rankLevel = GeneratedColumn<int>(
+    'rank_level',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _rankSlugMeta = const VerificationMeta(
+    'rankSlug',
+  );
+  @override
+  late final GeneratedColumn<String> rankSlug = GeneratedColumn<String>(
+    'rank_slug',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 50,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _unlockedAtMeta = const VerificationMeta(
+    'unlockedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> unlockedAt = GeneratedColumn<DateTime>(
+    'unlocked_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _unlockedAtExpMeta = const VerificationMeta(
+    'unlockedAtExp',
+  );
+  @override
+  late final GeneratedColumn<int> unlockedAtExp = GeneratedColumn<int>(
+    'unlocked_at_exp',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _popupShownAtMeta = const VerificationMeta(
+    'popupShownAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> popupShownAt = GeneratedColumn<DateTime>(
+    'popup_shown_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    rankLevel,
+    rankSlug,
+    unlockedAt,
+    unlockedAtExp,
+    popupShownAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'demon_court_badge_unlocks';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DemonCourtBadgeUnlockEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('rank_level')) {
+      context.handle(
+        _rankLevelMeta,
+        rankLevel.isAcceptableOrUnknown(data['rank_level']!, _rankLevelMeta),
+      );
+    }
+    if (data.containsKey('rank_slug')) {
+      context.handle(
+        _rankSlugMeta,
+        rankSlug.isAcceptableOrUnknown(data['rank_slug']!, _rankSlugMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_rankSlugMeta);
+    }
+    if (data.containsKey('unlocked_at')) {
+      context.handle(
+        _unlockedAtMeta,
+        unlockedAt.isAcceptableOrUnknown(data['unlocked_at']!, _unlockedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_unlockedAtMeta);
+    }
+    if (data.containsKey('unlocked_at_exp')) {
+      context.handle(
+        _unlockedAtExpMeta,
+        unlockedAtExp.isAcceptableOrUnknown(
+          data['unlocked_at_exp']!,
+          _unlockedAtExpMeta,
+        ),
+      );
+    }
+    if (data.containsKey('popup_shown_at')) {
+      context.handle(
+        _popupShownAtMeta,
+        popupShownAt.isAcceptableOrUnknown(
+          data['popup_shown_at']!,
+          _popupShownAtMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {rankLevel};
+  @override
+  DemonCourtBadgeUnlockEntry map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DemonCourtBadgeUnlockEntry(
+      rankLevel: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rank_level'],
+      )!,
+      rankSlug: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rank_slug'],
+      )!,
+      unlockedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}unlocked_at'],
+      )!,
+      unlockedAtExp: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}unlocked_at_exp'],
+      )!,
+      popupShownAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}popup_shown_at'],
+      ),
+    );
+  }
+
+  @override
+  $DemonCourtBadgeUnlocksTable createAlias(String alias) {
+    return $DemonCourtBadgeUnlocksTable(attachedDatabase, alias);
+  }
+}
+
+class DemonCourtBadgeUnlockEntry extends DataClass
+    implements Insertable<DemonCourtBadgeUnlockEntry> {
+  /// Demon Court rank level (1..10).
+  final int rankLevel;
+
+  /// Stable rank slug (e.g. `imp`, `fiend`, `abyssal_monarch`).
+  final String rankSlug;
+
+  /// Timestamp when the rank was first unlocked.
+  final DateTime unlockedAt;
+
+  /// Lifetime EXP at the moment the rank was unlocked.
+  final int unlockedAtExp;
+
+  /// Non-null once the Level-Up popup has been presented (or suppressed for
+  /// the initial rank). Null indicates a pending Level-Up celebration.
+  final DateTime? popupShownAt;
+  const DemonCourtBadgeUnlockEntry({
+    required this.rankLevel,
+    required this.rankSlug,
+    required this.unlockedAt,
+    required this.unlockedAtExp,
+    this.popupShownAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['rank_level'] = Variable<int>(rankLevel);
+    map['rank_slug'] = Variable<String>(rankSlug);
+    map['unlocked_at'] = Variable<DateTime>(unlockedAt);
+    map['unlocked_at_exp'] = Variable<int>(unlockedAtExp);
+    if (!nullToAbsent || popupShownAt != null) {
+      map['popup_shown_at'] = Variable<DateTime>(popupShownAt);
+    }
+    return map;
+  }
+
+  DemonCourtBadgeUnlocksCompanion toCompanion(bool nullToAbsent) {
+    return DemonCourtBadgeUnlocksCompanion(
+      rankLevel: Value(rankLevel),
+      rankSlug: Value(rankSlug),
+      unlockedAt: Value(unlockedAt),
+      unlockedAtExp: Value(unlockedAtExp),
+      popupShownAt: popupShownAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(popupShownAt),
+    );
+  }
+
+  factory DemonCourtBadgeUnlockEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DemonCourtBadgeUnlockEntry(
+      rankLevel: serializer.fromJson<int>(json['rankLevel']),
+      rankSlug: serializer.fromJson<String>(json['rankSlug']),
+      unlockedAt: serializer.fromJson<DateTime>(json['unlockedAt']),
+      unlockedAtExp: serializer.fromJson<int>(json['unlockedAtExp']),
+      popupShownAt: serializer.fromJson<DateTime?>(json['popupShownAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'rankLevel': serializer.toJson<int>(rankLevel),
+      'rankSlug': serializer.toJson<String>(rankSlug),
+      'unlockedAt': serializer.toJson<DateTime>(unlockedAt),
+      'unlockedAtExp': serializer.toJson<int>(unlockedAtExp),
+      'popupShownAt': serializer.toJson<DateTime?>(popupShownAt),
+    };
+  }
+
+  DemonCourtBadgeUnlockEntry copyWith({
+    int? rankLevel,
+    String? rankSlug,
+    DateTime? unlockedAt,
+    int? unlockedAtExp,
+    Value<DateTime?> popupShownAt = const Value.absent(),
+  }) => DemonCourtBadgeUnlockEntry(
+    rankLevel: rankLevel ?? this.rankLevel,
+    rankSlug: rankSlug ?? this.rankSlug,
+    unlockedAt: unlockedAt ?? this.unlockedAt,
+    unlockedAtExp: unlockedAtExp ?? this.unlockedAtExp,
+    popupShownAt: popupShownAt.present ? popupShownAt.value : this.popupShownAt,
+  );
+  DemonCourtBadgeUnlockEntry copyWithCompanion(
+    DemonCourtBadgeUnlocksCompanion data,
+  ) {
+    return DemonCourtBadgeUnlockEntry(
+      rankLevel: data.rankLevel.present ? data.rankLevel.value : this.rankLevel,
+      rankSlug: data.rankSlug.present ? data.rankSlug.value : this.rankSlug,
+      unlockedAt: data.unlockedAt.present
+          ? data.unlockedAt.value
+          : this.unlockedAt,
+      unlockedAtExp: data.unlockedAtExp.present
+          ? data.unlockedAtExp.value
+          : this.unlockedAtExp,
+      popupShownAt: data.popupShownAt.present
+          ? data.popupShownAt.value
+          : this.popupShownAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DemonCourtBadgeUnlockEntry(')
+          ..write('rankLevel: $rankLevel, ')
+          ..write('rankSlug: $rankSlug, ')
+          ..write('unlockedAt: $unlockedAt, ')
+          ..write('unlockedAtExp: $unlockedAtExp, ')
+          ..write('popupShownAt: $popupShownAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(rankLevel, rankSlug, unlockedAt, unlockedAtExp, popupShownAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DemonCourtBadgeUnlockEntry &&
+          other.rankLevel == this.rankLevel &&
+          other.rankSlug == this.rankSlug &&
+          other.unlockedAt == this.unlockedAt &&
+          other.unlockedAtExp == this.unlockedAtExp &&
+          other.popupShownAt == this.popupShownAt);
+}
+
+class DemonCourtBadgeUnlocksCompanion
+    extends UpdateCompanion<DemonCourtBadgeUnlockEntry> {
+  final Value<int> rankLevel;
+  final Value<String> rankSlug;
+  final Value<DateTime> unlockedAt;
+  final Value<int> unlockedAtExp;
+  final Value<DateTime?> popupShownAt;
+  const DemonCourtBadgeUnlocksCompanion({
+    this.rankLevel = const Value.absent(),
+    this.rankSlug = const Value.absent(),
+    this.unlockedAt = const Value.absent(),
+    this.unlockedAtExp = const Value.absent(),
+    this.popupShownAt = const Value.absent(),
+  });
+  DemonCourtBadgeUnlocksCompanion.insert({
+    this.rankLevel = const Value.absent(),
+    required String rankSlug,
+    required DateTime unlockedAt,
+    this.unlockedAtExp = const Value.absent(),
+    this.popupShownAt = const Value.absent(),
+  }) : rankSlug = Value(rankSlug),
+       unlockedAt = Value(unlockedAt);
+  static Insertable<DemonCourtBadgeUnlockEntry> custom({
+    Expression<int>? rankLevel,
+    Expression<String>? rankSlug,
+    Expression<DateTime>? unlockedAt,
+    Expression<int>? unlockedAtExp,
+    Expression<DateTime>? popupShownAt,
+  }) {
+    return RawValuesInsertable({
+      if (rankLevel != null) 'rank_level': rankLevel,
+      if (rankSlug != null) 'rank_slug': rankSlug,
+      if (unlockedAt != null) 'unlocked_at': unlockedAt,
+      if (unlockedAtExp != null) 'unlocked_at_exp': unlockedAtExp,
+      if (popupShownAt != null) 'popup_shown_at': popupShownAt,
+    });
+  }
+
+  DemonCourtBadgeUnlocksCompanion copyWith({
+    Value<int>? rankLevel,
+    Value<String>? rankSlug,
+    Value<DateTime>? unlockedAt,
+    Value<int>? unlockedAtExp,
+    Value<DateTime?>? popupShownAt,
+  }) {
+    return DemonCourtBadgeUnlocksCompanion(
+      rankLevel: rankLevel ?? this.rankLevel,
+      rankSlug: rankSlug ?? this.rankSlug,
+      unlockedAt: unlockedAt ?? this.unlockedAt,
+      unlockedAtExp: unlockedAtExp ?? this.unlockedAtExp,
+      popupShownAt: popupShownAt ?? this.popupShownAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (rankLevel.present) {
+      map['rank_level'] = Variable<int>(rankLevel.value);
+    }
+    if (rankSlug.present) {
+      map['rank_slug'] = Variable<String>(rankSlug.value);
+    }
+    if (unlockedAt.present) {
+      map['unlocked_at'] = Variable<DateTime>(unlockedAt.value);
+    }
+    if (unlockedAtExp.present) {
+      map['unlocked_at_exp'] = Variable<int>(unlockedAtExp.value);
+    }
+    if (popupShownAt.present) {
+      map['popup_shown_at'] = Variable<DateTime>(popupShownAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DemonCourtBadgeUnlocksCompanion(')
+          ..write('rankLevel: $rankLevel, ')
+          ..write('rankSlug: $rankSlug, ')
+          ..write('unlockedAt: $unlockedAt, ')
+          ..write('unlockedAtExp: $unlockedAtExp, ')
+          ..write('popupShownAt: $popupShownAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DemonCourtBackfillRunsTable extends DemonCourtBackfillRuns
+    with TableInfo<$DemonCourtBackfillRunsTable, DemonCourtBackfillRunEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DemonCourtBackfillRunsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _backfillVersionMeta = const VerificationMeta(
+    'backfillVersion',
+  );
+  @override
+  late final GeneratedColumn<String> backfillVersion = GeneratedColumn<String>(
+    'backfill_version',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 64,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 24,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _historicalExpEarnedMeta =
+      const VerificationMeta('historicalExpEarned');
+  @override
+  late final GeneratedColumn<int> historicalExpEarned = GeneratedColumn<int>(
+    'historical_exp_earned',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _fixedExpEarnedMeta = const VerificationMeta(
+    'fixedExpEarned',
+  );
+  @override
+  late final GeneratedColumn<int> fixedExpEarned = GeneratedColumn<int>(
+    'fixed_exp_earned',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _incomeExpEarnedMeta = const VerificationMeta(
+    'incomeExpEarned',
+  );
+  @override
+  late final GeneratedColumn<int> incomeExpEarned = GeneratedColumn<int>(
+    'income_exp_earned',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _previousLifetimeExpMeta =
+      const VerificationMeta('previousLifetimeExp');
+  @override
+  late final GeneratedColumn<int> previousLifetimeExp = GeneratedColumn<int>(
+    'previous_lifetime_exp',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _finalLifetimeExpMeta = const VerificationMeta(
+    'finalLifetimeExp',
+  );
+  @override
+  late final GeneratedColumn<int> finalLifetimeExp = GeneratedColumn<int>(
+    'final_lifetime_exp',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _previousRankLevelMeta = const VerificationMeta(
+    'previousRankLevel',
+  );
+  @override
+  late final GeneratedColumn<int> previousRankLevel = GeneratedColumn<int>(
+    'previous_rank_level',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _newRankLevelMeta = const VerificationMeta(
+    'newRankLevel',
+  );
+  @override
+  late final GeneratedColumn<int> newRankLevel = GeneratedColumn<int>(
+    'new_rank_level',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _newlyUnlockedLevelsCsvMeta =
+      const VerificationMeta('newlyUnlockedLevelsCsv');
+  @override
+  late final GeneratedColumn<String> newlyUnlockedLevelsCsv =
+      GeneratedColumn<String>(
+        'newly_unlocked_levels_csv',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(''),
+      );
+  static const VerificationMeta _processedEligibleCountMeta =
+      const VerificationMeta('processedEligibleCount');
+  @override
+  late final GeneratedColumn<int> processedEligibleCount = GeneratedColumn<int>(
+    'processed_eligible_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _completedAtMeta = const VerificationMeta(
+    'completedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> completedAt = GeneratedColumn<DateTime>(
+    'completed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _acknowledgedAtMeta = const VerificationMeta(
+    'acknowledgedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> acknowledgedAt =
+      GeneratedColumn<DateTime>(
+        'acknowledged_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    backfillVersion,
+    status,
+    historicalExpEarned,
+    fixedExpEarned,
+    incomeExpEarned,
+    previousLifetimeExp,
+    finalLifetimeExp,
+    previousRankLevel,
+    newRankLevel,
+    newlyUnlockedLevelsCsv,
+    processedEligibleCount,
+    completedAt,
+    acknowledgedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'demon_court_backfill_runs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DemonCourtBackfillRunEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('backfill_version')) {
+      context.handle(
+        _backfillVersionMeta,
+        backfillVersion.isAcceptableOrUnknown(
+          data['backfill_version']!,
+          _backfillVersionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_backfillVersionMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('historical_exp_earned')) {
+      context.handle(
+        _historicalExpEarnedMeta,
+        historicalExpEarned.isAcceptableOrUnknown(
+          data['historical_exp_earned']!,
+          _historicalExpEarnedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('fixed_exp_earned')) {
+      context.handle(
+        _fixedExpEarnedMeta,
+        fixedExpEarned.isAcceptableOrUnknown(
+          data['fixed_exp_earned']!,
+          _fixedExpEarnedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('income_exp_earned')) {
+      context.handle(
+        _incomeExpEarnedMeta,
+        incomeExpEarned.isAcceptableOrUnknown(
+          data['income_exp_earned']!,
+          _incomeExpEarnedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('previous_lifetime_exp')) {
+      context.handle(
+        _previousLifetimeExpMeta,
+        previousLifetimeExp.isAcceptableOrUnknown(
+          data['previous_lifetime_exp']!,
+          _previousLifetimeExpMeta,
+        ),
+      );
+    }
+    if (data.containsKey('final_lifetime_exp')) {
+      context.handle(
+        _finalLifetimeExpMeta,
+        finalLifetimeExp.isAcceptableOrUnknown(
+          data['final_lifetime_exp']!,
+          _finalLifetimeExpMeta,
+        ),
+      );
+    }
+    if (data.containsKey('previous_rank_level')) {
+      context.handle(
+        _previousRankLevelMeta,
+        previousRankLevel.isAcceptableOrUnknown(
+          data['previous_rank_level']!,
+          _previousRankLevelMeta,
+        ),
+      );
+    }
+    if (data.containsKey('new_rank_level')) {
+      context.handle(
+        _newRankLevelMeta,
+        newRankLevel.isAcceptableOrUnknown(
+          data['new_rank_level']!,
+          _newRankLevelMeta,
+        ),
+      );
+    }
+    if (data.containsKey('newly_unlocked_levels_csv')) {
+      context.handle(
+        _newlyUnlockedLevelsCsvMeta,
+        newlyUnlockedLevelsCsv.isAcceptableOrUnknown(
+          data['newly_unlocked_levels_csv']!,
+          _newlyUnlockedLevelsCsvMeta,
+        ),
+      );
+    }
+    if (data.containsKey('processed_eligible_count')) {
+      context.handle(
+        _processedEligibleCountMeta,
+        processedEligibleCount.isAcceptableOrUnknown(
+          data['processed_eligible_count']!,
+          _processedEligibleCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('completed_at')) {
+      context.handle(
+        _completedAtMeta,
+        completedAt.isAcceptableOrUnknown(
+          data['completed_at']!,
+          _completedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_completedAtMeta);
+    }
+    if (data.containsKey('acknowledged_at')) {
+      context.handle(
+        _acknowledgedAtMeta,
+        acknowledgedAt.isAcceptableOrUnknown(
+          data['acknowledged_at']!,
+          _acknowledgedAtMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {backfillVersion};
+  @override
+  DemonCourtBackfillRunEntry map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DemonCourtBackfillRunEntry(
+      backfillVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}backfill_version'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      historicalExpEarned: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}historical_exp_earned'],
+      )!,
+      fixedExpEarned: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}fixed_exp_earned'],
+      )!,
+      incomeExpEarned: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}income_exp_earned'],
+      )!,
+      previousLifetimeExp: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}previous_lifetime_exp'],
+      )!,
+      finalLifetimeExp: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}final_lifetime_exp'],
+      )!,
+      previousRankLevel: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}previous_rank_level'],
+      )!,
+      newRankLevel: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}new_rank_level'],
+      )!,
+      newlyUnlockedLevelsCsv: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}newly_unlocked_levels_csv'],
+      )!,
+      processedEligibleCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}processed_eligible_count'],
+      )!,
+      completedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}completed_at'],
+      )!,
+      acknowledgedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}acknowledged_at'],
+      ),
+    );
+  }
+
+  @override
+  $DemonCourtBackfillRunsTable createAlias(String alias) {
+    return $DemonCourtBackfillRunsTable(attachedDatabase, alias);
+  }
+}
+
+class DemonCourtBackfillRunEntry extends DataClass
+    implements Insertable<DemonCourtBackfillRunEntry> {
+  final String backfillVersion;
+
+  /// Execution status (`completed`). Only persisted after full atomic commit.
+  final String status;
+
+  /// Net historical EXP added by this backfill run.
+  final int historicalExpEarned;
+
+  /// Historical fixed (+10) EXP added by this backfill run.
+  final int fixedExpEarned;
+
+  /// Historical progressive monthly income EXP added by this backfill run.
+  final int incomeExpEarned;
+
+  /// Lifetime EXP before backfill started.
+  final int previousLifetimeExp;
+
+  /// Final reconciled lifetime EXP after backfill completed.
+  final int finalLifetimeExp;
+
+  /// Demon Court rank level before backfill (1..10).
+  final int previousRankLevel;
+
+  /// Demon Court rank level after backfill (1..10).
+  final int newRankLevel;
+
+  /// Comma-separated newly unlocked rank levels (e.g. `2,3,4`), empty if none.
+  final String newlyUnlockedLevelsCsv;
+
+  /// Number of eligible records processed during backfill.
+  final int processedEligibleCount;
+  final DateTime completedAt;
+
+  /// Non-null once the consolidated historical catch-up presentation has been
+  /// acknowledged (or suppressed when [historicalExpEarned] == 0).
+  final DateTime? acknowledgedAt;
+  const DemonCourtBackfillRunEntry({
+    required this.backfillVersion,
+    required this.status,
+    required this.historicalExpEarned,
+    required this.fixedExpEarned,
+    required this.incomeExpEarned,
+    required this.previousLifetimeExp,
+    required this.finalLifetimeExp,
+    required this.previousRankLevel,
+    required this.newRankLevel,
+    required this.newlyUnlockedLevelsCsv,
+    required this.processedEligibleCount,
+    required this.completedAt,
+    this.acknowledgedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['backfill_version'] = Variable<String>(backfillVersion);
+    map['status'] = Variable<String>(status);
+    map['historical_exp_earned'] = Variable<int>(historicalExpEarned);
+    map['fixed_exp_earned'] = Variable<int>(fixedExpEarned);
+    map['income_exp_earned'] = Variable<int>(incomeExpEarned);
+    map['previous_lifetime_exp'] = Variable<int>(previousLifetimeExp);
+    map['final_lifetime_exp'] = Variable<int>(finalLifetimeExp);
+    map['previous_rank_level'] = Variable<int>(previousRankLevel);
+    map['new_rank_level'] = Variable<int>(newRankLevel);
+    map['newly_unlocked_levels_csv'] = Variable<String>(newlyUnlockedLevelsCsv);
+    map['processed_eligible_count'] = Variable<int>(processedEligibleCount);
+    map['completed_at'] = Variable<DateTime>(completedAt);
+    if (!nullToAbsent || acknowledgedAt != null) {
+      map['acknowledged_at'] = Variable<DateTime>(acknowledgedAt);
+    }
+    return map;
+  }
+
+  DemonCourtBackfillRunsCompanion toCompanion(bool nullToAbsent) {
+    return DemonCourtBackfillRunsCompanion(
+      backfillVersion: Value(backfillVersion),
+      status: Value(status),
+      historicalExpEarned: Value(historicalExpEarned),
+      fixedExpEarned: Value(fixedExpEarned),
+      incomeExpEarned: Value(incomeExpEarned),
+      previousLifetimeExp: Value(previousLifetimeExp),
+      finalLifetimeExp: Value(finalLifetimeExp),
+      previousRankLevel: Value(previousRankLevel),
+      newRankLevel: Value(newRankLevel),
+      newlyUnlockedLevelsCsv: Value(newlyUnlockedLevelsCsv),
+      processedEligibleCount: Value(processedEligibleCount),
+      completedAt: Value(completedAt),
+      acknowledgedAt: acknowledgedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(acknowledgedAt),
+    );
+  }
+
+  factory DemonCourtBackfillRunEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DemonCourtBackfillRunEntry(
+      backfillVersion: serializer.fromJson<String>(json['backfillVersion']),
+      status: serializer.fromJson<String>(json['status']),
+      historicalExpEarned: serializer.fromJson<int>(
+        json['historicalExpEarned'],
+      ),
+      fixedExpEarned: serializer.fromJson<int>(json['fixedExpEarned']),
+      incomeExpEarned: serializer.fromJson<int>(json['incomeExpEarned']),
+      previousLifetimeExp: serializer.fromJson<int>(
+        json['previousLifetimeExp'],
+      ),
+      finalLifetimeExp: serializer.fromJson<int>(json['finalLifetimeExp']),
+      previousRankLevel: serializer.fromJson<int>(json['previousRankLevel']),
+      newRankLevel: serializer.fromJson<int>(json['newRankLevel']),
+      newlyUnlockedLevelsCsv: serializer.fromJson<String>(
+        json['newlyUnlockedLevelsCsv'],
+      ),
+      processedEligibleCount: serializer.fromJson<int>(
+        json['processedEligibleCount'],
+      ),
+      completedAt: serializer.fromJson<DateTime>(json['completedAt']),
+      acknowledgedAt: serializer.fromJson<DateTime?>(json['acknowledgedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'backfillVersion': serializer.toJson<String>(backfillVersion),
+      'status': serializer.toJson<String>(status),
+      'historicalExpEarned': serializer.toJson<int>(historicalExpEarned),
+      'fixedExpEarned': serializer.toJson<int>(fixedExpEarned),
+      'incomeExpEarned': serializer.toJson<int>(incomeExpEarned),
+      'previousLifetimeExp': serializer.toJson<int>(previousLifetimeExp),
+      'finalLifetimeExp': serializer.toJson<int>(finalLifetimeExp),
+      'previousRankLevel': serializer.toJson<int>(previousRankLevel),
+      'newRankLevel': serializer.toJson<int>(newRankLevel),
+      'newlyUnlockedLevelsCsv': serializer.toJson<String>(
+        newlyUnlockedLevelsCsv,
+      ),
+      'processedEligibleCount': serializer.toJson<int>(processedEligibleCount),
+      'completedAt': serializer.toJson<DateTime>(completedAt),
+      'acknowledgedAt': serializer.toJson<DateTime?>(acknowledgedAt),
+    };
+  }
+
+  DemonCourtBackfillRunEntry copyWith({
+    String? backfillVersion,
+    String? status,
+    int? historicalExpEarned,
+    int? fixedExpEarned,
+    int? incomeExpEarned,
+    int? previousLifetimeExp,
+    int? finalLifetimeExp,
+    int? previousRankLevel,
+    int? newRankLevel,
+    String? newlyUnlockedLevelsCsv,
+    int? processedEligibleCount,
+    DateTime? completedAt,
+    Value<DateTime?> acknowledgedAt = const Value.absent(),
+  }) => DemonCourtBackfillRunEntry(
+    backfillVersion: backfillVersion ?? this.backfillVersion,
+    status: status ?? this.status,
+    historicalExpEarned: historicalExpEarned ?? this.historicalExpEarned,
+    fixedExpEarned: fixedExpEarned ?? this.fixedExpEarned,
+    incomeExpEarned: incomeExpEarned ?? this.incomeExpEarned,
+    previousLifetimeExp: previousLifetimeExp ?? this.previousLifetimeExp,
+    finalLifetimeExp: finalLifetimeExp ?? this.finalLifetimeExp,
+    previousRankLevel: previousRankLevel ?? this.previousRankLevel,
+    newRankLevel: newRankLevel ?? this.newRankLevel,
+    newlyUnlockedLevelsCsv:
+        newlyUnlockedLevelsCsv ?? this.newlyUnlockedLevelsCsv,
+    processedEligibleCount:
+        processedEligibleCount ?? this.processedEligibleCount,
+    completedAt: completedAt ?? this.completedAt,
+    acknowledgedAt: acknowledgedAt.present
+        ? acknowledgedAt.value
+        : this.acknowledgedAt,
+  );
+  DemonCourtBackfillRunEntry copyWithCompanion(
+    DemonCourtBackfillRunsCompanion data,
+  ) {
+    return DemonCourtBackfillRunEntry(
+      backfillVersion: data.backfillVersion.present
+          ? data.backfillVersion.value
+          : this.backfillVersion,
+      status: data.status.present ? data.status.value : this.status,
+      historicalExpEarned: data.historicalExpEarned.present
+          ? data.historicalExpEarned.value
+          : this.historicalExpEarned,
+      fixedExpEarned: data.fixedExpEarned.present
+          ? data.fixedExpEarned.value
+          : this.fixedExpEarned,
+      incomeExpEarned: data.incomeExpEarned.present
+          ? data.incomeExpEarned.value
+          : this.incomeExpEarned,
+      previousLifetimeExp: data.previousLifetimeExp.present
+          ? data.previousLifetimeExp.value
+          : this.previousLifetimeExp,
+      finalLifetimeExp: data.finalLifetimeExp.present
+          ? data.finalLifetimeExp.value
+          : this.finalLifetimeExp,
+      previousRankLevel: data.previousRankLevel.present
+          ? data.previousRankLevel.value
+          : this.previousRankLevel,
+      newRankLevel: data.newRankLevel.present
+          ? data.newRankLevel.value
+          : this.newRankLevel,
+      newlyUnlockedLevelsCsv: data.newlyUnlockedLevelsCsv.present
+          ? data.newlyUnlockedLevelsCsv.value
+          : this.newlyUnlockedLevelsCsv,
+      processedEligibleCount: data.processedEligibleCount.present
+          ? data.processedEligibleCount.value
+          : this.processedEligibleCount,
+      completedAt: data.completedAt.present
+          ? data.completedAt.value
+          : this.completedAt,
+      acknowledgedAt: data.acknowledgedAt.present
+          ? data.acknowledgedAt.value
+          : this.acknowledgedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DemonCourtBackfillRunEntry(')
+          ..write('backfillVersion: $backfillVersion, ')
+          ..write('status: $status, ')
+          ..write('historicalExpEarned: $historicalExpEarned, ')
+          ..write('fixedExpEarned: $fixedExpEarned, ')
+          ..write('incomeExpEarned: $incomeExpEarned, ')
+          ..write('previousLifetimeExp: $previousLifetimeExp, ')
+          ..write('finalLifetimeExp: $finalLifetimeExp, ')
+          ..write('previousRankLevel: $previousRankLevel, ')
+          ..write('newRankLevel: $newRankLevel, ')
+          ..write('newlyUnlockedLevelsCsv: $newlyUnlockedLevelsCsv, ')
+          ..write('processedEligibleCount: $processedEligibleCount, ')
+          ..write('completedAt: $completedAt, ')
+          ..write('acknowledgedAt: $acknowledgedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    backfillVersion,
+    status,
+    historicalExpEarned,
+    fixedExpEarned,
+    incomeExpEarned,
+    previousLifetimeExp,
+    finalLifetimeExp,
+    previousRankLevel,
+    newRankLevel,
+    newlyUnlockedLevelsCsv,
+    processedEligibleCount,
+    completedAt,
+    acknowledgedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DemonCourtBackfillRunEntry &&
+          other.backfillVersion == this.backfillVersion &&
+          other.status == this.status &&
+          other.historicalExpEarned == this.historicalExpEarned &&
+          other.fixedExpEarned == this.fixedExpEarned &&
+          other.incomeExpEarned == this.incomeExpEarned &&
+          other.previousLifetimeExp == this.previousLifetimeExp &&
+          other.finalLifetimeExp == this.finalLifetimeExp &&
+          other.previousRankLevel == this.previousRankLevel &&
+          other.newRankLevel == this.newRankLevel &&
+          other.newlyUnlockedLevelsCsv == this.newlyUnlockedLevelsCsv &&
+          other.processedEligibleCount == this.processedEligibleCount &&
+          other.completedAt == this.completedAt &&
+          other.acknowledgedAt == this.acknowledgedAt);
+}
+
+class DemonCourtBackfillRunsCompanion
+    extends UpdateCompanion<DemonCourtBackfillRunEntry> {
+  final Value<String> backfillVersion;
+  final Value<String> status;
+  final Value<int> historicalExpEarned;
+  final Value<int> fixedExpEarned;
+  final Value<int> incomeExpEarned;
+  final Value<int> previousLifetimeExp;
+  final Value<int> finalLifetimeExp;
+  final Value<int> previousRankLevel;
+  final Value<int> newRankLevel;
+  final Value<String> newlyUnlockedLevelsCsv;
+  final Value<int> processedEligibleCount;
+  final Value<DateTime> completedAt;
+  final Value<DateTime?> acknowledgedAt;
+  final Value<int> rowid;
+  const DemonCourtBackfillRunsCompanion({
+    this.backfillVersion = const Value.absent(),
+    this.status = const Value.absent(),
+    this.historicalExpEarned = const Value.absent(),
+    this.fixedExpEarned = const Value.absent(),
+    this.incomeExpEarned = const Value.absent(),
+    this.previousLifetimeExp = const Value.absent(),
+    this.finalLifetimeExp = const Value.absent(),
+    this.previousRankLevel = const Value.absent(),
+    this.newRankLevel = const Value.absent(),
+    this.newlyUnlockedLevelsCsv = const Value.absent(),
+    this.processedEligibleCount = const Value.absent(),
+    this.completedAt = const Value.absent(),
+    this.acknowledgedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DemonCourtBackfillRunsCompanion.insert({
+    required String backfillVersion,
+    required String status,
+    this.historicalExpEarned = const Value.absent(),
+    this.fixedExpEarned = const Value.absent(),
+    this.incomeExpEarned = const Value.absent(),
+    this.previousLifetimeExp = const Value.absent(),
+    this.finalLifetimeExp = const Value.absent(),
+    this.previousRankLevel = const Value.absent(),
+    this.newRankLevel = const Value.absent(),
+    this.newlyUnlockedLevelsCsv = const Value.absent(),
+    this.processedEligibleCount = const Value.absent(),
+    required DateTime completedAt,
+    this.acknowledgedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : backfillVersion = Value(backfillVersion),
+       status = Value(status),
+       completedAt = Value(completedAt);
+  static Insertable<DemonCourtBackfillRunEntry> custom({
+    Expression<String>? backfillVersion,
+    Expression<String>? status,
+    Expression<int>? historicalExpEarned,
+    Expression<int>? fixedExpEarned,
+    Expression<int>? incomeExpEarned,
+    Expression<int>? previousLifetimeExp,
+    Expression<int>? finalLifetimeExp,
+    Expression<int>? previousRankLevel,
+    Expression<int>? newRankLevel,
+    Expression<String>? newlyUnlockedLevelsCsv,
+    Expression<int>? processedEligibleCount,
+    Expression<DateTime>? completedAt,
+    Expression<DateTime>? acknowledgedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (backfillVersion != null) 'backfill_version': backfillVersion,
+      if (status != null) 'status': status,
+      if (historicalExpEarned != null)
+        'historical_exp_earned': historicalExpEarned,
+      if (fixedExpEarned != null) 'fixed_exp_earned': fixedExpEarned,
+      if (incomeExpEarned != null) 'income_exp_earned': incomeExpEarned,
+      if (previousLifetimeExp != null)
+        'previous_lifetime_exp': previousLifetimeExp,
+      if (finalLifetimeExp != null) 'final_lifetime_exp': finalLifetimeExp,
+      if (previousRankLevel != null) 'previous_rank_level': previousRankLevel,
+      if (newRankLevel != null) 'new_rank_level': newRankLevel,
+      if (newlyUnlockedLevelsCsv != null)
+        'newly_unlocked_levels_csv': newlyUnlockedLevelsCsv,
+      if (processedEligibleCount != null)
+        'processed_eligible_count': processedEligibleCount,
+      if (completedAt != null) 'completed_at': completedAt,
+      if (acknowledgedAt != null) 'acknowledged_at': acknowledgedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DemonCourtBackfillRunsCompanion copyWith({
+    Value<String>? backfillVersion,
+    Value<String>? status,
+    Value<int>? historicalExpEarned,
+    Value<int>? fixedExpEarned,
+    Value<int>? incomeExpEarned,
+    Value<int>? previousLifetimeExp,
+    Value<int>? finalLifetimeExp,
+    Value<int>? previousRankLevel,
+    Value<int>? newRankLevel,
+    Value<String>? newlyUnlockedLevelsCsv,
+    Value<int>? processedEligibleCount,
+    Value<DateTime>? completedAt,
+    Value<DateTime?>? acknowledgedAt,
+    Value<int>? rowid,
+  }) {
+    return DemonCourtBackfillRunsCompanion(
+      backfillVersion: backfillVersion ?? this.backfillVersion,
+      status: status ?? this.status,
+      historicalExpEarned: historicalExpEarned ?? this.historicalExpEarned,
+      fixedExpEarned: fixedExpEarned ?? this.fixedExpEarned,
+      incomeExpEarned: incomeExpEarned ?? this.incomeExpEarned,
+      previousLifetimeExp: previousLifetimeExp ?? this.previousLifetimeExp,
+      finalLifetimeExp: finalLifetimeExp ?? this.finalLifetimeExp,
+      previousRankLevel: previousRankLevel ?? this.previousRankLevel,
+      newRankLevel: newRankLevel ?? this.newRankLevel,
+      newlyUnlockedLevelsCsv:
+          newlyUnlockedLevelsCsv ?? this.newlyUnlockedLevelsCsv,
+      processedEligibleCount:
+          processedEligibleCount ?? this.processedEligibleCount,
+      completedAt: completedAt ?? this.completedAt,
+      acknowledgedAt: acknowledgedAt ?? this.acknowledgedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (backfillVersion.present) {
+      map['backfill_version'] = Variable<String>(backfillVersion.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (historicalExpEarned.present) {
+      map['historical_exp_earned'] = Variable<int>(historicalExpEarned.value);
+    }
+    if (fixedExpEarned.present) {
+      map['fixed_exp_earned'] = Variable<int>(fixedExpEarned.value);
+    }
+    if (incomeExpEarned.present) {
+      map['income_exp_earned'] = Variable<int>(incomeExpEarned.value);
+    }
+    if (previousLifetimeExp.present) {
+      map['previous_lifetime_exp'] = Variable<int>(previousLifetimeExp.value);
+    }
+    if (finalLifetimeExp.present) {
+      map['final_lifetime_exp'] = Variable<int>(finalLifetimeExp.value);
+    }
+    if (previousRankLevel.present) {
+      map['previous_rank_level'] = Variable<int>(previousRankLevel.value);
+    }
+    if (newRankLevel.present) {
+      map['new_rank_level'] = Variable<int>(newRankLevel.value);
+    }
+    if (newlyUnlockedLevelsCsv.present) {
+      map['newly_unlocked_levels_csv'] = Variable<String>(
+        newlyUnlockedLevelsCsv.value,
+      );
+    }
+    if (processedEligibleCount.present) {
+      map['processed_eligible_count'] = Variable<int>(
+        processedEligibleCount.value,
+      );
+    }
+    if (completedAt.present) {
+      map['completed_at'] = Variable<DateTime>(completedAt.value);
+    }
+    if (acknowledgedAt.present) {
+      map['acknowledged_at'] = Variable<DateTime>(acknowledgedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DemonCourtBackfillRunsCompanion(')
+          ..write('backfillVersion: $backfillVersion, ')
+          ..write('status: $status, ')
+          ..write('historicalExpEarned: $historicalExpEarned, ')
+          ..write('fixedExpEarned: $fixedExpEarned, ')
+          ..write('incomeExpEarned: $incomeExpEarned, ')
+          ..write('previousLifetimeExp: $previousLifetimeExp, ')
+          ..write('finalLifetimeExp: $finalLifetimeExp, ')
+          ..write('previousRankLevel: $previousRankLevel, ')
+          ..write('newRankLevel: $newRankLevel, ')
+          ..write('newlyUnlockedLevelsCsv: $newlyUnlockedLevelsCsv, ')
+          ..write('processedEligibleCount: $processedEligibleCount, ')
+          ..write('completedAt: $completedAt, ')
+          ..write('acknowledgedAt: $acknowledgedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -7210,6 +9468,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $SavingsIncomeReminderEventsTable savingsIncomeReminderEvents =
       $SavingsIncomeReminderEventsTable(this);
+  late final $ExpLedgerTable expLedger = $ExpLedgerTable(this);
+  late final $MonthlyIncomeExpBucketsTable monthlyIncomeExpBuckets =
+      $MonthlyIncomeExpBucketsTable(this);
+  late final $DemonCourtBadgeUnlocksTable demonCourtBadgeUnlocks =
+      $DemonCourtBadgeUnlocksTable(this);
+  late final $DemonCourtBackfillRunsTable demonCourtBackfillRuns =
+      $DemonCourtBackfillRunsTable(this);
   late final Index idxTransactionsDate = Index(
     'idx_transactions_date',
     'CREATE INDEX idx_transactions_date ON transactions (transaction_date)',
@@ -7221,6 +9486,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final Index idxTransactionsTypeCategoryDate = Index(
     'idx_transactions_type_category_date',
     'CREATE INDEX idx_transactions_type_category_date ON transactions (type, category, transaction_date)',
+  );
+  late final Index idxTransactionsRewardMonth = Index(
+    'idx_transactions_reward_month',
+    'CREATE INDEX idx_transactions_reward_month ON transactions (type, reward_month)',
   );
   late final Index idxBudgetsMonth = Index(
     'idx_budgets_month',
@@ -7314,6 +9583,18 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_savings_income_reminders_tx',
     'CREATE INDEX idx_savings_income_reminders_tx ON savings_income_reminder_events (income_transaction_id)',
   );
+  late final Index idxExpLedgerCreated = Index(
+    'idx_exp_ledger_created',
+    'CREATE INDEX idx_exp_ledger_created ON exp_ledger (created_at)',
+  );
+  late final Index idxExpLedgerMonth = Index(
+    'idx_exp_ledger_month',
+    'CREATE INDEX idx_exp_ledger_month ON exp_ledger (reward_month)',
+  );
+  late final Index idxExpLedgerSource = Index(
+    'idx_exp_ledger_source',
+    'CREATE INDEX idx_exp_ledger_source ON exp_ledger (source_event_type, source_record_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -7333,9 +9614,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     loanRepayments,
     savingsMovements,
     savingsIncomeReminderEvents,
+    expLedger,
+    monthlyIncomeExpBuckets,
+    demonCourtBadgeUnlocks,
+    demonCourtBackfillRuns,
     idxTransactionsDate,
     idxTransactionsWallet,
     idxTransactionsTypeCategoryDate,
+    idxTransactionsRewardMonth,
     idxBudgetsMonth,
     idxTransfersDate,
     idxTransfersSource,
@@ -7359,6 +9645,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxSavingsMovementsIncome,
     idxSavingsMovementsTransfer,
     idxSavingsIncomeRemindersTx,
+    idxExpLedgerCreated,
+    idxExpLedgerMonth,
+    idxExpLedgerSource,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -8338,6 +10627,7 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       Value<String?> note,
       Value<int?> walletId,
       Value<DateTime> createdAt,
+      Value<String?> rewardMonth,
     });
 typedef $$TransactionsTableUpdateCompanionBuilder =
     TransactionsCompanion Function({
@@ -8350,6 +10640,7 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<String?> note,
       Value<int?> walletId,
       Value<DateTime> createdAt,
+      Value<String?> rewardMonth,
     });
 
 final class $$TransactionsTableReferences
@@ -8491,6 +10782,11 @@ class $$TransactionsTableFilterComposer
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get rewardMonth => $composableBuilder(
+    column: $table.rewardMonth,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8646,6 +10942,11 @@ class $$TransactionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get rewardMonth => $composableBuilder(
+    column: $table.rewardMonth,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$WalletsTableOrderingComposer get walletId {
     final $$WalletsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -8704,6 +11005,11 @@ class $$TransactionsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get rewardMonth => $composableBuilder(
+    column: $table.rewardMonth,
+    builder: (column) => column,
+  );
 
   $$WalletsTableAnnotationComposer get walletId {
     final $$WalletsTableAnnotationComposer composer = $composerBuilder(
@@ -8850,6 +11156,7 @@ class $$TransactionsTableTableManager
                 Value<String?> note = const Value.absent(),
                 Value<int?> walletId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<String?> rewardMonth = const Value.absent(),
               }) => TransactionsCompanion(
                 id: id,
                 title: title,
@@ -8860,6 +11167,7 @@ class $$TransactionsTableTableManager
                 note: note,
                 walletId: walletId,
                 createdAt: createdAt,
+                rewardMonth: rewardMonth,
               ),
           createCompanionCallback:
               ({
@@ -8872,6 +11180,7 @@ class $$TransactionsTableTableManager
                 Value<String?> note = const Value.absent(),
                 Value<int?> walletId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<String?> rewardMonth = const Value.absent(),
               }) => TransactionsCompanion.insert(
                 id: id,
                 title: title,
@@ -8882,6 +11191,7 @@ class $$TransactionsTableTableManager
                 note: note,
                 walletId: walletId,
                 createdAt: createdAt,
+                rewardMonth: rewardMonth,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -14354,6 +16664,1151 @@ typedef $$SavingsIncomeReminderEventsTableProcessedTableManager =
       SavingsIncomeReminderEventEntry,
       PrefetchHooks Function({bool incomeTransactionId, bool savingsMovementId})
     >;
+typedef $$ExpLedgerTableCreateCompanionBuilder =
+    ExpLedgerCompanion Function({
+      Value<int> id,
+      required String eventKey,
+      required String sourceEventType,
+      Value<int?> sourceRecordId,
+      required int expAmount,
+      required String rewardCategory,
+      Value<String?> rewardMonth,
+      Value<DateTime> createdAt,
+    });
+typedef $$ExpLedgerTableUpdateCompanionBuilder =
+    ExpLedgerCompanion Function({
+      Value<int> id,
+      Value<String> eventKey,
+      Value<String> sourceEventType,
+      Value<int?> sourceRecordId,
+      Value<int> expAmount,
+      Value<String> rewardCategory,
+      Value<String?> rewardMonth,
+      Value<DateTime> createdAt,
+    });
+
+class $$ExpLedgerTableFilterComposer
+    extends Composer<_$AppDatabase, $ExpLedgerTable> {
+  $$ExpLedgerTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get eventKey => $composableBuilder(
+    column: $table.eventKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceEventType => $composableBuilder(
+    column: $table.sourceEventType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sourceRecordId => $composableBuilder(
+    column: $table.sourceRecordId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get expAmount => $composableBuilder(
+    column: $table.expAmount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get rewardCategory => $composableBuilder(
+    column: $table.rewardCategory,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get rewardMonth => $composableBuilder(
+    column: $table.rewardMonth,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ExpLedgerTableOrderingComposer
+    extends Composer<_$AppDatabase, $ExpLedgerTable> {
+  $$ExpLedgerTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get eventKey => $composableBuilder(
+    column: $table.eventKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceEventType => $composableBuilder(
+    column: $table.sourceEventType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sourceRecordId => $composableBuilder(
+    column: $table.sourceRecordId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get expAmount => $composableBuilder(
+    column: $table.expAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get rewardCategory => $composableBuilder(
+    column: $table.rewardCategory,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get rewardMonth => $composableBuilder(
+    column: $table.rewardMonth,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ExpLedgerTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ExpLedgerTable> {
+  $$ExpLedgerTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get eventKey =>
+      $composableBuilder(column: $table.eventKey, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceEventType => $composableBuilder(
+    column: $table.sourceEventType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sourceRecordId => $composableBuilder(
+    column: $table.sourceRecordId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get expAmount =>
+      $composableBuilder(column: $table.expAmount, builder: (column) => column);
+
+  GeneratedColumn<String> get rewardCategory => $composableBuilder(
+    column: $table.rewardCategory,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get rewardMonth => $composableBuilder(
+    column: $table.rewardMonth,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$ExpLedgerTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ExpLedgerTable,
+          ExpLedgerEntry,
+          $$ExpLedgerTableFilterComposer,
+          $$ExpLedgerTableOrderingComposer,
+          $$ExpLedgerTableAnnotationComposer,
+          $$ExpLedgerTableCreateCompanionBuilder,
+          $$ExpLedgerTableUpdateCompanionBuilder,
+          (
+            ExpLedgerEntry,
+            BaseReferences<_$AppDatabase, $ExpLedgerTable, ExpLedgerEntry>,
+          ),
+          ExpLedgerEntry,
+          PrefetchHooks Function()
+        > {
+  $$ExpLedgerTableTableManager(_$AppDatabase db, $ExpLedgerTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ExpLedgerTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ExpLedgerTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ExpLedgerTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> eventKey = const Value.absent(),
+                Value<String> sourceEventType = const Value.absent(),
+                Value<int?> sourceRecordId = const Value.absent(),
+                Value<int> expAmount = const Value.absent(),
+                Value<String> rewardCategory = const Value.absent(),
+                Value<String?> rewardMonth = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => ExpLedgerCompanion(
+                id: id,
+                eventKey: eventKey,
+                sourceEventType: sourceEventType,
+                sourceRecordId: sourceRecordId,
+                expAmount: expAmount,
+                rewardCategory: rewardCategory,
+                rewardMonth: rewardMonth,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String eventKey,
+                required String sourceEventType,
+                Value<int?> sourceRecordId = const Value.absent(),
+                required int expAmount,
+                required String rewardCategory,
+                Value<String?> rewardMonth = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => ExpLedgerCompanion.insert(
+                id: id,
+                eventKey: eventKey,
+                sourceEventType: sourceEventType,
+                sourceRecordId: sourceRecordId,
+                expAmount: expAmount,
+                rewardCategory: rewardCategory,
+                rewardMonth: rewardMonth,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ExpLedgerTable, ExpLedgerEntry>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ExpLedgerTable,
+                    ExpLedgerEntry
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ExpLedgerTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ExpLedgerTable,
+      ExpLedgerEntry,
+      $$ExpLedgerTableFilterComposer,
+      $$ExpLedgerTableOrderingComposer,
+      $$ExpLedgerTableAnnotationComposer,
+      $$ExpLedgerTableCreateCompanionBuilder,
+      $$ExpLedgerTableUpdateCompanionBuilder,
+      (
+        ExpLedgerEntry,
+        BaseReferences<_$AppDatabase, $ExpLedgerTable, ExpLedgerEntry>,
+      ),
+      ExpLedgerEntry,
+      PrefetchHooks Function()
+    >;
+typedef $$MonthlyIncomeExpBucketsTableCreateCompanionBuilder =
+    MonthlyIncomeExpBucketsCompanion Function({
+      required String rewardMonth,
+      Value<int> eligibleIncomeTotal,
+      Value<int> grantedExp,
+      Value<int> adjustmentSeq,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$MonthlyIncomeExpBucketsTableUpdateCompanionBuilder =
+    MonthlyIncomeExpBucketsCompanion Function({
+      Value<String> rewardMonth,
+      Value<int> eligibleIncomeTotal,
+      Value<int> grantedExp,
+      Value<int> adjustmentSeq,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$MonthlyIncomeExpBucketsTableFilterComposer
+    extends Composer<_$AppDatabase, $MonthlyIncomeExpBucketsTable> {
+  $$MonthlyIncomeExpBucketsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get rewardMonth => $composableBuilder(
+    column: $table.rewardMonth,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get eligibleIncomeTotal => $composableBuilder(
+    column: $table.eligibleIncomeTotal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get grantedExp => $composableBuilder(
+    column: $table.grantedExp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get adjustmentSeq => $composableBuilder(
+    column: $table.adjustmentSeq,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MonthlyIncomeExpBucketsTableOrderingComposer
+    extends Composer<_$AppDatabase, $MonthlyIncomeExpBucketsTable> {
+  $$MonthlyIncomeExpBucketsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get rewardMonth => $composableBuilder(
+    column: $table.rewardMonth,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get eligibleIncomeTotal => $composableBuilder(
+    column: $table.eligibleIncomeTotal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get grantedExp => $composableBuilder(
+    column: $table.grantedExp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get adjustmentSeq => $composableBuilder(
+    column: $table.adjustmentSeq,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MonthlyIncomeExpBucketsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MonthlyIncomeExpBucketsTable> {
+  $$MonthlyIncomeExpBucketsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get rewardMonth => $composableBuilder(
+    column: $table.rewardMonth,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get eligibleIncomeTotal => $composableBuilder(
+    column: $table.eligibleIncomeTotal,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get grantedExp => $composableBuilder(
+    column: $table.grantedExp,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get adjustmentSeq => $composableBuilder(
+    column: $table.adjustmentSeq,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$MonthlyIncomeExpBucketsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MonthlyIncomeExpBucketsTable,
+          MonthlyIncomeExpBucketEntry,
+          $$MonthlyIncomeExpBucketsTableFilterComposer,
+          $$MonthlyIncomeExpBucketsTableOrderingComposer,
+          $$MonthlyIncomeExpBucketsTableAnnotationComposer,
+          $$MonthlyIncomeExpBucketsTableCreateCompanionBuilder,
+          $$MonthlyIncomeExpBucketsTableUpdateCompanionBuilder,
+          (
+            MonthlyIncomeExpBucketEntry,
+            BaseReferences<
+              _$AppDatabase,
+              $MonthlyIncomeExpBucketsTable,
+              MonthlyIncomeExpBucketEntry
+            >,
+          ),
+          MonthlyIncomeExpBucketEntry,
+          PrefetchHooks Function()
+        > {
+  $$MonthlyIncomeExpBucketsTableTableManager(
+    _$AppDatabase db,
+    $MonthlyIncomeExpBucketsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MonthlyIncomeExpBucketsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$MonthlyIncomeExpBucketsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$MonthlyIncomeExpBucketsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> rewardMonth = const Value.absent(),
+                Value<int> eligibleIncomeTotal = const Value.absent(),
+                Value<int> grantedExp = const Value.absent(),
+                Value<int> adjustmentSeq = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MonthlyIncomeExpBucketsCompanion(
+                rewardMonth: rewardMonth,
+                eligibleIncomeTotal: eligibleIncomeTotal,
+                grantedExp: grantedExp,
+                adjustmentSeq: adjustmentSeq,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String rewardMonth,
+                Value<int> eligibleIncomeTotal = const Value.absent(),
+                Value<int> grantedExp = const Value.absent(),
+                Value<int> adjustmentSeq = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MonthlyIncomeExpBucketsCompanion.insert(
+                rewardMonth: rewardMonth,
+                eligibleIncomeTotal: eligibleIncomeTotal,
+                grantedExp: grantedExp,
+                adjustmentSeq: adjustmentSeq,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $MonthlyIncomeExpBucketsTable,
+                    MonthlyIncomeExpBucketEntry
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $MonthlyIncomeExpBucketsTable,
+                    MonthlyIncomeExpBucketEntry
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MonthlyIncomeExpBucketsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MonthlyIncomeExpBucketsTable,
+      MonthlyIncomeExpBucketEntry,
+      $$MonthlyIncomeExpBucketsTableFilterComposer,
+      $$MonthlyIncomeExpBucketsTableOrderingComposer,
+      $$MonthlyIncomeExpBucketsTableAnnotationComposer,
+      $$MonthlyIncomeExpBucketsTableCreateCompanionBuilder,
+      $$MonthlyIncomeExpBucketsTableUpdateCompanionBuilder,
+      (
+        MonthlyIncomeExpBucketEntry,
+        BaseReferences<
+          _$AppDatabase,
+          $MonthlyIncomeExpBucketsTable,
+          MonthlyIncomeExpBucketEntry
+        >,
+      ),
+      MonthlyIncomeExpBucketEntry,
+      PrefetchHooks Function()
+    >;
+typedef $$DemonCourtBadgeUnlocksTableCreateCompanionBuilder =
+    DemonCourtBadgeUnlocksCompanion Function({
+      Value<int> rankLevel,
+      required String rankSlug,
+      required DateTime unlockedAt,
+      Value<int> unlockedAtExp,
+      Value<DateTime?> popupShownAt,
+    });
+typedef $$DemonCourtBadgeUnlocksTableUpdateCompanionBuilder =
+    DemonCourtBadgeUnlocksCompanion Function({
+      Value<int> rankLevel,
+      Value<String> rankSlug,
+      Value<DateTime> unlockedAt,
+      Value<int> unlockedAtExp,
+      Value<DateTime?> popupShownAt,
+    });
+
+class $$DemonCourtBadgeUnlocksTableFilterComposer
+    extends Composer<_$AppDatabase, $DemonCourtBadgeUnlocksTable> {
+  $$DemonCourtBadgeUnlocksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get rankLevel => $composableBuilder(
+    column: $table.rankLevel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get rankSlug => $composableBuilder(
+    column: $table.rankSlug,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get unlockedAt => $composableBuilder(
+    column: $table.unlockedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get unlockedAtExp => $composableBuilder(
+    column: $table.unlockedAtExp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get popupShownAt => $composableBuilder(
+    column: $table.popupShownAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DemonCourtBadgeUnlocksTableOrderingComposer
+    extends Composer<_$AppDatabase, $DemonCourtBadgeUnlocksTable> {
+  $$DemonCourtBadgeUnlocksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get rankLevel => $composableBuilder(
+    column: $table.rankLevel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get rankSlug => $composableBuilder(
+    column: $table.rankSlug,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get unlockedAt => $composableBuilder(
+    column: $table.unlockedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get unlockedAtExp => $composableBuilder(
+    column: $table.unlockedAtExp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get popupShownAt => $composableBuilder(
+    column: $table.popupShownAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DemonCourtBadgeUnlocksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DemonCourtBadgeUnlocksTable> {
+  $$DemonCourtBadgeUnlocksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get rankLevel =>
+      $composableBuilder(column: $table.rankLevel, builder: (column) => column);
+
+  GeneratedColumn<String> get rankSlug =>
+      $composableBuilder(column: $table.rankSlug, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get unlockedAt => $composableBuilder(
+    column: $table.unlockedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get unlockedAtExp => $composableBuilder(
+    column: $table.unlockedAtExp,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get popupShownAt => $composableBuilder(
+    column: $table.popupShownAt,
+    builder: (column) => column,
+  );
+}
+
+class $$DemonCourtBadgeUnlocksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DemonCourtBadgeUnlocksTable,
+          DemonCourtBadgeUnlockEntry,
+          $$DemonCourtBadgeUnlocksTableFilterComposer,
+          $$DemonCourtBadgeUnlocksTableOrderingComposer,
+          $$DemonCourtBadgeUnlocksTableAnnotationComposer,
+          $$DemonCourtBadgeUnlocksTableCreateCompanionBuilder,
+          $$DemonCourtBadgeUnlocksTableUpdateCompanionBuilder,
+          (
+            DemonCourtBadgeUnlockEntry,
+            BaseReferences<
+              _$AppDatabase,
+              $DemonCourtBadgeUnlocksTable,
+              DemonCourtBadgeUnlockEntry
+            >,
+          ),
+          DemonCourtBadgeUnlockEntry,
+          PrefetchHooks Function()
+        > {
+  $$DemonCourtBadgeUnlocksTableTableManager(
+    _$AppDatabase db,
+    $DemonCourtBadgeUnlocksTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DemonCourtBadgeUnlocksTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$DemonCourtBadgeUnlocksTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$DemonCourtBadgeUnlocksTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> rankLevel = const Value.absent(),
+                Value<String> rankSlug = const Value.absent(),
+                Value<DateTime> unlockedAt = const Value.absent(),
+                Value<int> unlockedAtExp = const Value.absent(),
+                Value<DateTime?> popupShownAt = const Value.absent(),
+              }) => DemonCourtBadgeUnlocksCompanion(
+                rankLevel: rankLevel,
+                rankSlug: rankSlug,
+                unlockedAt: unlockedAt,
+                unlockedAtExp: unlockedAtExp,
+                popupShownAt: popupShownAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> rankLevel = const Value.absent(),
+                required String rankSlug,
+                required DateTime unlockedAt,
+                Value<int> unlockedAtExp = const Value.absent(),
+                Value<DateTime?> popupShownAt = const Value.absent(),
+              }) => DemonCourtBadgeUnlocksCompanion.insert(
+                rankLevel: rankLevel,
+                rankSlug: rankSlug,
+                unlockedAt: unlockedAt,
+                unlockedAtExp: unlockedAtExp,
+                popupShownAt: popupShownAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $DemonCourtBadgeUnlocksTable,
+                    DemonCourtBadgeUnlockEntry
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $DemonCourtBadgeUnlocksTable,
+                    DemonCourtBadgeUnlockEntry
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DemonCourtBadgeUnlocksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DemonCourtBadgeUnlocksTable,
+      DemonCourtBadgeUnlockEntry,
+      $$DemonCourtBadgeUnlocksTableFilterComposer,
+      $$DemonCourtBadgeUnlocksTableOrderingComposer,
+      $$DemonCourtBadgeUnlocksTableAnnotationComposer,
+      $$DemonCourtBadgeUnlocksTableCreateCompanionBuilder,
+      $$DemonCourtBadgeUnlocksTableUpdateCompanionBuilder,
+      (
+        DemonCourtBadgeUnlockEntry,
+        BaseReferences<
+          _$AppDatabase,
+          $DemonCourtBadgeUnlocksTable,
+          DemonCourtBadgeUnlockEntry
+        >,
+      ),
+      DemonCourtBadgeUnlockEntry,
+      PrefetchHooks Function()
+    >;
+typedef $$DemonCourtBackfillRunsTableCreateCompanionBuilder =
+    DemonCourtBackfillRunsCompanion Function({
+      required String backfillVersion,
+      required String status,
+      Value<int> historicalExpEarned,
+      Value<int> fixedExpEarned,
+      Value<int> incomeExpEarned,
+      Value<int> previousLifetimeExp,
+      Value<int> finalLifetimeExp,
+      Value<int> previousRankLevel,
+      Value<int> newRankLevel,
+      Value<String> newlyUnlockedLevelsCsv,
+      Value<int> processedEligibleCount,
+      required DateTime completedAt,
+      Value<DateTime?> acknowledgedAt,
+      Value<int> rowid,
+    });
+typedef $$DemonCourtBackfillRunsTableUpdateCompanionBuilder =
+    DemonCourtBackfillRunsCompanion Function({
+      Value<String> backfillVersion,
+      Value<String> status,
+      Value<int> historicalExpEarned,
+      Value<int> fixedExpEarned,
+      Value<int> incomeExpEarned,
+      Value<int> previousLifetimeExp,
+      Value<int> finalLifetimeExp,
+      Value<int> previousRankLevel,
+      Value<int> newRankLevel,
+      Value<String> newlyUnlockedLevelsCsv,
+      Value<int> processedEligibleCount,
+      Value<DateTime> completedAt,
+      Value<DateTime?> acknowledgedAt,
+      Value<int> rowid,
+    });
+
+class $$DemonCourtBackfillRunsTableFilterComposer
+    extends Composer<_$AppDatabase, $DemonCourtBackfillRunsTable> {
+  $$DemonCourtBackfillRunsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get backfillVersion => $composableBuilder(
+    column: $table.backfillVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get historicalExpEarned => $composableBuilder(
+    column: $table.historicalExpEarned,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fixedExpEarned => $composableBuilder(
+    column: $table.fixedExpEarned,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get incomeExpEarned => $composableBuilder(
+    column: $table.incomeExpEarned,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get previousLifetimeExp => $composableBuilder(
+    column: $table.previousLifetimeExp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get finalLifetimeExp => $composableBuilder(
+    column: $table.finalLifetimeExp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get previousRankLevel => $composableBuilder(
+    column: $table.previousRankLevel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get newRankLevel => $composableBuilder(
+    column: $table.newRankLevel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get newlyUnlockedLevelsCsv => $composableBuilder(
+    column: $table.newlyUnlockedLevelsCsv,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get processedEligibleCount => $composableBuilder(
+    column: $table.processedEligibleCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get acknowledgedAt => $composableBuilder(
+    column: $table.acknowledgedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DemonCourtBackfillRunsTableOrderingComposer
+    extends Composer<_$AppDatabase, $DemonCourtBackfillRunsTable> {
+  $$DemonCourtBackfillRunsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get backfillVersion => $composableBuilder(
+    column: $table.backfillVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get historicalExpEarned => $composableBuilder(
+    column: $table.historicalExpEarned,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fixedExpEarned => $composableBuilder(
+    column: $table.fixedExpEarned,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get incomeExpEarned => $composableBuilder(
+    column: $table.incomeExpEarned,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get previousLifetimeExp => $composableBuilder(
+    column: $table.previousLifetimeExp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get finalLifetimeExp => $composableBuilder(
+    column: $table.finalLifetimeExp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get previousRankLevel => $composableBuilder(
+    column: $table.previousRankLevel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get newRankLevel => $composableBuilder(
+    column: $table.newRankLevel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get newlyUnlockedLevelsCsv => $composableBuilder(
+    column: $table.newlyUnlockedLevelsCsv,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get processedEligibleCount => $composableBuilder(
+    column: $table.processedEligibleCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get acknowledgedAt => $composableBuilder(
+    column: $table.acknowledgedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DemonCourtBackfillRunsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DemonCourtBackfillRunsTable> {
+  $$DemonCourtBackfillRunsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get backfillVersion => $composableBuilder(
+    column: $table.backfillVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<int> get historicalExpEarned => $composableBuilder(
+    column: $table.historicalExpEarned,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get fixedExpEarned => $composableBuilder(
+    column: $table.fixedExpEarned,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get incomeExpEarned => $composableBuilder(
+    column: $table.incomeExpEarned,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get previousLifetimeExp => $composableBuilder(
+    column: $table.previousLifetimeExp,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get finalLifetimeExp => $composableBuilder(
+    column: $table.finalLifetimeExp,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get previousRankLevel => $composableBuilder(
+    column: $table.previousRankLevel,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get newRankLevel => $composableBuilder(
+    column: $table.newRankLevel,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get newlyUnlockedLevelsCsv => $composableBuilder(
+    column: $table.newlyUnlockedLevelsCsv,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get processedEligibleCount => $composableBuilder(
+    column: $table.processedEligibleCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get acknowledgedAt => $composableBuilder(
+    column: $table.acknowledgedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$DemonCourtBackfillRunsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DemonCourtBackfillRunsTable,
+          DemonCourtBackfillRunEntry,
+          $$DemonCourtBackfillRunsTableFilterComposer,
+          $$DemonCourtBackfillRunsTableOrderingComposer,
+          $$DemonCourtBackfillRunsTableAnnotationComposer,
+          $$DemonCourtBackfillRunsTableCreateCompanionBuilder,
+          $$DemonCourtBackfillRunsTableUpdateCompanionBuilder,
+          (
+            DemonCourtBackfillRunEntry,
+            BaseReferences<
+              _$AppDatabase,
+              $DemonCourtBackfillRunsTable,
+              DemonCourtBackfillRunEntry
+            >,
+          ),
+          DemonCourtBackfillRunEntry,
+          PrefetchHooks Function()
+        > {
+  $$DemonCourtBackfillRunsTableTableManager(
+    _$AppDatabase db,
+    $DemonCourtBackfillRunsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DemonCourtBackfillRunsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$DemonCourtBackfillRunsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$DemonCourtBackfillRunsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> backfillVersion = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<int> historicalExpEarned = const Value.absent(),
+                Value<int> fixedExpEarned = const Value.absent(),
+                Value<int> incomeExpEarned = const Value.absent(),
+                Value<int> previousLifetimeExp = const Value.absent(),
+                Value<int> finalLifetimeExp = const Value.absent(),
+                Value<int> previousRankLevel = const Value.absent(),
+                Value<int> newRankLevel = const Value.absent(),
+                Value<String> newlyUnlockedLevelsCsv = const Value.absent(),
+                Value<int> processedEligibleCount = const Value.absent(),
+                Value<DateTime> completedAt = const Value.absent(),
+                Value<DateTime?> acknowledgedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DemonCourtBackfillRunsCompanion(
+                backfillVersion: backfillVersion,
+                status: status,
+                historicalExpEarned: historicalExpEarned,
+                fixedExpEarned: fixedExpEarned,
+                incomeExpEarned: incomeExpEarned,
+                previousLifetimeExp: previousLifetimeExp,
+                finalLifetimeExp: finalLifetimeExp,
+                previousRankLevel: previousRankLevel,
+                newRankLevel: newRankLevel,
+                newlyUnlockedLevelsCsv: newlyUnlockedLevelsCsv,
+                processedEligibleCount: processedEligibleCount,
+                completedAt: completedAt,
+                acknowledgedAt: acknowledgedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String backfillVersion,
+                required String status,
+                Value<int> historicalExpEarned = const Value.absent(),
+                Value<int> fixedExpEarned = const Value.absent(),
+                Value<int> incomeExpEarned = const Value.absent(),
+                Value<int> previousLifetimeExp = const Value.absent(),
+                Value<int> finalLifetimeExp = const Value.absent(),
+                Value<int> previousRankLevel = const Value.absent(),
+                Value<int> newRankLevel = const Value.absent(),
+                Value<String> newlyUnlockedLevelsCsv = const Value.absent(),
+                Value<int> processedEligibleCount = const Value.absent(),
+                required DateTime completedAt,
+                Value<DateTime?> acknowledgedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DemonCourtBackfillRunsCompanion.insert(
+                backfillVersion: backfillVersion,
+                status: status,
+                historicalExpEarned: historicalExpEarned,
+                fixedExpEarned: fixedExpEarned,
+                incomeExpEarned: incomeExpEarned,
+                previousLifetimeExp: previousLifetimeExp,
+                finalLifetimeExp: finalLifetimeExp,
+                previousRankLevel: previousRankLevel,
+                newRankLevel: newRankLevel,
+                newlyUnlockedLevelsCsv: newlyUnlockedLevelsCsv,
+                processedEligibleCount: processedEligibleCount,
+                completedAt: completedAt,
+                acknowledgedAt: acknowledgedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $DemonCourtBackfillRunsTable,
+                    DemonCourtBackfillRunEntry
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $DemonCourtBackfillRunsTable,
+                    DemonCourtBackfillRunEntry
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DemonCourtBackfillRunsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DemonCourtBackfillRunsTable,
+      DemonCourtBackfillRunEntry,
+      $$DemonCourtBackfillRunsTableFilterComposer,
+      $$DemonCourtBackfillRunsTableOrderingComposer,
+      $$DemonCourtBackfillRunsTableAnnotationComposer,
+      $$DemonCourtBackfillRunsTableCreateCompanionBuilder,
+      $$DemonCourtBackfillRunsTableUpdateCompanionBuilder,
+      (
+        DemonCourtBackfillRunEntry,
+        BaseReferences<
+          _$AppDatabase,
+          $DemonCourtBackfillRunsTable,
+          DemonCourtBackfillRunEntry
+        >,
+      ),
+      DemonCourtBackfillRunEntry,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -14392,5 +17847,22 @@ class $AppDatabaseManager {
       $$SavingsIncomeReminderEventsTableTableManager(
         _db,
         _db.savingsIncomeReminderEvents,
+      );
+  $$ExpLedgerTableTableManager get expLedger =>
+      $$ExpLedgerTableTableManager(_db, _db.expLedger);
+  $$MonthlyIncomeExpBucketsTableTableManager get monthlyIncomeExpBuckets =>
+      $$MonthlyIncomeExpBucketsTableTableManager(
+        _db,
+        _db.monthlyIncomeExpBuckets,
+      );
+  $$DemonCourtBadgeUnlocksTableTableManager get demonCourtBadgeUnlocks =>
+      $$DemonCourtBadgeUnlocksTableTableManager(
+        _db,
+        _db.demonCourtBadgeUnlocks,
+      );
+  $$DemonCourtBackfillRunsTableTableManager get demonCourtBackfillRuns =>
+      $$DemonCourtBackfillRunsTableTableManager(
+        _db,
+        _db.demonCourtBackfillRuns,
       );
 }

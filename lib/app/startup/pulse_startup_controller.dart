@@ -7,6 +7,7 @@ import '../../core/database/database_provider.dart';
 import '../../core/notifications/mika_reminder_notification_service.dart';
 import '../../features/backup/application/pulse_backup_scheduler.dart';
 import '../../features/backup/application/pulse_backup_service.dart';
+import '../../features/demon_court/application/demon_court_historical_backfill_service.dart';
 import '../../features/loans/data/loan_provider.dart';
 
 enum PulseStartupStatus { initializing, ready, error }
@@ -87,13 +88,24 @@ Future<void> runMikaPulseStartup(Ref ref) async {
     }
   }
 
-  // Database availability is essential; notifications and backup scheduling
-  // are non-fatal local services that initialize in parallel.
+  Future<void> initHistoricalExpBackfill() async {
+    try {
+      await DemonCourtHistoricalBackfillService.runIfNeeded(database);
+    } catch (error, stackTrace) {
+      debugPrint('Demon Court historical EXP backfill failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+  }
+
+  // Database availability is essential; notifications, backup scheduling, and
+  // one-time historical EXP reconciliation run locally in parallel so Home
+  // immediately reflects the reconciled Demon Court progression.
   await Future.wait<void>([
     database.select(database.appProfiles).get().then((_) {}),
     initBackupScheduler(),
     initNotifications(),
     initLoanReminders(),
+    initHistoricalExpBackfill(),
   ]);
 
   // Recover a missed daily cloud backup asynchronously AFTER local startup

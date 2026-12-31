@@ -3,11 +3,14 @@ import 'package:drift/drift.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/finance/wallet_ledger_helper.dart';
 import '../../../core/utils/currency_formatter.dart';
+import '../../demon_court/data/demon_court_exp_engine.dart';
+import '../../demon_court/domain/demon_court_models.dart';
 
 class TransactionRepository {
   final AppDatabase _database;
+  final void Function(DemonCourtExpOutcome outcome)? onExpOutcome;
 
-  TransactionRepository(this._database);
+  TransactionRepository(this._database, {this.onExpOutcome});
 
   // Watch all transactions, newest first with deterministic ID tiebreaker.
   Stream<List<TransactionEntry>> watchTransactions() {
@@ -30,6 +33,7 @@ class TransactionRepository {
     required DateTime transactionDate,
     required int walletId,
     String? note,
+    DateTime? createdAtOverride,
   }) async {
     _validateTransaction(
       title: title,
@@ -40,7 +44,9 @@ class TransactionRepository {
 
     await _validateWallet(walletId);
 
-    return _database.transaction(() async {
+    late DemonCourtExpOutcome expOutcome;
+
+    final transactionId = await _database.transaction(() async {
       if (type == 'expense') {
         await WalletLedgerHelper.assertSavingsWalletAllocationIntegrity(
           _database,
@@ -48,6 +54,11 @@ class TransactionRepository {
           balanceDelta: -amount,
         );
       }
+
+      final persistedCreatedAt = createdAtOverride ?? DateTime.now();
+      final rewardMonth = type == 'income'
+          ? DemonCourtCalculator.formatLocalMonthKey(persistedCreatedAt)
+          : null;
 
       final transactionId = await _database
           .into(_database.transactions)
@@ -60,6 +71,8 @@ class TransactionRepository {
               transactionDate: transactionDate,
               walletId: Value(walletId),
               note: Value(_normalizeNote(note)),
+              createdAt: Value(persistedCreatedAt),
+              rewardMonth: Value(rewardMonth),
             ),
           );
 
@@ -75,10 +88,30 @@ class TransactionRepository {
           category: category,
           transactionDate: transactionDate,
         );
+        expOutcome = await DemonCourtExpEngine.awardFixedRecordExp(
+          _database,
+          eventKey: DemonCourtExpEngine.expenseEventKey(transactionId),
+          sourceEventType: 'expense',
+          sourceRecordId: transactionId,
+          now: persistedCreatedAt,
+        );
+      } else {
+        expOutcome = await DemonCourtExpEngine.reconcileMonthlyIncomeExp(
+          _database,
+          rewardMonth: rewardMonth!,
+          sourceRecordId: transactionId,
+          now: persistedCreatedAt,
+        );
       }
 
       return transactionId;
     });
+
+    if (expOutcome.hasPositiveReward) {
+      onExpOutcome?.call(expOutcome);
+    }
+
+    return transactionId;
   }
 
   Future<void> _createTransactionNotification({
@@ -222,19 +255,45 @@ class TransactionRepository {
         }
       }
 
-      return (_database.update(
-        _database.transactions,
-      )..where((t) => t.id.equals(id))).write(
-        TransactionsCompanion(
-          title: Value(title.trim()),
-          amount: Value(amount),
-          type: Value(type),
-          category: Value(category),
-          transactionDate: Value(transactionDate),
-          walletId: Value(walletId),
-          note: Value(_normalizeNote(note)),
-        ),
-      );
+      final updatedCount =
+          await (_database.update(
+            _database.transactions,
+          )..where((t) => t.id.equals(id))).write(
+            TransactionsCompanion(
+              title: Value(title.trim()),
+              amount: Value(amount),
+              type: Value(type),
+              category: Value(category),
+              transactionDate: Value(transactionDate),
+              walletId: Value(walletId),
+              note: Value(_normalizeNote(note)),
+            ),
+          );
+
+      // Reconcile Demon Court EXP without allowing edits or date changes to
+      // fabricate new rewards or move an income record across reward months.
+      if (existing != null) {
+        if (existing.type == 'income' && existing.rewardMonth != null) {
+          if (type != 'income' || amount != existing.amount) {
+            await DemonCourtExpEngine.reconcileMonthlyIncomeExp(
+              _database,
+              rewardMonth: existing.rewardMonth!,
+              sourceRecordId: id,
+              isCorrection: true,
+            );
+          }
+        } else if (existing.type == 'expense' && type != 'expense') {
+          await DemonCourtExpEngine.reverseFixedRecordExp(
+            _database,
+            originalEventKey: DemonCourtExpEngine.expenseEventKey(id),
+            reversalEventKey: DemonCourtExpEngine.expenseReversalKey(id),
+            sourceEventType: 'expense_reversal',
+            sourceRecordId: id,
+          );
+        }
+      }
+
+      return updatedCount;
     });
   }
 
@@ -254,9 +313,30 @@ class TransactionRepository {
         );
       }
 
-      return (_database.delete(
+      final deletedCount = await (_database.delete(
         _database.transactions,
       )..where((t) => t.id.equals(id))).go();
+
+      if (existing != null && deletedCount > 0) {
+        if (existing.type == 'expense') {
+          await DemonCourtExpEngine.reverseFixedRecordExp(
+            _database,
+            originalEventKey: DemonCourtExpEngine.expenseEventKey(id),
+            reversalEventKey: DemonCourtExpEngine.expenseReversalKey(id),
+            sourceEventType: 'expense_reversal',
+            sourceRecordId: id,
+          );
+        } else if (existing.type == 'income' && existing.rewardMonth != null) {
+          await DemonCourtExpEngine.reconcileMonthlyIncomeExp(
+            _database,
+            rewardMonth: existing.rewardMonth!,
+            sourceRecordId: id,
+            isCorrection: true,
+          );
+        }
+      }
+
+      return deletedCount;
     });
   }
 
