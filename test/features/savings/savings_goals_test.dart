@@ -858,7 +858,7 @@ void main() {
     });
 
     testWidgets(
-      'recording ordinary income triggers Time to save!, performs real transfer on confirm, and displays one logical Savings Contribution item in Activity',
+      'recording ordinary income triggers Time to save!, performs real transfer on confirm, excludes internal transfer from Activity while preserving wallet transfer history',
       (tester) async {
         final savingsRepo = SavingsRepository(db);
         final goalId = await savingsRepo.createGoal(
@@ -940,36 +940,19 @@ void main() {
         await tester.pump(const Duration(seconds: 4));
         await tester.pumpAndSettle();
 
-        // Switch to Activity -> single logical "Savings Contribution" item appears!
+        // Switch to Activity -> ordinary income appears, while internal
+        // Main Wallet -> Emergency Savings transfer is excluded from Activity
+        // (and remains recorded in the transfers ledger for Wallets).
         await tester.tap(find.text('Activity'));
         await tester.pumpAndSettle();
 
         final transfers = await db.select(db.transfers).get();
         expect(transfers, hasLength(1));
-        final transferTile = find.byKey(
-          ValueKey('activity-savings-transfer-${transfers.single.id}'),
-        );
-        await tester.scrollUntilVisible(
-          transferTile,
-          200,
-          scrollable: find
-              .descendant(
-                of: find.byKey(const PageStorageKey<String>('activity-list')),
-                matching: find.byType(Scrollable),
-              )
-              .first,
-        );
-        expect(transferTile, findsOneWidget);
-        expect(find.text('Savings Contribution'), findsOneWidget);
-        expect(find.text('Main Wallet → Emergency Savings'), findsOneWidget);
+        expect(find.text('Savings Contribution'), findsNothing);
+        expect(find.text('Main Wallet → Emergency Savings'), findsNothing);
 
         // Open SavingsPage -> verify Savings Wallets section & duplicate buttons are REMOVED,
         // and Total Savings = Rp 2,500,000 (500k allocated + 2,000k unallocated, zero double-count).
-        await tester.drag(
-          find.byKey(const PageStorageKey<String>('activity-list')),
-          const Offset(0, 400),
-        );
-        await tester.pumpAndSettle();
         await tester.tap(
           find.byKey(const ValueKey('activity-savings-entry-card')),
         );

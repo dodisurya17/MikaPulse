@@ -1155,19 +1155,20 @@ void main() {
             type: 'bank',
             currentBalance: 2000000,
           );
+          final now = DateTime.now();
           final loanId = await loanRepo.createLoan(
             borrowerName: 'Citra Dewi',
             amount: 500000,
             sourceWalletId: walletId,
-            loanDate: DateTime(2026, 12, 10, 9, 0),
-            dueDate: DateTime(2026, 12, 28, 9, 0),
+            loanDate: now.subtract(const Duration(days: 5)),
+            dueDate: now.add(const Duration(days: 10)),
             note: 'Pinjam laptop repair',
           );
           await loanRepo.recordRepayment(
             loanId: loanId,
             destinationWalletId: walletId,
             amount: 200000,
-            repaymentDate: DateTime(2026, 12, 14, 15, 0),
+            repaymentDate: now.subtract(const Duration(days: 2)),
           );
 
           final theme = AppTheme.themeDataFor(presetId);
