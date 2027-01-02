@@ -15,7 +15,7 @@ class PulseApp extends ConsumerWidget {
 
     return MaterialApp.router(
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      supportedLocales: const [Locale('en', 'US')],
+      supportedLocales: const [Locale('en', 'US'), Locale('id', 'ID')],
       title: 'Mika Pulse',
       debugShowCheckedModeBanner: false,
       theme: activeTheme,

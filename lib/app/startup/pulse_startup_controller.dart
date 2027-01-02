@@ -10,6 +10,7 @@ import '../../features/backup/application/pulse_backup_service.dart';
 import '../../features/demon_court/application/demon_court_historical_backfill_service.dart';
 import '../../features/demon_court/data/demon_court_progression_engine.dart';
 import '../../features/loans/data/loan_provider.dart';
+import '../../features/my_bike/data/my_bike_provider.dart';
 
 enum PulseStartupStatus { initializing, ready, error }
 
@@ -89,6 +90,15 @@ Future<void> runMikaPulseStartup(Ref ref) async {
     }
   }
 
+  Future<void> initMyBikeReminders() async {
+    try {
+      await ref.read(myBikeRepositoryProvider).resyncReminders();
+    } catch (error, stackTrace) {
+      debugPrint('My Bike reminder resync failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+  }
+
   Future<void> initHistoricalExpBackfill() async {
     try {
       await DemonCourtHistoricalBackfillService.runIfNeeded(database);
@@ -107,6 +117,7 @@ Future<void> runMikaPulseStartup(Ref ref) async {
     initBackupScheduler(),
     initNotifications(),
     initLoanReminders(),
+    initMyBikeReminders(),
     initHistoricalExpBackfill(),
   ]);
 

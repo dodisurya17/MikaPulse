@@ -4,10 +4,12 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../app/router/pulse_navigator.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../app/theme/pulse_theme_provider.dart';
 import '../../../backup/presentation/pages/backup_page.dart';
 import '../../../demon_court/presentation/widgets/demon_court_profile_card.dart';
+import '../../../my_bike/presentation/pages/my_bike_dashboard_page.dart';
 import '../../../notifications/presentation/widgets/pulse_notification_settings_card.dart';
 import '../../../../shared/widgets/pulse_style_backdrop.dart';
 import '../../../../shared/widgets/pulse_toast.dart';
@@ -261,15 +263,33 @@ class ProfilePage extends ConsumerWidget {
   }
 
   void _openAppearancePage(BuildContext context) {
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const AppearancePage()));
+    unawaited(
+      PulseNavigator.push<void>(
+        context,
+        routePath: PulseRoutes.appearance,
+        fallbackBuilder: (_) => const AppearancePage(),
+      ),
+    );
   }
 
   void _openBackupPage(BuildContext context) {
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const BackupPage()));
+    unawaited(
+      PulseNavigator.push<void>(
+        context,
+        routePath: PulseRoutes.backup,
+        fallbackBuilder: (_) => const BackupPage(),
+      ),
+    );
+  }
+
+  void _openMyBikePage(BuildContext context) {
+    unawaited(
+      PulseNavigator.push<void>(
+        context,
+        routePath: PulseRoutes.myBike,
+        fallbackBuilder: (_) => const MyBikeDashboardPage(),
+      ),
+    );
   }
 
   @override
@@ -333,6 +353,13 @@ class ProfilePage extends ConsumerWidget {
                 title: 'My Wallets',
                 subtitle: 'Manage cash, bank accounts, and e-wallets.',
                 onTap: onOpenWallets,
+              ),
+              const SizedBox(height: 10),
+              _ProfileMenuItem(
+                icon: Icons.two_wheeler_rounded,
+                title: 'My Bike',
+                subtitle: 'Odometer checkpoints, GPS rides & maintenance.',
+                onTap: () => _openMyBikePage(context),
               ),
               const SizedBox(height: 24),
               const _SectionLabel('Data & backup'),

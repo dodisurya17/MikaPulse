@@ -26,6 +26,11 @@ import 'demon_court_achievements.dart';
 import 'demon_court_streak_days.dart';
 import 'demon_court_streak_state.dart';
 import 'demon_court_profile_cosmetics.dart';
+import 'bike_profiles.dart';
+import 'bike_odometer_checkpoints.dart';
+import 'bike_gps_rides.dart';
+import 'bike_maintenance_schedules.dart';
+import 'bike_maintenance_logs.dart';
 
 part 'app_database.g.dart';
 
@@ -54,6 +59,11 @@ part 'app_database.g.dart';
     DemonCourtStreakDays,
     DemonCourtStreakState,
     DemonCourtProfileCosmetics,
+    BikeProfiles,
+    BikeOdometerCheckpoints,
+    BikeGpsRides,
+    BikeMaintenanceSchedules,
+    BikeMaintenanceLogs,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -62,7 +72,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 16;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -416,6 +426,77 @@ class AppDatabase extends _$AppDatabase {
         await customStatement(
           'CREATE INDEX IF NOT EXISTS idx_dc_achievements_category '
           'ON demon_court_achievements (category)',
+        );
+      }
+
+      if (from < 16) {
+        // Additive, non-destructive tables for My Bike Ride & Maintenance
+        // Tracker with authoritative weekly manual odometer checkpoints and
+        // supplementary GPS ride reconciliation.
+        await _createTableIfMissing(
+          tableName: 'bike_profiles',
+          createAction: () => m.createTable(bikeProfiles),
+        );
+        await _createTableIfMissing(
+          tableName: 'bike_odometer_checkpoints',
+          createAction: () => m.createTable(bikeOdometerCheckpoints),
+        );
+        await _createTableIfMissing(
+          tableName: 'bike_gps_rides',
+          createAction: () => m.createTable(bikeGpsRides),
+        );
+        await _createTableIfMissing(
+          tableName: 'bike_maintenance_schedules',
+          createAction: () => m.createTable(bikeMaintenanceSchedules),
+        );
+        await _createTableIfMissing(
+          tableName: 'bike_maintenance_logs',
+          createAction: () => m.createTable(bikeMaintenanceLogs),
+        );
+
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_bike_checkpoints_bike '
+          'ON bike_odometer_checkpoints (bike_id)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_bike_checkpoints_reading_at '
+          'ON bike_odometer_checkpoints (reading_at)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_bike_checkpoints_source '
+          'ON bike_odometer_checkpoints (source)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_bike_gps_rides_bike '
+          'ON bike_gps_rides (bike_id)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_bike_gps_rides_started_at '
+          'ON bike_gps_rides (started_at)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_bike_gps_rides_ended_at '
+          'ON bike_gps_rides (ended_at)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_bike_maint_schedules_bike '
+          'ON bike_maintenance_schedules (bike_id)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_bike_maint_schedules_archived '
+          'ON bike_maintenance_schedules (is_archived)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_bike_maint_logs_schedule '
+          'ON bike_maintenance_logs (schedule_id)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_bike_maint_logs_bike '
+          'ON bike_maintenance_logs (bike_id)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_bike_maint_logs_date '
+          'ON bike_maintenance_logs (service_date)',
         );
       }
     },

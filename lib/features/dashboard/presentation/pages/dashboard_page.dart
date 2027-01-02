@@ -10,6 +10,7 @@ import '../../../profile/data/profile_media_provider.dart';
 import '../../data/dashboard_summary_provider.dart';
 import '../../../demon_court/presentation/widgets/demon_court_home_summary_card.dart';
 import '../../../loans/presentation/widgets/outstanding_loans_card.dart';
+import '../../../my_bike/presentation/widgets/my_bike_home_summary_card.dart';
 import '../../../savings/presentation/widgets/savings_goals_summary_card.dart';
 import '../../../mika_corner/presentation/widgets/mika_corner_card.dart';
 import '../widgets/dashboard_budget_section.dart';
@@ -91,6 +92,8 @@ class DashboardPage extends ConsumerWidget {
                     const RepaintBoundary(child: OutstandingLoansCard()),
                     SizedBox(height: gap * 0.72),
                     const RepaintBoundary(child: SavingsGoalsSummaryCard()),
+                    SizedBox(height: gap * 0.72),
+                    const RepaintBoundary(child: MyBikeHomeSummaryCard()),
                     SizedBox(height: gap * 0.72),
                     const RepaintBoundary(child: DemonCourtHomeSummaryCard()),
                     SizedBox(height: gap),

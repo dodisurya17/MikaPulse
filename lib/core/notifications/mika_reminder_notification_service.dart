@@ -7,6 +7,7 @@ import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'package:myfinance/features/mika_corner/domain/mika_corner_notification_plan.dart';
+import 'package:myfinance/features/my_bike/application/my_bike_reminder_scheduler.dart';
 
 /// The user's persisted reminder preference and the current Android permission.
 class MikaReminderStatus {
@@ -72,8 +73,12 @@ class MikaReminderNotificationService {
 
   VoidCallback? _onReminderTap;
   VoidCallback? _onCornerNotificationTap;
+  VoidCallback? _onMyBikeOdometerTap;
+  VoidCallback? _onMyBikeMaintenanceTap;
   bool _pendingReminderTap = false;
   bool _pendingCornerNotificationTap = false;
+  bool _pendingMyBikeOdometerTap = false;
+  bool _pendingMyBikeMaintenanceTap = false;
   bool _isInitialized = false;
 
   bool get _isAndroid =>
@@ -98,10 +103,19 @@ class MikaReminderNotificationService {
     final launchDetails = await _plugin.getNotificationAppLaunchDetails();
     final launchResponse = launchDetails?.notificationResponse;
     if (launchDetails?.didNotificationLaunchApp == true) {
-      if (launchResponse?.payload == _payload) {
+      final launchPayload = launchResponse?.payload;
+      if (launchPayload == _payload) {
         _pendingReminderTap = true;
-      } else if (launchResponse?.payload == _cornerPayload) {
+      } else if (launchPayload == _cornerPayload) {
         _pendingCornerNotificationTap = true;
+      } else if (launchPayload ==
+          AndroidMyBikeReminderScheduler.odometerPayload) {
+        _pendingMyBikeOdometerTap = true;
+      } else if (launchPayload != null &&
+          launchPayload.startsWith(
+            AndroidMyBikeReminderScheduler.maintenancePayloadPrefix,
+          )) {
+        _pendingMyBikeMaintenanceTap = true;
       }
     }
 
@@ -347,6 +361,28 @@ class MikaReminderNotificationService {
     }
   }
 
+  void setOnMyBikeOdometerTap(VoidCallback? callback) {
+    _onMyBikeOdometerTap = callback;
+
+    if (callback != null && _pendingMyBikeOdometerTap) {
+      _pendingMyBikeOdometerTap = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _onMyBikeOdometerTap?.call();
+      });
+    }
+  }
+
+  void setOnMyBikeMaintenanceTap(VoidCallback? callback) {
+    _onMyBikeMaintenanceTap = callback;
+
+    if (callback != null && _pendingMyBikeMaintenanceTap) {
+      _pendingMyBikeMaintenanceTap = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _onMyBikeMaintenanceTap?.call();
+      });
+    }
+  }
+
   AndroidFlutterLocalNotificationsPlugin? get _androidPlugin => _plugin
       .resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin
@@ -530,7 +566,31 @@ class MikaReminderNotificationService {
   }
 
   void _onNotificationResponse(NotificationResponse response) {
-    if (response.payload == _cornerPayload) {
+    final payload = response.payload;
+    if (payload == AndroidMyBikeReminderScheduler.odometerPayload) {
+      final callback = _onMyBikeOdometerTap;
+      if (callback == null) {
+        _pendingMyBikeOdometerTap = true;
+        return;
+      }
+      callback();
+      return;
+    }
+
+    if (payload != null &&
+        payload.startsWith(
+          AndroidMyBikeReminderScheduler.maintenancePayloadPrefix,
+        )) {
+      final callback = _onMyBikeMaintenanceTap;
+      if (callback == null) {
+        _pendingMyBikeMaintenanceTap = true;
+        return;
+      }
+      callback();
+      return;
+    }
+
+    if (payload == _cornerPayload) {
       final callback = _onCornerNotificationTap;
       if (callback == null) {
         _pendingCornerNotificationTap = true;
@@ -540,7 +600,7 @@ class MikaReminderNotificationService {
       return;
     }
 
-    if (response.payload != _payload) return;
+    if (payload != _payload) return;
 
     final callback = _onReminderTap;
     if (callback == null) {

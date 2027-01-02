@@ -11551,6 +11551,3816 @@ class DemonCourtProfileCosmeticsCompanion
   }
 }
 
+class $BikeProfilesTable extends BikeProfiles
+    with TableInfo<$BikeProfilesTable, BikeProfileEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BikeProfilesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 80,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('My Bike'),
+  );
+  static const VerificationMeta _plateNumberMeta = const VerificationMeta(
+    'plateNumber',
+  );
+  @override
+  late final GeneratedColumn<String> plateNumber = GeneratedColumn<String>(
+    'plate_number',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _initialOdometerKmMeta = const VerificationMeta(
+    'initialOdometerKm',
+  );
+  @override
+  late final GeneratedColumn<double> initialOdometerKm =
+      GeneratedColumn<double>(
+        'initial_odometer_km',
+        aliasedName,
+        false,
+        type: DriftSqlType.double,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _initialReadingAtMeta = const VerificationMeta(
+    'initialReadingAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> initialReadingAt =
+      GeneratedColumn<DateTime>(
+        'initial_reading_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _currentConfirmedOdometerKmMeta =
+      const VerificationMeta('currentConfirmedOdometerKm');
+  @override
+  late final GeneratedColumn<double> currentConfirmedOdometerKm =
+      GeneratedColumn<double>(
+        'current_confirmed_odometer_km',
+        aliasedName,
+        false,
+        type: DriftSqlType.double,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _lastConfirmedOdometerKmMeta =
+      const VerificationMeta('lastConfirmedOdometerKm');
+  @override
+  late final GeneratedColumn<double> lastConfirmedOdometerKm =
+      GeneratedColumn<double>(
+        'last_confirmed_odometer_km',
+        aliasedName,
+        false,
+        type: DriftSqlType.double,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _lastCheckpointAtMeta = const VerificationMeta(
+    'lastCheckpointAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastCheckpointAt =
+      GeneratedColumn<DateTime>(
+        'last_checkpoint_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _reminderEnabledMeta = const VerificationMeta(
+    'reminderEnabled',
+  );
+  @override
+  late final GeneratedColumn<bool> reminderEnabled = GeneratedColumn<bool>(
+    'reminder_enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("reminder_enabled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _reminderHourMeta = const VerificationMeta(
+    'reminderHour',
+  );
+  @override
+  late final GeneratedColumn<int> reminderHour = GeneratedColumn<int>(
+    'reminder_hour',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(9),
+  );
+  static const VerificationMeta _reminderMinuteMeta = const VerificationMeta(
+    'reminderMinute',
+  );
+  @override
+  late final GeneratedColumn<int> reminderMinute = GeneratedColumn<int>(
+    'reminder_minute',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _reminderFrequencyDaysMeta =
+      const VerificationMeta('reminderFrequencyDays');
+  @override
+  late final GeneratedColumn<int> reminderFrequencyDays = GeneratedColumn<int>(
+    'reminder_frequency_days',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(7),
+  );
+  static const VerificationMeta _snoozeHoursMeta = const VerificationMeta(
+    'snoozeHours',
+  );
+  @override
+  late final GeneratedColumn<int> snoozeHours = GeneratedColumn<int>(
+    'snooze_hours',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(24),
+  );
+  static const VerificationMeta _nextReminderAtMeta = const VerificationMeta(
+    'nextReminderAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> nextReminderAt =
+      GeneratedColumn<DateTime>(
+        'next_reminder_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    plateNumber,
+    initialOdometerKm,
+    initialReadingAt,
+    currentConfirmedOdometerKm,
+    lastConfirmedOdometerKm,
+    lastCheckpointAt,
+    reminderEnabled,
+    reminderHour,
+    reminderMinute,
+    reminderFrequencyDays,
+    snoozeHours,
+    nextReminderAt,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'bike_profiles';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BikeProfileEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    }
+    if (data.containsKey('plate_number')) {
+      context.handle(
+        _plateNumberMeta,
+        plateNumber.isAcceptableOrUnknown(
+          data['plate_number']!,
+          _plateNumberMeta,
+        ),
+      );
+    }
+    if (data.containsKey('initial_odometer_km')) {
+      context.handle(
+        _initialOdometerKmMeta,
+        initialOdometerKm.isAcceptableOrUnknown(
+          data['initial_odometer_km']!,
+          _initialOdometerKmMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_initialOdometerKmMeta);
+    }
+    if (data.containsKey('initial_reading_at')) {
+      context.handle(
+        _initialReadingAtMeta,
+        initialReadingAt.isAcceptableOrUnknown(
+          data['initial_reading_at']!,
+          _initialReadingAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_initialReadingAtMeta);
+    }
+    if (data.containsKey('current_confirmed_odometer_km')) {
+      context.handle(
+        _currentConfirmedOdometerKmMeta,
+        currentConfirmedOdometerKm.isAcceptableOrUnknown(
+          data['current_confirmed_odometer_km']!,
+          _currentConfirmedOdometerKmMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_currentConfirmedOdometerKmMeta);
+    }
+    if (data.containsKey('last_confirmed_odometer_km')) {
+      context.handle(
+        _lastConfirmedOdometerKmMeta,
+        lastConfirmedOdometerKm.isAcceptableOrUnknown(
+          data['last_confirmed_odometer_km']!,
+          _lastConfirmedOdometerKmMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_lastConfirmedOdometerKmMeta);
+    }
+    if (data.containsKey('last_checkpoint_at')) {
+      context.handle(
+        _lastCheckpointAtMeta,
+        lastCheckpointAt.isAcceptableOrUnknown(
+          data['last_checkpoint_at']!,
+          _lastCheckpointAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_lastCheckpointAtMeta);
+    }
+    if (data.containsKey('reminder_enabled')) {
+      context.handle(
+        _reminderEnabledMeta,
+        reminderEnabled.isAcceptableOrUnknown(
+          data['reminder_enabled']!,
+          _reminderEnabledMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reminder_hour')) {
+      context.handle(
+        _reminderHourMeta,
+        reminderHour.isAcceptableOrUnknown(
+          data['reminder_hour']!,
+          _reminderHourMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reminder_minute')) {
+      context.handle(
+        _reminderMinuteMeta,
+        reminderMinute.isAcceptableOrUnknown(
+          data['reminder_minute']!,
+          _reminderMinuteMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reminder_frequency_days')) {
+      context.handle(
+        _reminderFrequencyDaysMeta,
+        reminderFrequencyDays.isAcceptableOrUnknown(
+          data['reminder_frequency_days']!,
+          _reminderFrequencyDaysMeta,
+        ),
+      );
+    }
+    if (data.containsKey('snooze_hours')) {
+      context.handle(
+        _snoozeHoursMeta,
+        snoozeHours.isAcceptableOrUnknown(
+          data['snooze_hours']!,
+          _snoozeHoursMeta,
+        ),
+      );
+    }
+    if (data.containsKey('next_reminder_at')) {
+      context.handle(
+        _nextReminderAtMeta,
+        nextReminderAt.isAcceptableOrUnknown(
+          data['next_reminder_at']!,
+          _nextReminderAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  BikeProfileEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BikeProfileEntry(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      plateNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}plate_number'],
+      ),
+      initialOdometerKm: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}initial_odometer_km'],
+      )!,
+      initialReadingAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}initial_reading_at'],
+      )!,
+      currentConfirmedOdometerKm: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}current_confirmed_odometer_km'],
+      )!,
+      lastConfirmedOdometerKm: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}last_confirmed_odometer_km'],
+      )!,
+      lastCheckpointAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_checkpoint_at'],
+      )!,
+      reminderEnabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}reminder_enabled'],
+      )!,
+      reminderHour: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}reminder_hour'],
+      )!,
+      reminderMinute: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}reminder_minute'],
+      )!,
+      reminderFrequencyDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}reminder_frequency_days'],
+      )!,
+      snoozeHours: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}snooze_hours'],
+      )!,
+      nextReminderAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}next_reminder_at'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $BikeProfilesTable createAlias(String alias) {
+    return $BikeProfilesTable(attachedDatabase, alias);
+  }
+}
+
+class BikeProfileEntry extends DataClass
+    implements Insertable<BikeProfileEntry> {
+  final int id;
+  final String name;
+  final String? plateNumber;
+
+  /// Initial baseline odometer reading configured during first setup (km).
+  /// Never assumed to be 0.
+  final double initialOdometerKm;
+
+  /// Timestamp of the initial odometer baseline reading.
+  final DateTime initialReadingAt;
+
+  /// Authoritative current confirmed odometer reading (km).
+  final double currentConfirmedOdometerKm;
+
+  /// Previously confirmed odometer reading (km) prior to the most recent
+  /// checkpoint (equals [initialOdometerKm] on initial setup).
+  final double lastConfirmedOdometerKm;
+
+  /// Timestamp of the most recent confirmed odometer checkpoint.
+  final DateTime lastCheckpointAt;
+
+  /// Whether local odometer reminders are enabled.
+  final bool reminderEnabled;
+
+  /// Local hour (0..23) for scheduled odometer reminders.
+  final int reminderHour;
+
+  /// Local minute (0..59) for scheduled odometer reminders.
+  final int reminderMinute;
+
+  /// Reminder interval in days (default: 7 for weekly).
+  final int reminderFrequencyDays;
+
+  /// Snooze duration in hours when the user defers a reminder.
+  final int snoozeHours;
+
+  /// Next scheduled local reminder date/time (null if reminders disabled).
+  final DateTime? nextReminderAt;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const BikeProfileEntry({
+    required this.id,
+    required this.name,
+    this.plateNumber,
+    required this.initialOdometerKm,
+    required this.initialReadingAt,
+    required this.currentConfirmedOdometerKm,
+    required this.lastConfirmedOdometerKm,
+    required this.lastCheckpointAt,
+    required this.reminderEnabled,
+    required this.reminderHour,
+    required this.reminderMinute,
+    required this.reminderFrequencyDays,
+    required this.snoozeHours,
+    this.nextReminderAt,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || plateNumber != null) {
+      map['plate_number'] = Variable<String>(plateNumber);
+    }
+    map['initial_odometer_km'] = Variable<double>(initialOdometerKm);
+    map['initial_reading_at'] = Variable<DateTime>(initialReadingAt);
+    map['current_confirmed_odometer_km'] = Variable<double>(
+      currentConfirmedOdometerKm,
+    );
+    map['last_confirmed_odometer_km'] = Variable<double>(
+      lastConfirmedOdometerKm,
+    );
+    map['last_checkpoint_at'] = Variable<DateTime>(lastCheckpointAt);
+    map['reminder_enabled'] = Variable<bool>(reminderEnabled);
+    map['reminder_hour'] = Variable<int>(reminderHour);
+    map['reminder_minute'] = Variable<int>(reminderMinute);
+    map['reminder_frequency_days'] = Variable<int>(reminderFrequencyDays);
+    map['snooze_hours'] = Variable<int>(snoozeHours);
+    if (!nullToAbsent || nextReminderAt != null) {
+      map['next_reminder_at'] = Variable<DateTime>(nextReminderAt);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  BikeProfilesCompanion toCompanion(bool nullToAbsent) {
+    return BikeProfilesCompanion(
+      id: Value(id),
+      name: Value(name),
+      plateNumber: plateNumber == null && nullToAbsent
+          ? const Value.absent()
+          : Value(plateNumber),
+      initialOdometerKm: Value(initialOdometerKm),
+      initialReadingAt: Value(initialReadingAt),
+      currentConfirmedOdometerKm: Value(currentConfirmedOdometerKm),
+      lastConfirmedOdometerKm: Value(lastConfirmedOdometerKm),
+      lastCheckpointAt: Value(lastCheckpointAt),
+      reminderEnabled: Value(reminderEnabled),
+      reminderHour: Value(reminderHour),
+      reminderMinute: Value(reminderMinute),
+      reminderFrequencyDays: Value(reminderFrequencyDays),
+      snoozeHours: Value(snoozeHours),
+      nextReminderAt: nextReminderAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nextReminderAt),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory BikeProfileEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BikeProfileEntry(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      plateNumber: serializer.fromJson<String?>(json['plateNumber']),
+      initialOdometerKm: serializer.fromJson<double>(json['initialOdometerKm']),
+      initialReadingAt: serializer.fromJson<DateTime>(json['initialReadingAt']),
+      currentConfirmedOdometerKm: serializer.fromJson<double>(
+        json['currentConfirmedOdometerKm'],
+      ),
+      lastConfirmedOdometerKm: serializer.fromJson<double>(
+        json['lastConfirmedOdometerKm'],
+      ),
+      lastCheckpointAt: serializer.fromJson<DateTime>(json['lastCheckpointAt']),
+      reminderEnabled: serializer.fromJson<bool>(json['reminderEnabled']),
+      reminderHour: serializer.fromJson<int>(json['reminderHour']),
+      reminderMinute: serializer.fromJson<int>(json['reminderMinute']),
+      reminderFrequencyDays: serializer.fromJson<int>(
+        json['reminderFrequencyDays'],
+      ),
+      snoozeHours: serializer.fromJson<int>(json['snoozeHours']),
+      nextReminderAt: serializer.fromJson<DateTime?>(json['nextReminderAt']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'plateNumber': serializer.toJson<String?>(plateNumber),
+      'initialOdometerKm': serializer.toJson<double>(initialOdometerKm),
+      'initialReadingAt': serializer.toJson<DateTime>(initialReadingAt),
+      'currentConfirmedOdometerKm': serializer.toJson<double>(
+        currentConfirmedOdometerKm,
+      ),
+      'lastConfirmedOdometerKm': serializer.toJson<double>(
+        lastConfirmedOdometerKm,
+      ),
+      'lastCheckpointAt': serializer.toJson<DateTime>(lastCheckpointAt),
+      'reminderEnabled': serializer.toJson<bool>(reminderEnabled),
+      'reminderHour': serializer.toJson<int>(reminderHour),
+      'reminderMinute': serializer.toJson<int>(reminderMinute),
+      'reminderFrequencyDays': serializer.toJson<int>(reminderFrequencyDays),
+      'snoozeHours': serializer.toJson<int>(snoozeHours),
+      'nextReminderAt': serializer.toJson<DateTime?>(nextReminderAt),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  BikeProfileEntry copyWith({
+    int? id,
+    String? name,
+    Value<String?> plateNumber = const Value.absent(),
+    double? initialOdometerKm,
+    DateTime? initialReadingAt,
+    double? currentConfirmedOdometerKm,
+    double? lastConfirmedOdometerKm,
+    DateTime? lastCheckpointAt,
+    bool? reminderEnabled,
+    int? reminderHour,
+    int? reminderMinute,
+    int? reminderFrequencyDays,
+    int? snoozeHours,
+    Value<DateTime?> nextReminderAt = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => BikeProfileEntry(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    plateNumber: plateNumber.present ? plateNumber.value : this.plateNumber,
+    initialOdometerKm: initialOdometerKm ?? this.initialOdometerKm,
+    initialReadingAt: initialReadingAt ?? this.initialReadingAt,
+    currentConfirmedOdometerKm:
+        currentConfirmedOdometerKm ?? this.currentConfirmedOdometerKm,
+    lastConfirmedOdometerKm:
+        lastConfirmedOdometerKm ?? this.lastConfirmedOdometerKm,
+    lastCheckpointAt: lastCheckpointAt ?? this.lastCheckpointAt,
+    reminderEnabled: reminderEnabled ?? this.reminderEnabled,
+    reminderHour: reminderHour ?? this.reminderHour,
+    reminderMinute: reminderMinute ?? this.reminderMinute,
+    reminderFrequencyDays: reminderFrequencyDays ?? this.reminderFrequencyDays,
+    snoozeHours: snoozeHours ?? this.snoozeHours,
+    nextReminderAt: nextReminderAt.present
+        ? nextReminderAt.value
+        : this.nextReminderAt,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  BikeProfileEntry copyWithCompanion(BikeProfilesCompanion data) {
+    return BikeProfileEntry(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      plateNumber: data.plateNumber.present
+          ? data.plateNumber.value
+          : this.plateNumber,
+      initialOdometerKm: data.initialOdometerKm.present
+          ? data.initialOdometerKm.value
+          : this.initialOdometerKm,
+      initialReadingAt: data.initialReadingAt.present
+          ? data.initialReadingAt.value
+          : this.initialReadingAt,
+      currentConfirmedOdometerKm: data.currentConfirmedOdometerKm.present
+          ? data.currentConfirmedOdometerKm.value
+          : this.currentConfirmedOdometerKm,
+      lastConfirmedOdometerKm: data.lastConfirmedOdometerKm.present
+          ? data.lastConfirmedOdometerKm.value
+          : this.lastConfirmedOdometerKm,
+      lastCheckpointAt: data.lastCheckpointAt.present
+          ? data.lastCheckpointAt.value
+          : this.lastCheckpointAt,
+      reminderEnabled: data.reminderEnabled.present
+          ? data.reminderEnabled.value
+          : this.reminderEnabled,
+      reminderHour: data.reminderHour.present
+          ? data.reminderHour.value
+          : this.reminderHour,
+      reminderMinute: data.reminderMinute.present
+          ? data.reminderMinute.value
+          : this.reminderMinute,
+      reminderFrequencyDays: data.reminderFrequencyDays.present
+          ? data.reminderFrequencyDays.value
+          : this.reminderFrequencyDays,
+      snoozeHours: data.snoozeHours.present
+          ? data.snoozeHours.value
+          : this.snoozeHours,
+      nextReminderAt: data.nextReminderAt.present
+          ? data.nextReminderAt.value
+          : this.nextReminderAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BikeProfileEntry(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('plateNumber: $plateNumber, ')
+          ..write('initialOdometerKm: $initialOdometerKm, ')
+          ..write('initialReadingAt: $initialReadingAt, ')
+          ..write('currentConfirmedOdometerKm: $currentConfirmedOdometerKm, ')
+          ..write('lastConfirmedOdometerKm: $lastConfirmedOdometerKm, ')
+          ..write('lastCheckpointAt: $lastCheckpointAt, ')
+          ..write('reminderEnabled: $reminderEnabled, ')
+          ..write('reminderHour: $reminderHour, ')
+          ..write('reminderMinute: $reminderMinute, ')
+          ..write('reminderFrequencyDays: $reminderFrequencyDays, ')
+          ..write('snoozeHours: $snoozeHours, ')
+          ..write('nextReminderAt: $nextReminderAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    plateNumber,
+    initialOdometerKm,
+    initialReadingAt,
+    currentConfirmedOdometerKm,
+    lastConfirmedOdometerKm,
+    lastCheckpointAt,
+    reminderEnabled,
+    reminderHour,
+    reminderMinute,
+    reminderFrequencyDays,
+    snoozeHours,
+    nextReminderAt,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BikeProfileEntry &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.plateNumber == this.plateNumber &&
+          other.initialOdometerKm == this.initialOdometerKm &&
+          other.initialReadingAt == this.initialReadingAt &&
+          other.currentConfirmedOdometerKm == this.currentConfirmedOdometerKm &&
+          other.lastConfirmedOdometerKm == this.lastConfirmedOdometerKm &&
+          other.lastCheckpointAt == this.lastCheckpointAt &&
+          other.reminderEnabled == this.reminderEnabled &&
+          other.reminderHour == this.reminderHour &&
+          other.reminderMinute == this.reminderMinute &&
+          other.reminderFrequencyDays == this.reminderFrequencyDays &&
+          other.snoozeHours == this.snoozeHours &&
+          other.nextReminderAt == this.nextReminderAt &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class BikeProfilesCompanion extends UpdateCompanion<BikeProfileEntry> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<String?> plateNumber;
+  final Value<double> initialOdometerKm;
+  final Value<DateTime> initialReadingAt;
+  final Value<double> currentConfirmedOdometerKm;
+  final Value<double> lastConfirmedOdometerKm;
+  final Value<DateTime> lastCheckpointAt;
+  final Value<bool> reminderEnabled;
+  final Value<int> reminderHour;
+  final Value<int> reminderMinute;
+  final Value<int> reminderFrequencyDays;
+  final Value<int> snoozeHours;
+  final Value<DateTime?> nextReminderAt;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  const BikeProfilesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.plateNumber = const Value.absent(),
+    this.initialOdometerKm = const Value.absent(),
+    this.initialReadingAt = const Value.absent(),
+    this.currentConfirmedOdometerKm = const Value.absent(),
+    this.lastConfirmedOdometerKm = const Value.absent(),
+    this.lastCheckpointAt = const Value.absent(),
+    this.reminderEnabled = const Value.absent(),
+    this.reminderHour = const Value.absent(),
+    this.reminderMinute = const Value.absent(),
+    this.reminderFrequencyDays = const Value.absent(),
+    this.snoozeHours = const Value.absent(),
+    this.nextReminderAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  BikeProfilesCompanion.insert({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.plateNumber = const Value.absent(),
+    required double initialOdometerKm,
+    required DateTime initialReadingAt,
+    required double currentConfirmedOdometerKm,
+    required double lastConfirmedOdometerKm,
+    required DateTime lastCheckpointAt,
+    this.reminderEnabled = const Value.absent(),
+    this.reminderHour = const Value.absent(),
+    this.reminderMinute = const Value.absent(),
+    this.reminderFrequencyDays = const Value.absent(),
+    this.snoozeHours = const Value.absent(),
+    this.nextReminderAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  }) : initialOdometerKm = Value(initialOdometerKm),
+       initialReadingAt = Value(initialReadingAt),
+       currentConfirmedOdometerKm = Value(currentConfirmedOdometerKm),
+       lastConfirmedOdometerKm = Value(lastConfirmedOdometerKm),
+       lastCheckpointAt = Value(lastCheckpointAt);
+  static Insertable<BikeProfileEntry> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<String>? plateNumber,
+    Expression<double>? initialOdometerKm,
+    Expression<DateTime>? initialReadingAt,
+    Expression<double>? currentConfirmedOdometerKm,
+    Expression<double>? lastConfirmedOdometerKm,
+    Expression<DateTime>? lastCheckpointAt,
+    Expression<bool>? reminderEnabled,
+    Expression<int>? reminderHour,
+    Expression<int>? reminderMinute,
+    Expression<int>? reminderFrequencyDays,
+    Expression<int>? snoozeHours,
+    Expression<DateTime>? nextReminderAt,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (plateNumber != null) 'plate_number': plateNumber,
+      if (initialOdometerKm != null) 'initial_odometer_km': initialOdometerKm,
+      if (initialReadingAt != null) 'initial_reading_at': initialReadingAt,
+      if (currentConfirmedOdometerKm != null)
+        'current_confirmed_odometer_km': currentConfirmedOdometerKm,
+      if (lastConfirmedOdometerKm != null)
+        'last_confirmed_odometer_km': lastConfirmedOdometerKm,
+      if (lastCheckpointAt != null) 'last_checkpoint_at': lastCheckpointAt,
+      if (reminderEnabled != null) 'reminder_enabled': reminderEnabled,
+      if (reminderHour != null) 'reminder_hour': reminderHour,
+      if (reminderMinute != null) 'reminder_minute': reminderMinute,
+      if (reminderFrequencyDays != null)
+        'reminder_frequency_days': reminderFrequencyDays,
+      if (snoozeHours != null) 'snooze_hours': snoozeHours,
+      if (nextReminderAt != null) 'next_reminder_at': nextReminderAt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  BikeProfilesCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<String?>? plateNumber,
+    Value<double>? initialOdometerKm,
+    Value<DateTime>? initialReadingAt,
+    Value<double>? currentConfirmedOdometerKm,
+    Value<double>? lastConfirmedOdometerKm,
+    Value<DateTime>? lastCheckpointAt,
+    Value<bool>? reminderEnabled,
+    Value<int>? reminderHour,
+    Value<int>? reminderMinute,
+    Value<int>? reminderFrequencyDays,
+    Value<int>? snoozeHours,
+    Value<DateTime?>? nextReminderAt,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+  }) {
+    return BikeProfilesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      plateNumber: plateNumber ?? this.plateNumber,
+      initialOdometerKm: initialOdometerKm ?? this.initialOdometerKm,
+      initialReadingAt: initialReadingAt ?? this.initialReadingAt,
+      currentConfirmedOdometerKm:
+          currentConfirmedOdometerKm ?? this.currentConfirmedOdometerKm,
+      lastConfirmedOdometerKm:
+          lastConfirmedOdometerKm ?? this.lastConfirmedOdometerKm,
+      lastCheckpointAt: lastCheckpointAt ?? this.lastCheckpointAt,
+      reminderEnabled: reminderEnabled ?? this.reminderEnabled,
+      reminderHour: reminderHour ?? this.reminderHour,
+      reminderMinute: reminderMinute ?? this.reminderMinute,
+      reminderFrequencyDays:
+          reminderFrequencyDays ?? this.reminderFrequencyDays,
+      snoozeHours: snoozeHours ?? this.snoozeHours,
+      nextReminderAt: nextReminderAt ?? this.nextReminderAt,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (plateNumber.present) {
+      map['plate_number'] = Variable<String>(plateNumber.value);
+    }
+    if (initialOdometerKm.present) {
+      map['initial_odometer_km'] = Variable<double>(initialOdometerKm.value);
+    }
+    if (initialReadingAt.present) {
+      map['initial_reading_at'] = Variable<DateTime>(initialReadingAt.value);
+    }
+    if (currentConfirmedOdometerKm.present) {
+      map['current_confirmed_odometer_km'] = Variable<double>(
+        currentConfirmedOdometerKm.value,
+      );
+    }
+    if (lastConfirmedOdometerKm.present) {
+      map['last_confirmed_odometer_km'] = Variable<double>(
+        lastConfirmedOdometerKm.value,
+      );
+    }
+    if (lastCheckpointAt.present) {
+      map['last_checkpoint_at'] = Variable<DateTime>(lastCheckpointAt.value);
+    }
+    if (reminderEnabled.present) {
+      map['reminder_enabled'] = Variable<bool>(reminderEnabled.value);
+    }
+    if (reminderHour.present) {
+      map['reminder_hour'] = Variable<int>(reminderHour.value);
+    }
+    if (reminderMinute.present) {
+      map['reminder_minute'] = Variable<int>(reminderMinute.value);
+    }
+    if (reminderFrequencyDays.present) {
+      map['reminder_frequency_days'] = Variable<int>(
+        reminderFrequencyDays.value,
+      );
+    }
+    if (snoozeHours.present) {
+      map['snooze_hours'] = Variable<int>(snoozeHours.value);
+    }
+    if (nextReminderAt.present) {
+      map['next_reminder_at'] = Variable<DateTime>(nextReminderAt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BikeProfilesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('plateNumber: $plateNumber, ')
+          ..write('initialOdometerKm: $initialOdometerKm, ')
+          ..write('initialReadingAt: $initialReadingAt, ')
+          ..write('currentConfirmedOdometerKm: $currentConfirmedOdometerKm, ')
+          ..write('lastConfirmedOdometerKm: $lastConfirmedOdometerKm, ')
+          ..write('lastCheckpointAt: $lastCheckpointAt, ')
+          ..write('reminderEnabled: $reminderEnabled, ')
+          ..write('reminderHour: $reminderHour, ')
+          ..write('reminderMinute: $reminderMinute, ')
+          ..write('reminderFrequencyDays: $reminderFrequencyDays, ')
+          ..write('snoozeHours: $snoozeHours, ')
+          ..write('nextReminderAt: $nextReminderAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $BikeOdometerCheckpointsTable extends BikeOdometerCheckpoints
+    with TableInfo<$BikeOdometerCheckpointsTable, BikeOdometerCheckpointEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BikeOdometerCheckpointsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _bikeIdMeta = const VerificationMeta('bikeId');
+  @override
+  late final GeneratedColumn<int> bikeId = GeneratedColumn<int>(
+    'bike_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES bike_profiles (id)',
+    ),
+  );
+  static const VerificationMeta _previousReadingKmMeta = const VerificationMeta(
+    'previousReadingKm',
+  );
+  @override
+  late final GeneratedColumn<double> previousReadingKm =
+      GeneratedColumn<double>(
+        'previous_reading_km',
+        aliasedName,
+        false,
+        type: DriftSqlType.double,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _newReadingKmMeta = const VerificationMeta(
+    'newReadingKm',
+  );
+  @override
+  late final GeneratedColumn<double> newReadingKm = GeneratedColumn<double>(
+    'new_reading_km',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _distanceDeltaKmMeta = const VerificationMeta(
+    'distanceDeltaKm',
+  );
+  @override
+  late final GeneratedColumn<double> distanceDeltaKm = GeneratedColumn<double>(
+    'distance_delta_km',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _readingAtMeta = const VerificationMeta(
+    'readingAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> readingAt = GeneratedColumn<DateTime>(
+    'reading_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dedupKeyMeta = const VerificationMeta(
+    'dedupKey',
+  );
+  @override
+  late final GeneratedColumn<String> dedupKey = GeneratedColumn<String>(
+    'dedup_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    bikeId,
+    previousReadingKm,
+    newReadingKm,
+    distanceDeltaKm,
+    readingAt,
+    source,
+    dedupKey,
+    note,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'bike_odometer_checkpoints';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BikeOdometerCheckpointEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('bike_id')) {
+      context.handle(
+        _bikeIdMeta,
+        bikeId.isAcceptableOrUnknown(data['bike_id']!, _bikeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bikeIdMeta);
+    }
+    if (data.containsKey('previous_reading_km')) {
+      context.handle(
+        _previousReadingKmMeta,
+        previousReadingKm.isAcceptableOrUnknown(
+          data['previous_reading_km']!,
+          _previousReadingKmMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_previousReadingKmMeta);
+    }
+    if (data.containsKey('new_reading_km')) {
+      context.handle(
+        _newReadingKmMeta,
+        newReadingKm.isAcceptableOrUnknown(
+          data['new_reading_km']!,
+          _newReadingKmMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_newReadingKmMeta);
+    }
+    if (data.containsKey('distance_delta_km')) {
+      context.handle(
+        _distanceDeltaKmMeta,
+        distanceDeltaKm.isAcceptableOrUnknown(
+          data['distance_delta_km']!,
+          _distanceDeltaKmMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_distanceDeltaKmMeta);
+    }
+    if (data.containsKey('reading_at')) {
+      context.handle(
+        _readingAtMeta,
+        readingAt.isAcceptableOrUnknown(data['reading_at']!, _readingAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_readingAtMeta);
+    }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceMeta);
+    }
+    if (data.containsKey('dedup_key')) {
+      context.handle(
+        _dedupKeyMeta,
+        dedupKey.isAcceptableOrUnknown(data['dedup_key']!, _dedupKeyMeta),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  BikeOdometerCheckpointEntry map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BikeOdometerCheckpointEntry(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      bikeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}bike_id'],
+      )!,
+      previousReadingKm: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}previous_reading_km'],
+      )!,
+      newReadingKm: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}new_reading_km'],
+      )!,
+      distanceDeltaKm: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}distance_delta_km'],
+      )!,
+      readingAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}reading_at'],
+      )!,
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      dedupKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dedup_key'],
+      ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $BikeOdometerCheckpointsTable createAlias(String alias) {
+    return $BikeOdometerCheckpointsTable(attachedDatabase, alias);
+  }
+}
+
+class BikeOdometerCheckpointEntry extends DataClass
+    implements Insertable<BikeOdometerCheckpointEntry> {
+  final int id;
+  final int bikeId;
+
+  /// Confirmed odometer reading before this checkpoint (km).
+  final double previousReadingKm;
+
+  /// Confirmed odometer reading recorded by this checkpoint (km).
+  final double newReadingKm;
+
+  /// Authoritative distance travelled since the previous checkpoint (km).
+  /// For normal checkpoints: `newReadingKm - previousReadingKm`.
+  final double distanceDeltaKm;
+
+  /// Local timestamp when the reading was confirmed.
+  final DateTime readingAt;
+
+  /// Origin of this checkpoint:
+  /// `initial_setup`, `weekly_manual`, `month_end_manual`,
+  /// `manual_calibration`, `correction_mistake`, `odometer_replacement`,
+  /// `odometer_rollover`, or `dashboard_change`.
+  final String source;
+
+  /// Optional unique key preventing duplicate checkpoint insertions.
+  final String? dedupKey;
+  final String? note;
+  final DateTime createdAt;
+  const BikeOdometerCheckpointEntry({
+    required this.id,
+    required this.bikeId,
+    required this.previousReadingKm,
+    required this.newReadingKm,
+    required this.distanceDeltaKm,
+    required this.readingAt,
+    required this.source,
+    this.dedupKey,
+    this.note,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['bike_id'] = Variable<int>(bikeId);
+    map['previous_reading_km'] = Variable<double>(previousReadingKm);
+    map['new_reading_km'] = Variable<double>(newReadingKm);
+    map['distance_delta_km'] = Variable<double>(distanceDeltaKm);
+    map['reading_at'] = Variable<DateTime>(readingAt);
+    map['source'] = Variable<String>(source);
+    if (!nullToAbsent || dedupKey != null) {
+      map['dedup_key'] = Variable<String>(dedupKey);
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  BikeOdometerCheckpointsCompanion toCompanion(bool nullToAbsent) {
+    return BikeOdometerCheckpointsCompanion(
+      id: Value(id),
+      bikeId: Value(bikeId),
+      previousReadingKm: Value(previousReadingKm),
+      newReadingKm: Value(newReadingKm),
+      distanceDeltaKm: Value(distanceDeltaKm),
+      readingAt: Value(readingAt),
+      source: Value(source),
+      dedupKey: dedupKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dedupKey),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory BikeOdometerCheckpointEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BikeOdometerCheckpointEntry(
+      id: serializer.fromJson<int>(json['id']),
+      bikeId: serializer.fromJson<int>(json['bikeId']),
+      previousReadingKm: serializer.fromJson<double>(json['previousReadingKm']),
+      newReadingKm: serializer.fromJson<double>(json['newReadingKm']),
+      distanceDeltaKm: serializer.fromJson<double>(json['distanceDeltaKm']),
+      readingAt: serializer.fromJson<DateTime>(json['readingAt']),
+      source: serializer.fromJson<String>(json['source']),
+      dedupKey: serializer.fromJson<String?>(json['dedupKey']),
+      note: serializer.fromJson<String?>(json['note']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'bikeId': serializer.toJson<int>(bikeId),
+      'previousReadingKm': serializer.toJson<double>(previousReadingKm),
+      'newReadingKm': serializer.toJson<double>(newReadingKm),
+      'distanceDeltaKm': serializer.toJson<double>(distanceDeltaKm),
+      'readingAt': serializer.toJson<DateTime>(readingAt),
+      'source': serializer.toJson<String>(source),
+      'dedupKey': serializer.toJson<String?>(dedupKey),
+      'note': serializer.toJson<String?>(note),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  BikeOdometerCheckpointEntry copyWith({
+    int? id,
+    int? bikeId,
+    double? previousReadingKm,
+    double? newReadingKm,
+    double? distanceDeltaKm,
+    DateTime? readingAt,
+    String? source,
+    Value<String?> dedupKey = const Value.absent(),
+    Value<String?> note = const Value.absent(),
+    DateTime? createdAt,
+  }) => BikeOdometerCheckpointEntry(
+    id: id ?? this.id,
+    bikeId: bikeId ?? this.bikeId,
+    previousReadingKm: previousReadingKm ?? this.previousReadingKm,
+    newReadingKm: newReadingKm ?? this.newReadingKm,
+    distanceDeltaKm: distanceDeltaKm ?? this.distanceDeltaKm,
+    readingAt: readingAt ?? this.readingAt,
+    source: source ?? this.source,
+    dedupKey: dedupKey.present ? dedupKey.value : this.dedupKey,
+    note: note.present ? note.value : this.note,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  BikeOdometerCheckpointEntry copyWithCompanion(
+    BikeOdometerCheckpointsCompanion data,
+  ) {
+    return BikeOdometerCheckpointEntry(
+      id: data.id.present ? data.id.value : this.id,
+      bikeId: data.bikeId.present ? data.bikeId.value : this.bikeId,
+      previousReadingKm: data.previousReadingKm.present
+          ? data.previousReadingKm.value
+          : this.previousReadingKm,
+      newReadingKm: data.newReadingKm.present
+          ? data.newReadingKm.value
+          : this.newReadingKm,
+      distanceDeltaKm: data.distanceDeltaKm.present
+          ? data.distanceDeltaKm.value
+          : this.distanceDeltaKm,
+      readingAt: data.readingAt.present ? data.readingAt.value : this.readingAt,
+      source: data.source.present ? data.source.value : this.source,
+      dedupKey: data.dedupKey.present ? data.dedupKey.value : this.dedupKey,
+      note: data.note.present ? data.note.value : this.note,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BikeOdometerCheckpointEntry(')
+          ..write('id: $id, ')
+          ..write('bikeId: $bikeId, ')
+          ..write('previousReadingKm: $previousReadingKm, ')
+          ..write('newReadingKm: $newReadingKm, ')
+          ..write('distanceDeltaKm: $distanceDeltaKm, ')
+          ..write('readingAt: $readingAt, ')
+          ..write('source: $source, ')
+          ..write('dedupKey: $dedupKey, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    bikeId,
+    previousReadingKm,
+    newReadingKm,
+    distanceDeltaKm,
+    readingAt,
+    source,
+    dedupKey,
+    note,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BikeOdometerCheckpointEntry &&
+          other.id == this.id &&
+          other.bikeId == this.bikeId &&
+          other.previousReadingKm == this.previousReadingKm &&
+          other.newReadingKm == this.newReadingKm &&
+          other.distanceDeltaKm == this.distanceDeltaKm &&
+          other.readingAt == this.readingAt &&
+          other.source == this.source &&
+          other.dedupKey == this.dedupKey &&
+          other.note == this.note &&
+          other.createdAt == this.createdAt);
+}
+
+class BikeOdometerCheckpointsCompanion
+    extends UpdateCompanion<BikeOdometerCheckpointEntry> {
+  final Value<int> id;
+  final Value<int> bikeId;
+  final Value<double> previousReadingKm;
+  final Value<double> newReadingKm;
+  final Value<double> distanceDeltaKm;
+  final Value<DateTime> readingAt;
+  final Value<String> source;
+  final Value<String?> dedupKey;
+  final Value<String?> note;
+  final Value<DateTime> createdAt;
+  const BikeOdometerCheckpointsCompanion({
+    this.id = const Value.absent(),
+    this.bikeId = const Value.absent(),
+    this.previousReadingKm = const Value.absent(),
+    this.newReadingKm = const Value.absent(),
+    this.distanceDeltaKm = const Value.absent(),
+    this.readingAt = const Value.absent(),
+    this.source = const Value.absent(),
+    this.dedupKey = const Value.absent(),
+    this.note = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  BikeOdometerCheckpointsCompanion.insert({
+    this.id = const Value.absent(),
+    required int bikeId,
+    required double previousReadingKm,
+    required double newReadingKm,
+    required double distanceDeltaKm,
+    required DateTime readingAt,
+    required String source,
+    this.dedupKey = const Value.absent(),
+    this.note = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  }) : bikeId = Value(bikeId),
+       previousReadingKm = Value(previousReadingKm),
+       newReadingKm = Value(newReadingKm),
+       distanceDeltaKm = Value(distanceDeltaKm),
+       readingAt = Value(readingAt),
+       source = Value(source);
+  static Insertable<BikeOdometerCheckpointEntry> custom({
+    Expression<int>? id,
+    Expression<int>? bikeId,
+    Expression<double>? previousReadingKm,
+    Expression<double>? newReadingKm,
+    Expression<double>? distanceDeltaKm,
+    Expression<DateTime>? readingAt,
+    Expression<String>? source,
+    Expression<String>? dedupKey,
+    Expression<String>? note,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (bikeId != null) 'bike_id': bikeId,
+      if (previousReadingKm != null) 'previous_reading_km': previousReadingKm,
+      if (newReadingKm != null) 'new_reading_km': newReadingKm,
+      if (distanceDeltaKm != null) 'distance_delta_km': distanceDeltaKm,
+      if (readingAt != null) 'reading_at': readingAt,
+      if (source != null) 'source': source,
+      if (dedupKey != null) 'dedup_key': dedupKey,
+      if (note != null) 'note': note,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  BikeOdometerCheckpointsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? bikeId,
+    Value<double>? previousReadingKm,
+    Value<double>? newReadingKm,
+    Value<double>? distanceDeltaKm,
+    Value<DateTime>? readingAt,
+    Value<String>? source,
+    Value<String?>? dedupKey,
+    Value<String?>? note,
+    Value<DateTime>? createdAt,
+  }) {
+    return BikeOdometerCheckpointsCompanion(
+      id: id ?? this.id,
+      bikeId: bikeId ?? this.bikeId,
+      previousReadingKm: previousReadingKm ?? this.previousReadingKm,
+      newReadingKm: newReadingKm ?? this.newReadingKm,
+      distanceDeltaKm: distanceDeltaKm ?? this.distanceDeltaKm,
+      readingAt: readingAt ?? this.readingAt,
+      source: source ?? this.source,
+      dedupKey: dedupKey ?? this.dedupKey,
+      note: note ?? this.note,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (bikeId.present) {
+      map['bike_id'] = Variable<int>(bikeId.value);
+    }
+    if (previousReadingKm.present) {
+      map['previous_reading_km'] = Variable<double>(previousReadingKm.value);
+    }
+    if (newReadingKm.present) {
+      map['new_reading_km'] = Variable<double>(newReadingKm.value);
+    }
+    if (distanceDeltaKm.present) {
+      map['distance_delta_km'] = Variable<double>(distanceDeltaKm.value);
+    }
+    if (readingAt.present) {
+      map['reading_at'] = Variable<DateTime>(readingAt.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (dedupKey.present) {
+      map['dedup_key'] = Variable<String>(dedupKey.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BikeOdometerCheckpointsCompanion(')
+          ..write('id: $id, ')
+          ..write('bikeId: $bikeId, ')
+          ..write('previousReadingKm: $previousReadingKm, ')
+          ..write('newReadingKm: $newReadingKm, ')
+          ..write('distanceDeltaKm: $distanceDeltaKm, ')
+          ..write('readingAt: $readingAt, ')
+          ..write('source: $source, ')
+          ..write('dedupKey: $dedupKey, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $BikeGpsRidesTable extends BikeGpsRides
+    with TableInfo<$BikeGpsRidesTable, BikeGpsRideEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BikeGpsRidesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _bikeIdMeta = const VerificationMeta('bikeId');
+  @override
+  late final GeneratedColumn<int> bikeId = GeneratedColumn<int>(
+    'bike_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES bike_profiles (id)',
+    ),
+  );
+  static const VerificationMeta _startedAtMeta = const VerificationMeta(
+    'startedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> startedAt = GeneratedColumn<DateTime>(
+    'started_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endedAtMeta = const VerificationMeta(
+    'endedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> endedAt = GeneratedColumn<DateTime>(
+    'ended_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _distanceKmMeta = const VerificationMeta(
+    'distanceKm',
+  );
+  @override
+  late final GeneratedColumn<double> distanceKm = GeneratedColumn<double>(
+    'distance_km',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _durationSecondsMeta = const VerificationMeta(
+    'durationSeconds',
+  );
+  @override
+  late final GeneratedColumn<int> durationSeconds = GeneratedColumn<int>(
+    'duration_seconds',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pointCountMeta = const VerificationMeta(
+    'pointCount',
+  );
+  @override
+  late final GeneratedColumn<int> pointCount = GeneratedColumn<int>(
+    'point_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    bikeId,
+    startedAt,
+    endedAt,
+    distanceKm,
+    durationSeconds,
+    pointCount,
+    note,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'bike_gps_rides';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BikeGpsRideEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('bike_id')) {
+      context.handle(
+        _bikeIdMeta,
+        bikeId.isAcceptableOrUnknown(data['bike_id']!, _bikeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bikeIdMeta);
+    }
+    if (data.containsKey('started_at')) {
+      context.handle(
+        _startedAtMeta,
+        startedAt.isAcceptableOrUnknown(data['started_at']!, _startedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startedAtMeta);
+    }
+    if (data.containsKey('ended_at')) {
+      context.handle(
+        _endedAtMeta,
+        endedAt.isAcceptableOrUnknown(data['ended_at']!, _endedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_endedAtMeta);
+    }
+    if (data.containsKey('distance_km')) {
+      context.handle(
+        _distanceKmMeta,
+        distanceKm.isAcceptableOrUnknown(data['distance_km']!, _distanceKmMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_distanceKmMeta);
+    }
+    if (data.containsKey('duration_seconds')) {
+      context.handle(
+        _durationSecondsMeta,
+        durationSeconds.isAcceptableOrUnknown(
+          data['duration_seconds']!,
+          _durationSecondsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_durationSecondsMeta);
+    }
+    if (data.containsKey('point_count')) {
+      context.handle(
+        _pointCountMeta,
+        pointCount.isAcceptableOrUnknown(data['point_count']!, _pointCountMeta),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  BikeGpsRideEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BikeGpsRideEntry(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      bikeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}bike_id'],
+      )!,
+      startedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}started_at'],
+      )!,
+      endedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}ended_at'],
+      )!,
+      distanceKm: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}distance_km'],
+      )!,
+      durationSeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_seconds'],
+      )!,
+      pointCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}point_count'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $BikeGpsRidesTable createAlias(String alias) {
+    return $BikeGpsRidesTable(attachedDatabase, alias);
+  }
+}
+
+class BikeGpsRideEntry extends DataClass
+    implements Insertable<BikeGpsRideEntry> {
+  final int id;
+  final int bikeId;
+  final DateTime startedAt;
+  final DateTime endedAt;
+
+  /// GPS-measured ride distance in kilometers (>= 0).
+  final double distanceKm;
+
+  /// Total tracked ride duration in seconds (>= 0).
+  final int durationSeconds;
+
+  /// Number of accepted GPS location samples in this session.
+  final int pointCount;
+  final String? note;
+  final DateTime createdAt;
+  const BikeGpsRideEntry({
+    required this.id,
+    required this.bikeId,
+    required this.startedAt,
+    required this.endedAt,
+    required this.distanceKm,
+    required this.durationSeconds,
+    required this.pointCount,
+    this.note,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['bike_id'] = Variable<int>(bikeId);
+    map['started_at'] = Variable<DateTime>(startedAt);
+    map['ended_at'] = Variable<DateTime>(endedAt);
+    map['distance_km'] = Variable<double>(distanceKm);
+    map['duration_seconds'] = Variable<int>(durationSeconds);
+    map['point_count'] = Variable<int>(pointCount);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  BikeGpsRidesCompanion toCompanion(bool nullToAbsent) {
+    return BikeGpsRidesCompanion(
+      id: Value(id),
+      bikeId: Value(bikeId),
+      startedAt: Value(startedAt),
+      endedAt: Value(endedAt),
+      distanceKm: Value(distanceKm),
+      durationSeconds: Value(durationSeconds),
+      pointCount: Value(pointCount),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory BikeGpsRideEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BikeGpsRideEntry(
+      id: serializer.fromJson<int>(json['id']),
+      bikeId: serializer.fromJson<int>(json['bikeId']),
+      startedAt: serializer.fromJson<DateTime>(json['startedAt']),
+      endedAt: serializer.fromJson<DateTime>(json['endedAt']),
+      distanceKm: serializer.fromJson<double>(json['distanceKm']),
+      durationSeconds: serializer.fromJson<int>(json['durationSeconds']),
+      pointCount: serializer.fromJson<int>(json['pointCount']),
+      note: serializer.fromJson<String?>(json['note']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'bikeId': serializer.toJson<int>(bikeId),
+      'startedAt': serializer.toJson<DateTime>(startedAt),
+      'endedAt': serializer.toJson<DateTime>(endedAt),
+      'distanceKm': serializer.toJson<double>(distanceKm),
+      'durationSeconds': serializer.toJson<int>(durationSeconds),
+      'pointCount': serializer.toJson<int>(pointCount),
+      'note': serializer.toJson<String?>(note),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  BikeGpsRideEntry copyWith({
+    int? id,
+    int? bikeId,
+    DateTime? startedAt,
+    DateTime? endedAt,
+    double? distanceKm,
+    int? durationSeconds,
+    int? pointCount,
+    Value<String?> note = const Value.absent(),
+    DateTime? createdAt,
+  }) => BikeGpsRideEntry(
+    id: id ?? this.id,
+    bikeId: bikeId ?? this.bikeId,
+    startedAt: startedAt ?? this.startedAt,
+    endedAt: endedAt ?? this.endedAt,
+    distanceKm: distanceKm ?? this.distanceKm,
+    durationSeconds: durationSeconds ?? this.durationSeconds,
+    pointCount: pointCount ?? this.pointCount,
+    note: note.present ? note.value : this.note,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  BikeGpsRideEntry copyWithCompanion(BikeGpsRidesCompanion data) {
+    return BikeGpsRideEntry(
+      id: data.id.present ? data.id.value : this.id,
+      bikeId: data.bikeId.present ? data.bikeId.value : this.bikeId,
+      startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
+      endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
+      distanceKm: data.distanceKm.present
+          ? data.distanceKm.value
+          : this.distanceKm,
+      durationSeconds: data.durationSeconds.present
+          ? data.durationSeconds.value
+          : this.durationSeconds,
+      pointCount: data.pointCount.present
+          ? data.pointCount.value
+          : this.pointCount,
+      note: data.note.present ? data.note.value : this.note,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BikeGpsRideEntry(')
+          ..write('id: $id, ')
+          ..write('bikeId: $bikeId, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('distanceKm: $distanceKm, ')
+          ..write('durationSeconds: $durationSeconds, ')
+          ..write('pointCount: $pointCount, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    bikeId,
+    startedAt,
+    endedAt,
+    distanceKm,
+    durationSeconds,
+    pointCount,
+    note,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BikeGpsRideEntry &&
+          other.id == this.id &&
+          other.bikeId == this.bikeId &&
+          other.startedAt == this.startedAt &&
+          other.endedAt == this.endedAt &&
+          other.distanceKm == this.distanceKm &&
+          other.durationSeconds == this.durationSeconds &&
+          other.pointCount == this.pointCount &&
+          other.note == this.note &&
+          other.createdAt == this.createdAt);
+}
+
+class BikeGpsRidesCompanion extends UpdateCompanion<BikeGpsRideEntry> {
+  final Value<int> id;
+  final Value<int> bikeId;
+  final Value<DateTime> startedAt;
+  final Value<DateTime> endedAt;
+  final Value<double> distanceKm;
+  final Value<int> durationSeconds;
+  final Value<int> pointCount;
+  final Value<String?> note;
+  final Value<DateTime> createdAt;
+  const BikeGpsRidesCompanion({
+    this.id = const Value.absent(),
+    this.bikeId = const Value.absent(),
+    this.startedAt = const Value.absent(),
+    this.endedAt = const Value.absent(),
+    this.distanceKm = const Value.absent(),
+    this.durationSeconds = const Value.absent(),
+    this.pointCount = const Value.absent(),
+    this.note = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  BikeGpsRidesCompanion.insert({
+    this.id = const Value.absent(),
+    required int bikeId,
+    required DateTime startedAt,
+    required DateTime endedAt,
+    required double distanceKm,
+    required int durationSeconds,
+    this.pointCount = const Value.absent(),
+    this.note = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  }) : bikeId = Value(bikeId),
+       startedAt = Value(startedAt),
+       endedAt = Value(endedAt),
+       distanceKm = Value(distanceKm),
+       durationSeconds = Value(durationSeconds);
+  static Insertable<BikeGpsRideEntry> custom({
+    Expression<int>? id,
+    Expression<int>? bikeId,
+    Expression<DateTime>? startedAt,
+    Expression<DateTime>? endedAt,
+    Expression<double>? distanceKm,
+    Expression<int>? durationSeconds,
+    Expression<int>? pointCount,
+    Expression<String>? note,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (bikeId != null) 'bike_id': bikeId,
+      if (startedAt != null) 'started_at': startedAt,
+      if (endedAt != null) 'ended_at': endedAt,
+      if (distanceKm != null) 'distance_km': distanceKm,
+      if (durationSeconds != null) 'duration_seconds': durationSeconds,
+      if (pointCount != null) 'point_count': pointCount,
+      if (note != null) 'note': note,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  BikeGpsRidesCompanion copyWith({
+    Value<int>? id,
+    Value<int>? bikeId,
+    Value<DateTime>? startedAt,
+    Value<DateTime>? endedAt,
+    Value<double>? distanceKm,
+    Value<int>? durationSeconds,
+    Value<int>? pointCount,
+    Value<String?>? note,
+    Value<DateTime>? createdAt,
+  }) {
+    return BikeGpsRidesCompanion(
+      id: id ?? this.id,
+      bikeId: bikeId ?? this.bikeId,
+      startedAt: startedAt ?? this.startedAt,
+      endedAt: endedAt ?? this.endedAt,
+      distanceKm: distanceKm ?? this.distanceKm,
+      durationSeconds: durationSeconds ?? this.durationSeconds,
+      pointCount: pointCount ?? this.pointCount,
+      note: note ?? this.note,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (bikeId.present) {
+      map['bike_id'] = Variable<int>(bikeId.value);
+    }
+    if (startedAt.present) {
+      map['started_at'] = Variable<DateTime>(startedAt.value);
+    }
+    if (endedAt.present) {
+      map['ended_at'] = Variable<DateTime>(endedAt.value);
+    }
+    if (distanceKm.present) {
+      map['distance_km'] = Variable<double>(distanceKm.value);
+    }
+    if (durationSeconds.present) {
+      map['duration_seconds'] = Variable<int>(durationSeconds.value);
+    }
+    if (pointCount.present) {
+      map['point_count'] = Variable<int>(pointCount.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BikeGpsRidesCompanion(')
+          ..write('id: $id, ')
+          ..write('bikeId: $bikeId, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('distanceKm: $distanceKm, ')
+          ..write('durationSeconds: $durationSeconds, ')
+          ..write('pointCount: $pointCount, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $BikeMaintenanceSchedulesTable extends BikeMaintenanceSchedules
+    with
+        TableInfo<
+          $BikeMaintenanceSchedulesTable,
+          BikeMaintenanceScheduleEntry
+        > {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BikeMaintenanceSchedulesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _bikeIdMeta = const VerificationMeta('bikeId');
+  @override
+  late final GeneratedColumn<int> bikeId = GeneratedColumn<int>(
+    'bike_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES bike_profiles (id)',
+    ),
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 100,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _intervalKmMeta = const VerificationMeta(
+    'intervalKm',
+  );
+  @override
+  late final GeneratedColumn<double> intervalKm = GeneratedColumn<double>(
+    'interval_km',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _intervalDaysMeta = const VerificationMeta(
+    'intervalDays',
+  );
+  @override
+  late final GeneratedColumn<int> intervalDays = GeneratedColumn<int>(
+    'interval_days',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _warningBeforeKmMeta = const VerificationMeta(
+    'warningBeforeKm',
+  );
+  @override
+  late final GeneratedColumn<double> warningBeforeKm = GeneratedColumn<double>(
+    'warning_before_km',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(200.0),
+  );
+  static const VerificationMeta _warningBeforeDaysMeta = const VerificationMeta(
+    'warningBeforeDays',
+  );
+  @override
+  late final GeneratedColumn<int> warningBeforeDays = GeneratedColumn<int>(
+    'warning_before_days',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(7),
+  );
+  static const VerificationMeta _lastServiceOdometerKmMeta =
+      const VerificationMeta('lastServiceOdometerKm');
+  @override
+  late final GeneratedColumn<double> lastServiceOdometerKm =
+      GeneratedColumn<double>(
+        'last_service_odometer_km',
+        aliasedName,
+        true,
+        type: DriftSqlType.double,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _lastServiceAtMeta = const VerificationMeta(
+    'lastServiceAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastServiceAt =
+      GeneratedColumn<DateTime>(
+        'last_service_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _nextDueOdometerKmMeta = const VerificationMeta(
+    'nextDueOdometerKm',
+  );
+  @override
+  late final GeneratedColumn<double> nextDueOdometerKm =
+      GeneratedColumn<double>(
+        'next_due_odometer_km',
+        aliasedName,
+        true,
+        type: DriftSqlType.double,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _nextDueAtMeta = const VerificationMeta(
+    'nextDueAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> nextDueAt = GeneratedColumn<DateTime>(
+    'next_due_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _cachedStatusMeta = const VerificationMeta(
+    'cachedStatus',
+  );
+  @override
+  late final GeneratedColumn<String> cachedStatus = GeneratedColumn<String>(
+    'cached_status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('ok'),
+  );
+  static const VerificationMeta _reminderEnabledMeta = const VerificationMeta(
+    'reminderEnabled',
+  );
+  @override
+  late final GeneratedColumn<bool> reminderEnabled = GeneratedColumn<bool>(
+    'reminder_enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("reminder_enabled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _lastNotifiedStatusMeta =
+      const VerificationMeta('lastNotifiedStatus');
+  @override
+  late final GeneratedColumn<String> lastNotifiedStatus =
+      GeneratedColumn<String>(
+        'last_notified_status',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _lastNotifiedAtMeta = const VerificationMeta(
+    'lastNotifiedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastNotifiedAt =
+      GeneratedColumn<DateTime>(
+        'last_notified_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _isArchivedMeta = const VerificationMeta(
+    'isArchived',
+  );
+  @override
+  late final GeneratedColumn<bool> isArchived = GeneratedColumn<bool>(
+    'is_archived',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_archived" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    bikeId,
+    title,
+    intervalKm,
+    intervalDays,
+    warningBeforeKm,
+    warningBeforeDays,
+    lastServiceOdometerKm,
+    lastServiceAt,
+    nextDueOdometerKm,
+    nextDueAt,
+    cachedStatus,
+    reminderEnabled,
+    lastNotifiedStatus,
+    lastNotifiedAt,
+    isArchived,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'bike_maintenance_schedules';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BikeMaintenanceScheduleEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('bike_id')) {
+      context.handle(
+        _bikeIdMeta,
+        bikeId.isAcceptableOrUnknown(data['bike_id']!, _bikeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bikeIdMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('interval_km')) {
+      context.handle(
+        _intervalKmMeta,
+        intervalKm.isAcceptableOrUnknown(data['interval_km']!, _intervalKmMeta),
+      );
+    }
+    if (data.containsKey('interval_days')) {
+      context.handle(
+        _intervalDaysMeta,
+        intervalDays.isAcceptableOrUnknown(
+          data['interval_days']!,
+          _intervalDaysMeta,
+        ),
+      );
+    }
+    if (data.containsKey('warning_before_km')) {
+      context.handle(
+        _warningBeforeKmMeta,
+        warningBeforeKm.isAcceptableOrUnknown(
+          data['warning_before_km']!,
+          _warningBeforeKmMeta,
+        ),
+      );
+    }
+    if (data.containsKey('warning_before_days')) {
+      context.handle(
+        _warningBeforeDaysMeta,
+        warningBeforeDays.isAcceptableOrUnknown(
+          data['warning_before_days']!,
+          _warningBeforeDaysMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_service_odometer_km')) {
+      context.handle(
+        _lastServiceOdometerKmMeta,
+        lastServiceOdometerKm.isAcceptableOrUnknown(
+          data['last_service_odometer_km']!,
+          _lastServiceOdometerKmMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_service_at')) {
+      context.handle(
+        _lastServiceAtMeta,
+        lastServiceAt.isAcceptableOrUnknown(
+          data['last_service_at']!,
+          _lastServiceAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('next_due_odometer_km')) {
+      context.handle(
+        _nextDueOdometerKmMeta,
+        nextDueOdometerKm.isAcceptableOrUnknown(
+          data['next_due_odometer_km']!,
+          _nextDueOdometerKmMeta,
+        ),
+      );
+    }
+    if (data.containsKey('next_due_at')) {
+      context.handle(
+        _nextDueAtMeta,
+        nextDueAt.isAcceptableOrUnknown(data['next_due_at']!, _nextDueAtMeta),
+      );
+    }
+    if (data.containsKey('cached_status')) {
+      context.handle(
+        _cachedStatusMeta,
+        cachedStatus.isAcceptableOrUnknown(
+          data['cached_status']!,
+          _cachedStatusMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reminder_enabled')) {
+      context.handle(
+        _reminderEnabledMeta,
+        reminderEnabled.isAcceptableOrUnknown(
+          data['reminder_enabled']!,
+          _reminderEnabledMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_notified_status')) {
+      context.handle(
+        _lastNotifiedStatusMeta,
+        lastNotifiedStatus.isAcceptableOrUnknown(
+          data['last_notified_status']!,
+          _lastNotifiedStatusMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_notified_at')) {
+      context.handle(
+        _lastNotifiedAtMeta,
+        lastNotifiedAt.isAcceptableOrUnknown(
+          data['last_notified_at']!,
+          _lastNotifiedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_archived')) {
+      context.handle(
+        _isArchivedMeta,
+        isArchived.isAcceptableOrUnknown(data['is_archived']!, _isArchivedMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  BikeMaintenanceScheduleEntry map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BikeMaintenanceScheduleEntry(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      bikeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}bike_id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      intervalKm: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}interval_km'],
+      ),
+      intervalDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}interval_days'],
+      ),
+      warningBeforeKm: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}warning_before_km'],
+      )!,
+      warningBeforeDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}warning_before_days'],
+      )!,
+      lastServiceOdometerKm: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}last_service_odometer_km'],
+      ),
+      lastServiceAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_service_at'],
+      ),
+      nextDueOdometerKm: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}next_due_odometer_km'],
+      ),
+      nextDueAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}next_due_at'],
+      ),
+      cachedStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cached_status'],
+      )!,
+      reminderEnabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}reminder_enabled'],
+      )!,
+      lastNotifiedStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_notified_status'],
+      ),
+      lastNotifiedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_notified_at'],
+      ),
+      isArchived: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_archived'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $BikeMaintenanceSchedulesTable createAlias(String alias) {
+    return $BikeMaintenanceSchedulesTable(attachedDatabase, alias);
+  }
+}
+
+class BikeMaintenanceScheduleEntry extends DataClass
+    implements Insertable<BikeMaintenanceScheduleEntry> {
+  final int id;
+  final int bikeId;
+  final String title;
+
+  /// Service interval in kilometers (nullable if time-only).
+  final double? intervalKm;
+
+  /// Service interval in calendar days (nullable if distance-only).
+  final int? intervalDays;
+
+  /// Distance threshold before due odometer to show upcoming state (km).
+  final double warningBeforeKm;
+
+  /// Days before due date to show upcoming state.
+  final int warningBeforeDays;
+
+  /// Authoritative odometer reading when this item was last serviced (km).
+  final double? lastServiceOdometerKm;
+
+  /// Date when this item was last serviced.
+  final DateTime? lastServiceAt;
+
+  /// Calculated next service due odometer (lastServiceOdometerKm + intervalKm).
+  final double? nextDueOdometerKm;
+
+  /// Calculated next service due date (lastServiceAt + intervalDays).
+  final DateTime? nextDueAt;
+
+  /// Cached authoritative status: `ok`, `upcoming`, `due`, or `overdue`.
+  final String cachedStatus;
+  final bool reminderEnabled;
+
+  /// Last status for which a reminder was scheduled/sent to prevent duplicates.
+  final String? lastNotifiedStatus;
+  final DateTime? lastNotifiedAt;
+  final bool isArchived;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const BikeMaintenanceScheduleEntry({
+    required this.id,
+    required this.bikeId,
+    required this.title,
+    this.intervalKm,
+    this.intervalDays,
+    required this.warningBeforeKm,
+    required this.warningBeforeDays,
+    this.lastServiceOdometerKm,
+    this.lastServiceAt,
+    this.nextDueOdometerKm,
+    this.nextDueAt,
+    required this.cachedStatus,
+    required this.reminderEnabled,
+    this.lastNotifiedStatus,
+    this.lastNotifiedAt,
+    required this.isArchived,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['bike_id'] = Variable<int>(bikeId);
+    map['title'] = Variable<String>(title);
+    if (!nullToAbsent || intervalKm != null) {
+      map['interval_km'] = Variable<double>(intervalKm);
+    }
+    if (!nullToAbsent || intervalDays != null) {
+      map['interval_days'] = Variable<int>(intervalDays);
+    }
+    map['warning_before_km'] = Variable<double>(warningBeforeKm);
+    map['warning_before_days'] = Variable<int>(warningBeforeDays);
+    if (!nullToAbsent || lastServiceOdometerKm != null) {
+      map['last_service_odometer_km'] = Variable<double>(lastServiceOdometerKm);
+    }
+    if (!nullToAbsent || lastServiceAt != null) {
+      map['last_service_at'] = Variable<DateTime>(lastServiceAt);
+    }
+    if (!nullToAbsent || nextDueOdometerKm != null) {
+      map['next_due_odometer_km'] = Variable<double>(nextDueOdometerKm);
+    }
+    if (!nullToAbsent || nextDueAt != null) {
+      map['next_due_at'] = Variable<DateTime>(nextDueAt);
+    }
+    map['cached_status'] = Variable<String>(cachedStatus);
+    map['reminder_enabled'] = Variable<bool>(reminderEnabled);
+    if (!nullToAbsent || lastNotifiedStatus != null) {
+      map['last_notified_status'] = Variable<String>(lastNotifiedStatus);
+    }
+    if (!nullToAbsent || lastNotifiedAt != null) {
+      map['last_notified_at'] = Variable<DateTime>(lastNotifiedAt);
+    }
+    map['is_archived'] = Variable<bool>(isArchived);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  BikeMaintenanceSchedulesCompanion toCompanion(bool nullToAbsent) {
+    return BikeMaintenanceSchedulesCompanion(
+      id: Value(id),
+      bikeId: Value(bikeId),
+      title: Value(title),
+      intervalKm: intervalKm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(intervalKm),
+      intervalDays: intervalDays == null && nullToAbsent
+          ? const Value.absent()
+          : Value(intervalDays),
+      warningBeforeKm: Value(warningBeforeKm),
+      warningBeforeDays: Value(warningBeforeDays),
+      lastServiceOdometerKm: lastServiceOdometerKm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastServiceOdometerKm),
+      lastServiceAt: lastServiceAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastServiceAt),
+      nextDueOdometerKm: nextDueOdometerKm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nextDueOdometerKm),
+      nextDueAt: nextDueAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nextDueAt),
+      cachedStatus: Value(cachedStatus),
+      reminderEnabled: Value(reminderEnabled),
+      lastNotifiedStatus: lastNotifiedStatus == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastNotifiedStatus),
+      lastNotifiedAt: lastNotifiedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastNotifiedAt),
+      isArchived: Value(isArchived),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory BikeMaintenanceScheduleEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BikeMaintenanceScheduleEntry(
+      id: serializer.fromJson<int>(json['id']),
+      bikeId: serializer.fromJson<int>(json['bikeId']),
+      title: serializer.fromJson<String>(json['title']),
+      intervalKm: serializer.fromJson<double?>(json['intervalKm']),
+      intervalDays: serializer.fromJson<int?>(json['intervalDays']),
+      warningBeforeKm: serializer.fromJson<double>(json['warningBeforeKm']),
+      warningBeforeDays: serializer.fromJson<int>(json['warningBeforeDays']),
+      lastServiceOdometerKm: serializer.fromJson<double?>(
+        json['lastServiceOdometerKm'],
+      ),
+      lastServiceAt: serializer.fromJson<DateTime?>(json['lastServiceAt']),
+      nextDueOdometerKm: serializer.fromJson<double?>(
+        json['nextDueOdometerKm'],
+      ),
+      nextDueAt: serializer.fromJson<DateTime?>(json['nextDueAt']),
+      cachedStatus: serializer.fromJson<String>(json['cachedStatus']),
+      reminderEnabled: serializer.fromJson<bool>(json['reminderEnabled']),
+      lastNotifiedStatus: serializer.fromJson<String?>(
+        json['lastNotifiedStatus'],
+      ),
+      lastNotifiedAt: serializer.fromJson<DateTime?>(json['lastNotifiedAt']),
+      isArchived: serializer.fromJson<bool>(json['isArchived']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'bikeId': serializer.toJson<int>(bikeId),
+      'title': serializer.toJson<String>(title),
+      'intervalKm': serializer.toJson<double?>(intervalKm),
+      'intervalDays': serializer.toJson<int?>(intervalDays),
+      'warningBeforeKm': serializer.toJson<double>(warningBeforeKm),
+      'warningBeforeDays': serializer.toJson<int>(warningBeforeDays),
+      'lastServiceOdometerKm': serializer.toJson<double?>(
+        lastServiceOdometerKm,
+      ),
+      'lastServiceAt': serializer.toJson<DateTime?>(lastServiceAt),
+      'nextDueOdometerKm': serializer.toJson<double?>(nextDueOdometerKm),
+      'nextDueAt': serializer.toJson<DateTime?>(nextDueAt),
+      'cachedStatus': serializer.toJson<String>(cachedStatus),
+      'reminderEnabled': serializer.toJson<bool>(reminderEnabled),
+      'lastNotifiedStatus': serializer.toJson<String?>(lastNotifiedStatus),
+      'lastNotifiedAt': serializer.toJson<DateTime?>(lastNotifiedAt),
+      'isArchived': serializer.toJson<bool>(isArchived),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  BikeMaintenanceScheduleEntry copyWith({
+    int? id,
+    int? bikeId,
+    String? title,
+    Value<double?> intervalKm = const Value.absent(),
+    Value<int?> intervalDays = const Value.absent(),
+    double? warningBeforeKm,
+    int? warningBeforeDays,
+    Value<double?> lastServiceOdometerKm = const Value.absent(),
+    Value<DateTime?> lastServiceAt = const Value.absent(),
+    Value<double?> nextDueOdometerKm = const Value.absent(),
+    Value<DateTime?> nextDueAt = const Value.absent(),
+    String? cachedStatus,
+    bool? reminderEnabled,
+    Value<String?> lastNotifiedStatus = const Value.absent(),
+    Value<DateTime?> lastNotifiedAt = const Value.absent(),
+    bool? isArchived,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => BikeMaintenanceScheduleEntry(
+    id: id ?? this.id,
+    bikeId: bikeId ?? this.bikeId,
+    title: title ?? this.title,
+    intervalKm: intervalKm.present ? intervalKm.value : this.intervalKm,
+    intervalDays: intervalDays.present ? intervalDays.value : this.intervalDays,
+    warningBeforeKm: warningBeforeKm ?? this.warningBeforeKm,
+    warningBeforeDays: warningBeforeDays ?? this.warningBeforeDays,
+    lastServiceOdometerKm: lastServiceOdometerKm.present
+        ? lastServiceOdometerKm.value
+        : this.lastServiceOdometerKm,
+    lastServiceAt: lastServiceAt.present
+        ? lastServiceAt.value
+        : this.lastServiceAt,
+    nextDueOdometerKm: nextDueOdometerKm.present
+        ? nextDueOdometerKm.value
+        : this.nextDueOdometerKm,
+    nextDueAt: nextDueAt.present ? nextDueAt.value : this.nextDueAt,
+    cachedStatus: cachedStatus ?? this.cachedStatus,
+    reminderEnabled: reminderEnabled ?? this.reminderEnabled,
+    lastNotifiedStatus: lastNotifiedStatus.present
+        ? lastNotifiedStatus.value
+        : this.lastNotifiedStatus,
+    lastNotifiedAt: lastNotifiedAt.present
+        ? lastNotifiedAt.value
+        : this.lastNotifiedAt,
+    isArchived: isArchived ?? this.isArchived,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  BikeMaintenanceScheduleEntry copyWithCompanion(
+    BikeMaintenanceSchedulesCompanion data,
+  ) {
+    return BikeMaintenanceScheduleEntry(
+      id: data.id.present ? data.id.value : this.id,
+      bikeId: data.bikeId.present ? data.bikeId.value : this.bikeId,
+      title: data.title.present ? data.title.value : this.title,
+      intervalKm: data.intervalKm.present
+          ? data.intervalKm.value
+          : this.intervalKm,
+      intervalDays: data.intervalDays.present
+          ? data.intervalDays.value
+          : this.intervalDays,
+      warningBeforeKm: data.warningBeforeKm.present
+          ? data.warningBeforeKm.value
+          : this.warningBeforeKm,
+      warningBeforeDays: data.warningBeforeDays.present
+          ? data.warningBeforeDays.value
+          : this.warningBeforeDays,
+      lastServiceOdometerKm: data.lastServiceOdometerKm.present
+          ? data.lastServiceOdometerKm.value
+          : this.lastServiceOdometerKm,
+      lastServiceAt: data.lastServiceAt.present
+          ? data.lastServiceAt.value
+          : this.lastServiceAt,
+      nextDueOdometerKm: data.nextDueOdometerKm.present
+          ? data.nextDueOdometerKm.value
+          : this.nextDueOdometerKm,
+      nextDueAt: data.nextDueAt.present ? data.nextDueAt.value : this.nextDueAt,
+      cachedStatus: data.cachedStatus.present
+          ? data.cachedStatus.value
+          : this.cachedStatus,
+      reminderEnabled: data.reminderEnabled.present
+          ? data.reminderEnabled.value
+          : this.reminderEnabled,
+      lastNotifiedStatus: data.lastNotifiedStatus.present
+          ? data.lastNotifiedStatus.value
+          : this.lastNotifiedStatus,
+      lastNotifiedAt: data.lastNotifiedAt.present
+          ? data.lastNotifiedAt.value
+          : this.lastNotifiedAt,
+      isArchived: data.isArchived.present
+          ? data.isArchived.value
+          : this.isArchived,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BikeMaintenanceScheduleEntry(')
+          ..write('id: $id, ')
+          ..write('bikeId: $bikeId, ')
+          ..write('title: $title, ')
+          ..write('intervalKm: $intervalKm, ')
+          ..write('intervalDays: $intervalDays, ')
+          ..write('warningBeforeKm: $warningBeforeKm, ')
+          ..write('warningBeforeDays: $warningBeforeDays, ')
+          ..write('lastServiceOdometerKm: $lastServiceOdometerKm, ')
+          ..write('lastServiceAt: $lastServiceAt, ')
+          ..write('nextDueOdometerKm: $nextDueOdometerKm, ')
+          ..write('nextDueAt: $nextDueAt, ')
+          ..write('cachedStatus: $cachedStatus, ')
+          ..write('reminderEnabled: $reminderEnabled, ')
+          ..write('lastNotifiedStatus: $lastNotifiedStatus, ')
+          ..write('lastNotifiedAt: $lastNotifiedAt, ')
+          ..write('isArchived: $isArchived, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    bikeId,
+    title,
+    intervalKm,
+    intervalDays,
+    warningBeforeKm,
+    warningBeforeDays,
+    lastServiceOdometerKm,
+    lastServiceAt,
+    nextDueOdometerKm,
+    nextDueAt,
+    cachedStatus,
+    reminderEnabled,
+    lastNotifiedStatus,
+    lastNotifiedAt,
+    isArchived,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BikeMaintenanceScheduleEntry &&
+          other.id == this.id &&
+          other.bikeId == this.bikeId &&
+          other.title == this.title &&
+          other.intervalKm == this.intervalKm &&
+          other.intervalDays == this.intervalDays &&
+          other.warningBeforeKm == this.warningBeforeKm &&
+          other.warningBeforeDays == this.warningBeforeDays &&
+          other.lastServiceOdometerKm == this.lastServiceOdometerKm &&
+          other.lastServiceAt == this.lastServiceAt &&
+          other.nextDueOdometerKm == this.nextDueOdometerKm &&
+          other.nextDueAt == this.nextDueAt &&
+          other.cachedStatus == this.cachedStatus &&
+          other.reminderEnabled == this.reminderEnabled &&
+          other.lastNotifiedStatus == this.lastNotifiedStatus &&
+          other.lastNotifiedAt == this.lastNotifiedAt &&
+          other.isArchived == this.isArchived &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class BikeMaintenanceSchedulesCompanion
+    extends UpdateCompanion<BikeMaintenanceScheduleEntry> {
+  final Value<int> id;
+  final Value<int> bikeId;
+  final Value<String> title;
+  final Value<double?> intervalKm;
+  final Value<int?> intervalDays;
+  final Value<double> warningBeforeKm;
+  final Value<int> warningBeforeDays;
+  final Value<double?> lastServiceOdometerKm;
+  final Value<DateTime?> lastServiceAt;
+  final Value<double?> nextDueOdometerKm;
+  final Value<DateTime?> nextDueAt;
+  final Value<String> cachedStatus;
+  final Value<bool> reminderEnabled;
+  final Value<String?> lastNotifiedStatus;
+  final Value<DateTime?> lastNotifiedAt;
+  final Value<bool> isArchived;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  const BikeMaintenanceSchedulesCompanion({
+    this.id = const Value.absent(),
+    this.bikeId = const Value.absent(),
+    this.title = const Value.absent(),
+    this.intervalKm = const Value.absent(),
+    this.intervalDays = const Value.absent(),
+    this.warningBeforeKm = const Value.absent(),
+    this.warningBeforeDays = const Value.absent(),
+    this.lastServiceOdometerKm = const Value.absent(),
+    this.lastServiceAt = const Value.absent(),
+    this.nextDueOdometerKm = const Value.absent(),
+    this.nextDueAt = const Value.absent(),
+    this.cachedStatus = const Value.absent(),
+    this.reminderEnabled = const Value.absent(),
+    this.lastNotifiedStatus = const Value.absent(),
+    this.lastNotifiedAt = const Value.absent(),
+    this.isArchived = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  BikeMaintenanceSchedulesCompanion.insert({
+    this.id = const Value.absent(),
+    required int bikeId,
+    required String title,
+    this.intervalKm = const Value.absent(),
+    this.intervalDays = const Value.absent(),
+    this.warningBeforeKm = const Value.absent(),
+    this.warningBeforeDays = const Value.absent(),
+    this.lastServiceOdometerKm = const Value.absent(),
+    this.lastServiceAt = const Value.absent(),
+    this.nextDueOdometerKm = const Value.absent(),
+    this.nextDueAt = const Value.absent(),
+    this.cachedStatus = const Value.absent(),
+    this.reminderEnabled = const Value.absent(),
+    this.lastNotifiedStatus = const Value.absent(),
+    this.lastNotifiedAt = const Value.absent(),
+    this.isArchived = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  }) : bikeId = Value(bikeId),
+       title = Value(title);
+  static Insertable<BikeMaintenanceScheduleEntry> custom({
+    Expression<int>? id,
+    Expression<int>? bikeId,
+    Expression<String>? title,
+    Expression<double>? intervalKm,
+    Expression<int>? intervalDays,
+    Expression<double>? warningBeforeKm,
+    Expression<int>? warningBeforeDays,
+    Expression<double>? lastServiceOdometerKm,
+    Expression<DateTime>? lastServiceAt,
+    Expression<double>? nextDueOdometerKm,
+    Expression<DateTime>? nextDueAt,
+    Expression<String>? cachedStatus,
+    Expression<bool>? reminderEnabled,
+    Expression<String>? lastNotifiedStatus,
+    Expression<DateTime>? lastNotifiedAt,
+    Expression<bool>? isArchived,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (bikeId != null) 'bike_id': bikeId,
+      if (title != null) 'title': title,
+      if (intervalKm != null) 'interval_km': intervalKm,
+      if (intervalDays != null) 'interval_days': intervalDays,
+      if (warningBeforeKm != null) 'warning_before_km': warningBeforeKm,
+      if (warningBeforeDays != null) 'warning_before_days': warningBeforeDays,
+      if (lastServiceOdometerKm != null)
+        'last_service_odometer_km': lastServiceOdometerKm,
+      if (lastServiceAt != null) 'last_service_at': lastServiceAt,
+      if (nextDueOdometerKm != null) 'next_due_odometer_km': nextDueOdometerKm,
+      if (nextDueAt != null) 'next_due_at': nextDueAt,
+      if (cachedStatus != null) 'cached_status': cachedStatus,
+      if (reminderEnabled != null) 'reminder_enabled': reminderEnabled,
+      if (lastNotifiedStatus != null)
+        'last_notified_status': lastNotifiedStatus,
+      if (lastNotifiedAt != null) 'last_notified_at': lastNotifiedAt,
+      if (isArchived != null) 'is_archived': isArchived,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  BikeMaintenanceSchedulesCompanion copyWith({
+    Value<int>? id,
+    Value<int>? bikeId,
+    Value<String>? title,
+    Value<double?>? intervalKm,
+    Value<int?>? intervalDays,
+    Value<double>? warningBeforeKm,
+    Value<int>? warningBeforeDays,
+    Value<double?>? lastServiceOdometerKm,
+    Value<DateTime?>? lastServiceAt,
+    Value<double?>? nextDueOdometerKm,
+    Value<DateTime?>? nextDueAt,
+    Value<String>? cachedStatus,
+    Value<bool>? reminderEnabled,
+    Value<String?>? lastNotifiedStatus,
+    Value<DateTime?>? lastNotifiedAt,
+    Value<bool>? isArchived,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+  }) {
+    return BikeMaintenanceSchedulesCompanion(
+      id: id ?? this.id,
+      bikeId: bikeId ?? this.bikeId,
+      title: title ?? this.title,
+      intervalKm: intervalKm ?? this.intervalKm,
+      intervalDays: intervalDays ?? this.intervalDays,
+      warningBeforeKm: warningBeforeKm ?? this.warningBeforeKm,
+      warningBeforeDays: warningBeforeDays ?? this.warningBeforeDays,
+      lastServiceOdometerKm:
+          lastServiceOdometerKm ?? this.lastServiceOdometerKm,
+      lastServiceAt: lastServiceAt ?? this.lastServiceAt,
+      nextDueOdometerKm: nextDueOdometerKm ?? this.nextDueOdometerKm,
+      nextDueAt: nextDueAt ?? this.nextDueAt,
+      cachedStatus: cachedStatus ?? this.cachedStatus,
+      reminderEnabled: reminderEnabled ?? this.reminderEnabled,
+      lastNotifiedStatus: lastNotifiedStatus ?? this.lastNotifiedStatus,
+      lastNotifiedAt: lastNotifiedAt ?? this.lastNotifiedAt,
+      isArchived: isArchived ?? this.isArchived,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (bikeId.present) {
+      map['bike_id'] = Variable<int>(bikeId.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (intervalKm.present) {
+      map['interval_km'] = Variable<double>(intervalKm.value);
+    }
+    if (intervalDays.present) {
+      map['interval_days'] = Variable<int>(intervalDays.value);
+    }
+    if (warningBeforeKm.present) {
+      map['warning_before_km'] = Variable<double>(warningBeforeKm.value);
+    }
+    if (warningBeforeDays.present) {
+      map['warning_before_days'] = Variable<int>(warningBeforeDays.value);
+    }
+    if (lastServiceOdometerKm.present) {
+      map['last_service_odometer_km'] = Variable<double>(
+        lastServiceOdometerKm.value,
+      );
+    }
+    if (lastServiceAt.present) {
+      map['last_service_at'] = Variable<DateTime>(lastServiceAt.value);
+    }
+    if (nextDueOdometerKm.present) {
+      map['next_due_odometer_km'] = Variable<double>(nextDueOdometerKm.value);
+    }
+    if (nextDueAt.present) {
+      map['next_due_at'] = Variable<DateTime>(nextDueAt.value);
+    }
+    if (cachedStatus.present) {
+      map['cached_status'] = Variable<String>(cachedStatus.value);
+    }
+    if (reminderEnabled.present) {
+      map['reminder_enabled'] = Variable<bool>(reminderEnabled.value);
+    }
+    if (lastNotifiedStatus.present) {
+      map['last_notified_status'] = Variable<String>(lastNotifiedStatus.value);
+    }
+    if (lastNotifiedAt.present) {
+      map['last_notified_at'] = Variable<DateTime>(lastNotifiedAt.value);
+    }
+    if (isArchived.present) {
+      map['is_archived'] = Variable<bool>(isArchived.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BikeMaintenanceSchedulesCompanion(')
+          ..write('id: $id, ')
+          ..write('bikeId: $bikeId, ')
+          ..write('title: $title, ')
+          ..write('intervalKm: $intervalKm, ')
+          ..write('intervalDays: $intervalDays, ')
+          ..write('warningBeforeKm: $warningBeforeKm, ')
+          ..write('warningBeforeDays: $warningBeforeDays, ')
+          ..write('lastServiceOdometerKm: $lastServiceOdometerKm, ')
+          ..write('lastServiceAt: $lastServiceAt, ')
+          ..write('nextDueOdometerKm: $nextDueOdometerKm, ')
+          ..write('nextDueAt: $nextDueAt, ')
+          ..write('cachedStatus: $cachedStatus, ')
+          ..write('reminderEnabled: $reminderEnabled, ')
+          ..write('lastNotifiedStatus: $lastNotifiedStatus, ')
+          ..write('lastNotifiedAt: $lastNotifiedAt, ')
+          ..write('isArchived: $isArchived, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $BikeMaintenanceLogsTable extends BikeMaintenanceLogs
+    with TableInfo<$BikeMaintenanceLogsTable, BikeMaintenanceLogEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BikeMaintenanceLogsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _scheduleIdMeta = const VerificationMeta(
+    'scheduleId',
+  );
+  @override
+  late final GeneratedColumn<int> scheduleId = GeneratedColumn<int>(
+    'schedule_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES bike_maintenance_schedules (id)',
+    ),
+  );
+  static const VerificationMeta _bikeIdMeta = const VerificationMeta('bikeId');
+  @override
+  late final GeneratedColumn<int> bikeId = GeneratedColumn<int>(
+    'bike_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES bike_profiles (id)',
+    ),
+  );
+  static const VerificationMeta _serviceOdometerKmMeta = const VerificationMeta(
+    'serviceOdometerKm',
+  );
+  @override
+  late final GeneratedColumn<double> serviceOdometerKm =
+      GeneratedColumn<double>(
+        'service_odometer_km',
+        aliasedName,
+        false,
+        type: DriftSqlType.double,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _serviceDateMeta = const VerificationMeta(
+    'serviceDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> serviceDate = GeneratedColumn<DateTime>(
+    'service_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _costAmountMeta = const VerificationMeta(
+    'costAmount',
+  );
+  @override
+  late final GeneratedColumn<int> costAmount = GeneratedColumn<int>(
+    'cost_amount',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    scheduleId,
+    bikeId,
+    serviceOdometerKm,
+    serviceDate,
+    costAmount,
+    note,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'bike_maintenance_logs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BikeMaintenanceLogEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('schedule_id')) {
+      context.handle(
+        _scheduleIdMeta,
+        scheduleId.isAcceptableOrUnknown(data['schedule_id']!, _scheduleIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_scheduleIdMeta);
+    }
+    if (data.containsKey('bike_id')) {
+      context.handle(
+        _bikeIdMeta,
+        bikeId.isAcceptableOrUnknown(data['bike_id']!, _bikeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bikeIdMeta);
+    }
+    if (data.containsKey('service_odometer_km')) {
+      context.handle(
+        _serviceOdometerKmMeta,
+        serviceOdometerKm.isAcceptableOrUnknown(
+          data['service_odometer_km']!,
+          _serviceOdometerKmMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_serviceOdometerKmMeta);
+    }
+    if (data.containsKey('service_date')) {
+      context.handle(
+        _serviceDateMeta,
+        serviceDate.isAcceptableOrUnknown(
+          data['service_date']!,
+          _serviceDateMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_serviceDateMeta);
+    }
+    if (data.containsKey('cost_amount')) {
+      context.handle(
+        _costAmountMeta,
+        costAmount.isAcceptableOrUnknown(data['cost_amount']!, _costAmountMeta),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  BikeMaintenanceLogEntry map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BikeMaintenanceLogEntry(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      scheduleId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}schedule_id'],
+      )!,
+      bikeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}bike_id'],
+      )!,
+      serviceOdometerKm: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}service_odometer_km'],
+      )!,
+      serviceDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}service_date'],
+      )!,
+      costAmount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cost_amount'],
+      ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $BikeMaintenanceLogsTable createAlias(String alias) {
+    return $BikeMaintenanceLogsTable(attachedDatabase, alias);
+  }
+}
+
+class BikeMaintenanceLogEntry extends DataClass
+    implements Insertable<BikeMaintenanceLogEntry> {
+  final int id;
+  final int scheduleId;
+  final int bikeId;
+
+  /// Actual odometer reading at service completion (km).
+  final double serviceOdometerKm;
+  final DateTime serviceDate;
+
+  /// Optional informational cost memo (Rupiah). Never alters financial ledger.
+  final int? costAmount;
+  final String? note;
+  final DateTime createdAt;
+  const BikeMaintenanceLogEntry({
+    required this.id,
+    required this.scheduleId,
+    required this.bikeId,
+    required this.serviceOdometerKm,
+    required this.serviceDate,
+    this.costAmount,
+    this.note,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['schedule_id'] = Variable<int>(scheduleId);
+    map['bike_id'] = Variable<int>(bikeId);
+    map['service_odometer_km'] = Variable<double>(serviceOdometerKm);
+    map['service_date'] = Variable<DateTime>(serviceDate);
+    if (!nullToAbsent || costAmount != null) {
+      map['cost_amount'] = Variable<int>(costAmount);
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  BikeMaintenanceLogsCompanion toCompanion(bool nullToAbsent) {
+    return BikeMaintenanceLogsCompanion(
+      id: Value(id),
+      scheduleId: Value(scheduleId),
+      bikeId: Value(bikeId),
+      serviceOdometerKm: Value(serviceOdometerKm),
+      serviceDate: Value(serviceDate),
+      costAmount: costAmount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(costAmount),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory BikeMaintenanceLogEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BikeMaintenanceLogEntry(
+      id: serializer.fromJson<int>(json['id']),
+      scheduleId: serializer.fromJson<int>(json['scheduleId']),
+      bikeId: serializer.fromJson<int>(json['bikeId']),
+      serviceOdometerKm: serializer.fromJson<double>(json['serviceOdometerKm']),
+      serviceDate: serializer.fromJson<DateTime>(json['serviceDate']),
+      costAmount: serializer.fromJson<int?>(json['costAmount']),
+      note: serializer.fromJson<String?>(json['note']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'scheduleId': serializer.toJson<int>(scheduleId),
+      'bikeId': serializer.toJson<int>(bikeId),
+      'serviceOdometerKm': serializer.toJson<double>(serviceOdometerKm),
+      'serviceDate': serializer.toJson<DateTime>(serviceDate),
+      'costAmount': serializer.toJson<int?>(costAmount),
+      'note': serializer.toJson<String?>(note),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  BikeMaintenanceLogEntry copyWith({
+    int? id,
+    int? scheduleId,
+    int? bikeId,
+    double? serviceOdometerKm,
+    DateTime? serviceDate,
+    Value<int?> costAmount = const Value.absent(),
+    Value<String?> note = const Value.absent(),
+    DateTime? createdAt,
+  }) => BikeMaintenanceLogEntry(
+    id: id ?? this.id,
+    scheduleId: scheduleId ?? this.scheduleId,
+    bikeId: bikeId ?? this.bikeId,
+    serviceOdometerKm: serviceOdometerKm ?? this.serviceOdometerKm,
+    serviceDate: serviceDate ?? this.serviceDate,
+    costAmount: costAmount.present ? costAmount.value : this.costAmount,
+    note: note.present ? note.value : this.note,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  BikeMaintenanceLogEntry copyWithCompanion(BikeMaintenanceLogsCompanion data) {
+    return BikeMaintenanceLogEntry(
+      id: data.id.present ? data.id.value : this.id,
+      scheduleId: data.scheduleId.present
+          ? data.scheduleId.value
+          : this.scheduleId,
+      bikeId: data.bikeId.present ? data.bikeId.value : this.bikeId,
+      serviceOdometerKm: data.serviceOdometerKm.present
+          ? data.serviceOdometerKm.value
+          : this.serviceOdometerKm,
+      serviceDate: data.serviceDate.present
+          ? data.serviceDate.value
+          : this.serviceDate,
+      costAmount: data.costAmount.present
+          ? data.costAmount.value
+          : this.costAmount,
+      note: data.note.present ? data.note.value : this.note,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BikeMaintenanceLogEntry(')
+          ..write('id: $id, ')
+          ..write('scheduleId: $scheduleId, ')
+          ..write('bikeId: $bikeId, ')
+          ..write('serviceOdometerKm: $serviceOdometerKm, ')
+          ..write('serviceDate: $serviceDate, ')
+          ..write('costAmount: $costAmount, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    scheduleId,
+    bikeId,
+    serviceOdometerKm,
+    serviceDate,
+    costAmount,
+    note,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BikeMaintenanceLogEntry &&
+          other.id == this.id &&
+          other.scheduleId == this.scheduleId &&
+          other.bikeId == this.bikeId &&
+          other.serviceOdometerKm == this.serviceOdometerKm &&
+          other.serviceDate == this.serviceDate &&
+          other.costAmount == this.costAmount &&
+          other.note == this.note &&
+          other.createdAt == this.createdAt);
+}
+
+class BikeMaintenanceLogsCompanion
+    extends UpdateCompanion<BikeMaintenanceLogEntry> {
+  final Value<int> id;
+  final Value<int> scheduleId;
+  final Value<int> bikeId;
+  final Value<double> serviceOdometerKm;
+  final Value<DateTime> serviceDate;
+  final Value<int?> costAmount;
+  final Value<String?> note;
+  final Value<DateTime> createdAt;
+  const BikeMaintenanceLogsCompanion({
+    this.id = const Value.absent(),
+    this.scheduleId = const Value.absent(),
+    this.bikeId = const Value.absent(),
+    this.serviceOdometerKm = const Value.absent(),
+    this.serviceDate = const Value.absent(),
+    this.costAmount = const Value.absent(),
+    this.note = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  BikeMaintenanceLogsCompanion.insert({
+    this.id = const Value.absent(),
+    required int scheduleId,
+    required int bikeId,
+    required double serviceOdometerKm,
+    required DateTime serviceDate,
+    this.costAmount = const Value.absent(),
+    this.note = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  }) : scheduleId = Value(scheduleId),
+       bikeId = Value(bikeId),
+       serviceOdometerKm = Value(serviceOdometerKm),
+       serviceDate = Value(serviceDate);
+  static Insertable<BikeMaintenanceLogEntry> custom({
+    Expression<int>? id,
+    Expression<int>? scheduleId,
+    Expression<int>? bikeId,
+    Expression<double>? serviceOdometerKm,
+    Expression<DateTime>? serviceDate,
+    Expression<int>? costAmount,
+    Expression<String>? note,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (scheduleId != null) 'schedule_id': scheduleId,
+      if (bikeId != null) 'bike_id': bikeId,
+      if (serviceOdometerKm != null) 'service_odometer_km': serviceOdometerKm,
+      if (serviceDate != null) 'service_date': serviceDate,
+      if (costAmount != null) 'cost_amount': costAmount,
+      if (note != null) 'note': note,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  BikeMaintenanceLogsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? scheduleId,
+    Value<int>? bikeId,
+    Value<double>? serviceOdometerKm,
+    Value<DateTime>? serviceDate,
+    Value<int?>? costAmount,
+    Value<String?>? note,
+    Value<DateTime>? createdAt,
+  }) {
+    return BikeMaintenanceLogsCompanion(
+      id: id ?? this.id,
+      scheduleId: scheduleId ?? this.scheduleId,
+      bikeId: bikeId ?? this.bikeId,
+      serviceOdometerKm: serviceOdometerKm ?? this.serviceOdometerKm,
+      serviceDate: serviceDate ?? this.serviceDate,
+      costAmount: costAmount ?? this.costAmount,
+      note: note ?? this.note,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (scheduleId.present) {
+      map['schedule_id'] = Variable<int>(scheduleId.value);
+    }
+    if (bikeId.present) {
+      map['bike_id'] = Variable<int>(bikeId.value);
+    }
+    if (serviceOdometerKm.present) {
+      map['service_odometer_km'] = Variable<double>(serviceOdometerKm.value);
+    }
+    if (serviceDate.present) {
+      map['service_date'] = Variable<DateTime>(serviceDate.value);
+    }
+    if (costAmount.present) {
+      map['cost_amount'] = Variable<int>(costAmount.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BikeMaintenanceLogsCompanion(')
+          ..write('id: $id, ')
+          ..write('scheduleId: $scheduleId, ')
+          ..write('bikeId: $bikeId, ')
+          ..write('serviceOdometerKm: $serviceOdometerKm, ')
+          ..write('serviceDate: $serviceDate, ')
+          ..write('costAmount: $costAmount, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -11592,6 +15402,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $DemonCourtStreakStateTable(this);
   late final $DemonCourtProfileCosmeticsTable demonCourtProfileCosmetics =
       $DemonCourtProfileCosmeticsTable(this);
+  late final $BikeProfilesTable bikeProfiles = $BikeProfilesTable(this);
+  late final $BikeOdometerCheckpointsTable bikeOdometerCheckpoints =
+      $BikeOdometerCheckpointsTable(this);
+  late final $BikeGpsRidesTable bikeGpsRides = $BikeGpsRidesTable(this);
+  late final $BikeMaintenanceSchedulesTable bikeMaintenanceSchedules =
+      $BikeMaintenanceSchedulesTable(this);
+  late final $BikeMaintenanceLogsTable bikeMaintenanceLogs =
+      $BikeMaintenanceLogsTable(this);
   late final Index idxTransactionsDate = Index(
     'idx_transactions_date',
     'CREATE INDEX idx_transactions_date ON transactions (transaction_date)',
@@ -11724,6 +15542,50 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_dc_achievements_category',
     'CREATE INDEX idx_dc_achievements_category ON demon_court_achievements (category)',
   );
+  late final Index idxBikeCheckpointsBike = Index(
+    'idx_bike_checkpoints_bike',
+    'CREATE INDEX idx_bike_checkpoints_bike ON bike_odometer_checkpoints (bike_id)',
+  );
+  late final Index idxBikeCheckpointsReadingAt = Index(
+    'idx_bike_checkpoints_reading_at',
+    'CREATE INDEX idx_bike_checkpoints_reading_at ON bike_odometer_checkpoints (reading_at)',
+  );
+  late final Index idxBikeCheckpointsSource = Index(
+    'idx_bike_checkpoints_source',
+    'CREATE INDEX idx_bike_checkpoints_source ON bike_odometer_checkpoints (source)',
+  );
+  late final Index idxBikeGpsRidesBike = Index(
+    'idx_bike_gps_rides_bike',
+    'CREATE INDEX idx_bike_gps_rides_bike ON bike_gps_rides (bike_id)',
+  );
+  late final Index idxBikeGpsRidesStartedAt = Index(
+    'idx_bike_gps_rides_started_at',
+    'CREATE INDEX idx_bike_gps_rides_started_at ON bike_gps_rides (started_at)',
+  );
+  late final Index idxBikeGpsRidesEndedAt = Index(
+    'idx_bike_gps_rides_ended_at',
+    'CREATE INDEX idx_bike_gps_rides_ended_at ON bike_gps_rides (ended_at)',
+  );
+  late final Index idxBikeMaintSchedulesBike = Index(
+    'idx_bike_maint_schedules_bike',
+    'CREATE INDEX idx_bike_maint_schedules_bike ON bike_maintenance_schedules (bike_id)',
+  );
+  late final Index idxBikeMaintSchedulesArchived = Index(
+    'idx_bike_maint_schedules_archived',
+    'CREATE INDEX idx_bike_maint_schedules_archived ON bike_maintenance_schedules (is_archived)',
+  );
+  late final Index idxBikeMaintLogsSchedule = Index(
+    'idx_bike_maint_logs_schedule',
+    'CREATE INDEX idx_bike_maint_logs_schedule ON bike_maintenance_logs (schedule_id)',
+  );
+  late final Index idxBikeMaintLogsBike = Index(
+    'idx_bike_maint_logs_bike',
+    'CREATE INDEX idx_bike_maint_logs_bike ON bike_maintenance_logs (bike_id)',
+  );
+  late final Index idxBikeMaintLogsDate = Index(
+    'idx_bike_maint_logs_date',
+    'CREATE INDEX idx_bike_maint_logs_date ON bike_maintenance_logs (service_date)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -11752,6 +15614,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     demonCourtStreakDays,
     demonCourtStreakState,
     demonCourtProfileCosmetics,
+    bikeProfiles,
+    bikeOdometerCheckpoints,
+    bikeGpsRides,
+    bikeMaintenanceSchedules,
+    bikeMaintenanceLogs,
     idxTransactionsDate,
     idxTransactionsWallet,
     idxTransactionsTypeCategoryDate,
@@ -11785,6 +15652,17 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxDcQuestsPeriod,
     idxDcQuestsCompleted,
     idxDcAchievementsCategory,
+    idxBikeCheckpointsBike,
+    idxBikeCheckpointsReadingAt,
+    idxBikeCheckpointsSource,
+    idxBikeGpsRidesBike,
+    idxBikeGpsRidesStartedAt,
+    idxBikeGpsRidesEndedAt,
+    idxBikeMaintSchedulesBike,
+    idxBikeMaintSchedulesArchived,
+    idxBikeMaintLogsSchedule,
+    idxBikeMaintLogsBike,
+    idxBikeMaintLogsDate,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -21171,6 +25049,2885 @@ typedef $$DemonCourtProfileCosmeticsTableProcessedTableManager =
       DemonCourtProfileCosmeticEntry,
       PrefetchHooks Function()
     >;
+typedef $$BikeProfilesTableCreateCompanionBuilder =
+    BikeProfilesCompanion Function({
+      Value<int> id,
+      Value<String> name,
+      Value<String?> plateNumber,
+      required double initialOdometerKm,
+      required DateTime initialReadingAt,
+      required double currentConfirmedOdometerKm,
+      required double lastConfirmedOdometerKm,
+      required DateTime lastCheckpointAt,
+      Value<bool> reminderEnabled,
+      Value<int> reminderHour,
+      Value<int> reminderMinute,
+      Value<int> reminderFrequencyDays,
+      Value<int> snoozeHours,
+      Value<DateTime?> nextReminderAt,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+    });
+typedef $$BikeProfilesTableUpdateCompanionBuilder =
+    BikeProfilesCompanion Function({
+      Value<int> id,
+      Value<String> name,
+      Value<String?> plateNumber,
+      Value<double> initialOdometerKm,
+      Value<DateTime> initialReadingAt,
+      Value<double> currentConfirmedOdometerKm,
+      Value<double> lastConfirmedOdometerKm,
+      Value<DateTime> lastCheckpointAt,
+      Value<bool> reminderEnabled,
+      Value<int> reminderHour,
+      Value<int> reminderMinute,
+      Value<int> reminderFrequencyDays,
+      Value<int> snoozeHours,
+      Value<DateTime?> nextReminderAt,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+    });
+
+final class $$BikeProfilesTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $BikeProfilesTable, BikeProfileEntry> {
+  $$BikeProfilesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<
+    $BikeOdometerCheckpointsTable,
+    List<BikeOdometerCheckpointEntry>
+  >
+  _bikeOdometerCheckpointsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.bikeOdometerCheckpoints,
+        aliasName: 'bike_profiles__id__bike_odometer_checkpoints__bike_id',
+      );
+
+  $$BikeOdometerCheckpointsTableProcessedTableManager
+  get bikeOdometerCheckpointsRefs {
+    final manager = $$BikeOdometerCheckpointsTableTableManager(
+      $_db,
+      $_db.bikeOdometerCheckpoints,
+    ).filter((f) => f.bikeId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _bikeOdometerCheckpointsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$BikeGpsRidesTable, List<BikeGpsRideEntry>>
+  _bikeGpsRidesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.bikeGpsRides,
+    aliasName: 'bike_profiles__id__bike_gps_rides__bike_id',
+  );
+
+  $$BikeGpsRidesTableProcessedTableManager get bikeGpsRidesRefs {
+    final manager = $$BikeGpsRidesTableTableManager(
+      $_db,
+      $_db.bikeGpsRides,
+    ).filter((f) => f.bikeId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_bikeGpsRidesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $BikeMaintenanceSchedulesTable,
+    List<BikeMaintenanceScheduleEntry>
+  >
+  _bikeMaintenanceSchedulesRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.bikeMaintenanceSchedules,
+        aliasName: 'bike_profiles__id__bike_maintenance_schedules__bike_id',
+      );
+
+  $$BikeMaintenanceSchedulesTableProcessedTableManager
+  get bikeMaintenanceSchedulesRefs {
+    final manager = $$BikeMaintenanceSchedulesTableTableManager(
+      $_db,
+      $_db.bikeMaintenanceSchedules,
+    ).filter((f) => f.bikeId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _bikeMaintenanceSchedulesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $BikeMaintenanceLogsTable,
+    List<BikeMaintenanceLogEntry>
+  >
+  _bikeMaintenanceLogsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.bikeMaintenanceLogs,
+        aliasName: 'bike_profiles__id__bike_maintenance_logs__bike_id',
+      );
+
+  $$BikeMaintenanceLogsTableProcessedTableManager get bikeMaintenanceLogsRefs {
+    final manager = $$BikeMaintenanceLogsTableTableManager(
+      $_db,
+      $_db.bikeMaintenanceLogs,
+    ).filter((f) => f.bikeId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _bikeMaintenanceLogsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$BikeProfilesTableFilterComposer
+    extends Composer<_$AppDatabase, $BikeProfilesTable> {
+  $$BikeProfilesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get plateNumber => $composableBuilder(
+    column: $table.plateNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get initialOdometerKm => $composableBuilder(
+    column: $table.initialOdometerKm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get initialReadingAt => $composableBuilder(
+    column: $table.initialReadingAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get currentConfirmedOdometerKm => $composableBuilder(
+    column: $table.currentConfirmedOdometerKm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get lastConfirmedOdometerKm => $composableBuilder(
+    column: $table.lastConfirmedOdometerKm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastCheckpointAt => $composableBuilder(
+    column: $table.lastCheckpointAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get reminderEnabled => $composableBuilder(
+    column: $table.reminderEnabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get reminderHour => $composableBuilder(
+    column: $table.reminderHour,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get reminderMinute => $composableBuilder(
+    column: $table.reminderMinute,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get reminderFrequencyDays => $composableBuilder(
+    column: $table.reminderFrequencyDays,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get snoozeHours => $composableBuilder(
+    column: $table.snoozeHours,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get nextReminderAt => $composableBuilder(
+    column: $table.nextReminderAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> bikeOdometerCheckpointsRefs(
+    Expression<bool> Function($$BikeOdometerCheckpointsTableFilterComposer f) f,
+  ) {
+    final $$BikeOdometerCheckpointsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.bikeOdometerCheckpoints,
+          getReferencedColumn: (t) => t.bikeId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$BikeOdometerCheckpointsTableFilterComposer(
+                $db: $db,
+                $table: $db.bikeOdometerCheckpoints,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<bool> bikeGpsRidesRefs(
+    Expression<bool> Function($$BikeGpsRidesTableFilterComposer f) f,
+  ) {
+    final $$BikeGpsRidesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.bikeGpsRides,
+      getReferencedColumn: (t) => t.bikeId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BikeGpsRidesTableFilterComposer(
+            $db: $db,
+            $table: $db.bikeGpsRides,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> bikeMaintenanceSchedulesRefs(
+    Expression<bool> Function($$BikeMaintenanceSchedulesTableFilterComposer f)
+    f,
+  ) {
+    final $$BikeMaintenanceSchedulesTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.bikeMaintenanceSchedules,
+          getReferencedColumn: (t) => t.bikeId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$BikeMaintenanceSchedulesTableFilterComposer(
+                $db: $db,
+                $table: $db.bikeMaintenanceSchedules,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<bool> bikeMaintenanceLogsRefs(
+    Expression<bool> Function($$BikeMaintenanceLogsTableFilterComposer f) f,
+  ) {
+    final $$BikeMaintenanceLogsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.bikeMaintenanceLogs,
+      getReferencedColumn: (t) => t.bikeId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BikeMaintenanceLogsTableFilterComposer(
+            $db: $db,
+            $table: $db.bikeMaintenanceLogs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$BikeProfilesTableOrderingComposer
+    extends Composer<_$AppDatabase, $BikeProfilesTable> {
+  $$BikeProfilesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get plateNumber => $composableBuilder(
+    column: $table.plateNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get initialOdometerKm => $composableBuilder(
+    column: $table.initialOdometerKm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get initialReadingAt => $composableBuilder(
+    column: $table.initialReadingAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get currentConfirmedOdometerKm => $composableBuilder(
+    column: $table.currentConfirmedOdometerKm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get lastConfirmedOdometerKm => $composableBuilder(
+    column: $table.lastConfirmedOdometerKm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastCheckpointAt => $composableBuilder(
+    column: $table.lastCheckpointAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get reminderEnabled => $composableBuilder(
+    column: $table.reminderEnabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get reminderHour => $composableBuilder(
+    column: $table.reminderHour,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get reminderMinute => $composableBuilder(
+    column: $table.reminderMinute,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get reminderFrequencyDays => $composableBuilder(
+    column: $table.reminderFrequencyDays,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get snoozeHours => $composableBuilder(
+    column: $table.snoozeHours,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get nextReminderAt => $composableBuilder(
+    column: $table.nextReminderAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BikeProfilesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BikeProfilesTable> {
+  $$BikeProfilesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get plateNumber => $composableBuilder(
+    column: $table.plateNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get initialOdometerKm => $composableBuilder(
+    column: $table.initialOdometerKm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get initialReadingAt => $composableBuilder(
+    column: $table.initialReadingAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get currentConfirmedOdometerKm => $composableBuilder(
+    column: $table.currentConfirmedOdometerKm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get lastConfirmedOdometerKm => $composableBuilder(
+    column: $table.lastConfirmedOdometerKm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get lastCheckpointAt => $composableBuilder(
+    column: $table.lastCheckpointAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get reminderEnabled => $composableBuilder(
+    column: $table.reminderEnabled,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get reminderHour => $composableBuilder(
+    column: $table.reminderHour,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get reminderMinute => $composableBuilder(
+    column: $table.reminderMinute,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get reminderFrequencyDays => $composableBuilder(
+    column: $table.reminderFrequencyDays,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get snoozeHours => $composableBuilder(
+    column: $table.snoozeHours,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get nextReminderAt => $composableBuilder(
+    column: $table.nextReminderAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  Expression<T> bikeOdometerCheckpointsRefs<T extends Object>(
+    Expression<T> Function($$BikeOdometerCheckpointsTableAnnotationComposer a)
+    f,
+  ) {
+    final $$BikeOdometerCheckpointsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.bikeOdometerCheckpoints,
+          getReferencedColumn: (t) => t.bikeId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$BikeOdometerCheckpointsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.bikeOdometerCheckpoints,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> bikeGpsRidesRefs<T extends Object>(
+    Expression<T> Function($$BikeGpsRidesTableAnnotationComposer a) f,
+  ) {
+    final $$BikeGpsRidesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.bikeGpsRides,
+      getReferencedColumn: (t) => t.bikeId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BikeGpsRidesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.bikeGpsRides,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> bikeMaintenanceSchedulesRefs<T extends Object>(
+    Expression<T> Function($$BikeMaintenanceSchedulesTableAnnotationComposer a)
+    f,
+  ) {
+    final $$BikeMaintenanceSchedulesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.bikeMaintenanceSchedules,
+          getReferencedColumn: (t) => t.bikeId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$BikeMaintenanceSchedulesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.bikeMaintenanceSchedules,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> bikeMaintenanceLogsRefs<T extends Object>(
+    Expression<T> Function($$BikeMaintenanceLogsTableAnnotationComposer a) f,
+  ) {
+    final $$BikeMaintenanceLogsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.bikeMaintenanceLogs,
+          getReferencedColumn: (t) => t.bikeId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$BikeMaintenanceLogsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.bikeMaintenanceLogs,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$BikeProfilesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BikeProfilesTable,
+          BikeProfileEntry,
+          $$BikeProfilesTableFilterComposer,
+          $$BikeProfilesTableOrderingComposer,
+          $$BikeProfilesTableAnnotationComposer,
+          $$BikeProfilesTableCreateCompanionBuilder,
+          $$BikeProfilesTableUpdateCompanionBuilder,
+          (BikeProfileEntry, $$BikeProfilesTableReferences),
+          BikeProfileEntry,
+          PrefetchHooks Function({
+            bool bikeOdometerCheckpointsRefs,
+            bool bikeGpsRidesRefs,
+            bool bikeMaintenanceSchedulesRefs,
+            bool bikeMaintenanceLogsRefs,
+          })
+        > {
+  $$BikeProfilesTableTableManager(_$AppDatabase db, $BikeProfilesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BikeProfilesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BikeProfilesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BikeProfilesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> plateNumber = const Value.absent(),
+                Value<double> initialOdometerKm = const Value.absent(),
+                Value<DateTime> initialReadingAt = const Value.absent(),
+                Value<double> currentConfirmedOdometerKm = const Value.absent(),
+                Value<double> lastConfirmedOdometerKm = const Value.absent(),
+                Value<DateTime> lastCheckpointAt = const Value.absent(),
+                Value<bool> reminderEnabled = const Value.absent(),
+                Value<int> reminderHour = const Value.absent(),
+                Value<int> reminderMinute = const Value.absent(),
+                Value<int> reminderFrequencyDays = const Value.absent(),
+                Value<int> snoozeHours = const Value.absent(),
+                Value<DateTime?> nextReminderAt = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => BikeProfilesCompanion(
+                id: id,
+                name: name,
+                plateNumber: plateNumber,
+                initialOdometerKm: initialOdometerKm,
+                initialReadingAt: initialReadingAt,
+                currentConfirmedOdometerKm: currentConfirmedOdometerKm,
+                lastConfirmedOdometerKm: lastConfirmedOdometerKm,
+                lastCheckpointAt: lastCheckpointAt,
+                reminderEnabled: reminderEnabled,
+                reminderHour: reminderHour,
+                reminderMinute: reminderMinute,
+                reminderFrequencyDays: reminderFrequencyDays,
+                snoozeHours: snoozeHours,
+                nextReminderAt: nextReminderAt,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> plateNumber = const Value.absent(),
+                required double initialOdometerKm,
+                required DateTime initialReadingAt,
+                required double currentConfirmedOdometerKm,
+                required double lastConfirmedOdometerKm,
+                required DateTime lastCheckpointAt,
+                Value<bool> reminderEnabled = const Value.absent(),
+                Value<int> reminderHour = const Value.absent(),
+                Value<int> reminderMinute = const Value.absent(),
+                Value<int> reminderFrequencyDays = const Value.absent(),
+                Value<int> snoozeHours = const Value.absent(),
+                Value<DateTime?> nextReminderAt = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => BikeProfilesCompanion.insert(
+                id: id,
+                name: name,
+                plateNumber: plateNumber,
+                initialOdometerKm: initialOdometerKm,
+                initialReadingAt: initialReadingAt,
+                currentConfirmedOdometerKm: currentConfirmedOdometerKm,
+                lastConfirmedOdometerKm: lastConfirmedOdometerKm,
+                lastCheckpointAt: lastCheckpointAt,
+                reminderEnabled: reminderEnabled,
+                reminderHour: reminderHour,
+                reminderMinute: reminderMinute,
+                reminderFrequencyDays: reminderFrequencyDays,
+                snoozeHours: snoozeHours,
+                nextReminderAt: nextReminderAt,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BikeProfilesTable, BikeProfileEntry>(table),
+                  $$BikeProfilesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                bikeOdometerCheckpointsRefs = false,
+                bikeGpsRidesRefs = false,
+                bikeMaintenanceSchedulesRefs = false,
+                bikeMaintenanceLogsRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (bikeOdometerCheckpointsRefs) db.bikeOdometerCheckpoints,
+                    if (bikeGpsRidesRefs) db.bikeGpsRides,
+                    if (bikeMaintenanceSchedulesRefs)
+                      db.bikeMaintenanceSchedules,
+                    if (bikeMaintenanceLogsRefs) db.bikeMaintenanceLogs,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (bikeOdometerCheckpointsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          BikeProfileEntry,
+                          $BikeProfilesTable,
+                          BikeOdometerCheckpointEntry,
+                          $BikeOdometerCheckpointsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$BikeProfilesTableReferences
+                              ._bikeOdometerCheckpointsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$BikeProfilesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).bikeOdometerCheckpointsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'bike_id',
+                          typedResults: items,
+                        ),
+                      if (bikeGpsRidesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          BikeProfileEntry,
+                          $BikeProfilesTable,
+                          BikeGpsRideEntry,
+                          $BikeGpsRidesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$BikeProfilesTableReferences
+                              ._bikeGpsRidesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$BikeProfilesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).bikeGpsRidesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'bike_id',
+                          typedResults: items,
+                        ),
+                      if (bikeMaintenanceSchedulesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          BikeProfileEntry,
+                          $BikeProfilesTable,
+                          BikeMaintenanceScheduleEntry,
+                          $BikeMaintenanceSchedulesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$BikeProfilesTableReferences
+                              ._bikeMaintenanceSchedulesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$BikeProfilesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).bikeMaintenanceSchedulesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'bike_id',
+                          typedResults: items,
+                        ),
+                      if (bikeMaintenanceLogsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          BikeProfileEntry,
+                          $BikeProfilesTable,
+                          BikeMaintenanceLogEntry,
+                          $BikeMaintenanceLogsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$BikeProfilesTableReferences
+                              ._bikeMaintenanceLogsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$BikeProfilesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).bikeMaintenanceLogsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'bike_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$BikeProfilesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BikeProfilesTable,
+      BikeProfileEntry,
+      $$BikeProfilesTableFilterComposer,
+      $$BikeProfilesTableOrderingComposer,
+      $$BikeProfilesTableAnnotationComposer,
+      $$BikeProfilesTableCreateCompanionBuilder,
+      $$BikeProfilesTableUpdateCompanionBuilder,
+      (BikeProfileEntry, $$BikeProfilesTableReferences),
+      BikeProfileEntry,
+      PrefetchHooks Function({
+        bool bikeOdometerCheckpointsRefs,
+        bool bikeGpsRidesRefs,
+        bool bikeMaintenanceSchedulesRefs,
+        bool bikeMaintenanceLogsRefs,
+      })
+    >;
+typedef $$BikeOdometerCheckpointsTableCreateCompanionBuilder =
+    BikeOdometerCheckpointsCompanion Function({
+      Value<int> id,
+      required int bikeId,
+      required double previousReadingKm,
+      required double newReadingKm,
+      required double distanceDeltaKm,
+      required DateTime readingAt,
+      required String source,
+      Value<String?> dedupKey,
+      Value<String?> note,
+      Value<DateTime> createdAt,
+    });
+typedef $$BikeOdometerCheckpointsTableUpdateCompanionBuilder =
+    BikeOdometerCheckpointsCompanion Function({
+      Value<int> id,
+      Value<int> bikeId,
+      Value<double> previousReadingKm,
+      Value<double> newReadingKm,
+      Value<double> distanceDeltaKm,
+      Value<DateTime> readingAt,
+      Value<String> source,
+      Value<String?> dedupKey,
+      Value<String?> note,
+      Value<DateTime> createdAt,
+    });
+
+final class $$BikeOdometerCheckpointsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $BikeOdometerCheckpointsTable,
+          BikeOdometerCheckpointEntry
+        > {
+  $$BikeOdometerCheckpointsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $BikeProfilesTable _bikeIdTable(_$AppDatabase db) => db.bikeProfiles
+      .createAlias('bike_odometer_checkpoints__bike_id__bike_profiles__id');
+
+  $$BikeProfilesTableProcessedTableManager get bikeId {
+    final $_column = $_itemColumn<int>('bike_id')!;
+
+    final manager = $$BikeProfilesTableTableManager(
+      $_db,
+      $_db.bikeProfiles,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_bikeIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$BikeOdometerCheckpointsTableFilterComposer
+    extends Composer<_$AppDatabase, $BikeOdometerCheckpointsTable> {
+  $$BikeOdometerCheckpointsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get previousReadingKm => $composableBuilder(
+    column: $table.previousReadingKm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get newReadingKm => $composableBuilder(
+    column: $table.newReadingKm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get distanceDeltaKm => $composableBuilder(
+    column: $table.distanceDeltaKm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get readingAt => $composableBuilder(
+    column: $table.readingAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dedupKey => $composableBuilder(
+    column: $table.dedupKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$BikeProfilesTableFilterComposer get bikeId {
+    final $$BikeProfilesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bikeId,
+      referencedTable: $db.bikeProfiles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BikeProfilesTableFilterComposer(
+            $db: $db,
+            $table: $db.bikeProfiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$BikeOdometerCheckpointsTableOrderingComposer
+    extends Composer<_$AppDatabase, $BikeOdometerCheckpointsTable> {
+  $$BikeOdometerCheckpointsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get previousReadingKm => $composableBuilder(
+    column: $table.previousReadingKm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get newReadingKm => $composableBuilder(
+    column: $table.newReadingKm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get distanceDeltaKm => $composableBuilder(
+    column: $table.distanceDeltaKm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get readingAt => $composableBuilder(
+    column: $table.readingAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dedupKey => $composableBuilder(
+    column: $table.dedupKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$BikeProfilesTableOrderingComposer get bikeId {
+    final $$BikeProfilesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bikeId,
+      referencedTable: $db.bikeProfiles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BikeProfilesTableOrderingComposer(
+            $db: $db,
+            $table: $db.bikeProfiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$BikeOdometerCheckpointsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BikeOdometerCheckpointsTable> {
+  $$BikeOdometerCheckpointsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<double> get previousReadingKm => $composableBuilder(
+    column: $table.previousReadingKm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get newReadingKm => $composableBuilder(
+    column: $table.newReadingKm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get distanceDeltaKm => $composableBuilder(
+    column: $table.distanceDeltaKm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get readingAt =>
+      $composableBuilder(column: $table.readingAt, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get dedupKey =>
+      $composableBuilder(column: $table.dedupKey, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$BikeProfilesTableAnnotationComposer get bikeId {
+    final $$BikeProfilesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bikeId,
+      referencedTable: $db.bikeProfiles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BikeProfilesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.bikeProfiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$BikeOdometerCheckpointsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BikeOdometerCheckpointsTable,
+          BikeOdometerCheckpointEntry,
+          $$BikeOdometerCheckpointsTableFilterComposer,
+          $$BikeOdometerCheckpointsTableOrderingComposer,
+          $$BikeOdometerCheckpointsTableAnnotationComposer,
+          $$BikeOdometerCheckpointsTableCreateCompanionBuilder,
+          $$BikeOdometerCheckpointsTableUpdateCompanionBuilder,
+          (
+            BikeOdometerCheckpointEntry,
+            $$BikeOdometerCheckpointsTableReferences,
+          ),
+          BikeOdometerCheckpointEntry,
+          PrefetchHooks Function({bool bikeId})
+        > {
+  $$BikeOdometerCheckpointsTableTableManager(
+    _$AppDatabase db,
+    $BikeOdometerCheckpointsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BikeOdometerCheckpointsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$BikeOdometerCheckpointsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$BikeOdometerCheckpointsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> bikeId = const Value.absent(),
+                Value<double> previousReadingKm = const Value.absent(),
+                Value<double> newReadingKm = const Value.absent(),
+                Value<double> distanceDeltaKm = const Value.absent(),
+                Value<DateTime> readingAt = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String?> dedupKey = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => BikeOdometerCheckpointsCompanion(
+                id: id,
+                bikeId: bikeId,
+                previousReadingKm: previousReadingKm,
+                newReadingKm: newReadingKm,
+                distanceDeltaKm: distanceDeltaKm,
+                readingAt: readingAt,
+                source: source,
+                dedupKey: dedupKey,
+                note: note,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int bikeId,
+                required double previousReadingKm,
+                required double newReadingKm,
+                required double distanceDeltaKm,
+                required DateTime readingAt,
+                required String source,
+                Value<String?> dedupKey = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => BikeOdometerCheckpointsCompanion.insert(
+                id: id,
+                bikeId: bikeId,
+                previousReadingKm: previousReadingKm,
+                newReadingKm: newReadingKm,
+                distanceDeltaKm: distanceDeltaKm,
+                readingAt: readingAt,
+                source: source,
+                dedupKey: dedupKey,
+                note: note,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $BikeOdometerCheckpointsTable,
+                    BikeOdometerCheckpointEntry
+                  >(table),
+                  $$BikeOdometerCheckpointsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({bikeId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (bikeId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.bikeId,
+                                referencedTable:
+                                    $$BikeOdometerCheckpointsTableReferences
+                                        ._bikeIdTable(db),
+                                referencedColumn:
+                                    $$BikeOdometerCheckpointsTableReferences
+                                        ._bikeIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$BikeOdometerCheckpointsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BikeOdometerCheckpointsTable,
+      BikeOdometerCheckpointEntry,
+      $$BikeOdometerCheckpointsTableFilterComposer,
+      $$BikeOdometerCheckpointsTableOrderingComposer,
+      $$BikeOdometerCheckpointsTableAnnotationComposer,
+      $$BikeOdometerCheckpointsTableCreateCompanionBuilder,
+      $$BikeOdometerCheckpointsTableUpdateCompanionBuilder,
+      (BikeOdometerCheckpointEntry, $$BikeOdometerCheckpointsTableReferences),
+      BikeOdometerCheckpointEntry,
+      PrefetchHooks Function({bool bikeId})
+    >;
+typedef $$BikeGpsRidesTableCreateCompanionBuilder =
+    BikeGpsRidesCompanion Function({
+      Value<int> id,
+      required int bikeId,
+      required DateTime startedAt,
+      required DateTime endedAt,
+      required double distanceKm,
+      required int durationSeconds,
+      Value<int> pointCount,
+      Value<String?> note,
+      Value<DateTime> createdAt,
+    });
+typedef $$BikeGpsRidesTableUpdateCompanionBuilder =
+    BikeGpsRidesCompanion Function({
+      Value<int> id,
+      Value<int> bikeId,
+      Value<DateTime> startedAt,
+      Value<DateTime> endedAt,
+      Value<double> distanceKm,
+      Value<int> durationSeconds,
+      Value<int> pointCount,
+      Value<String?> note,
+      Value<DateTime> createdAt,
+    });
+
+final class $$BikeGpsRidesTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $BikeGpsRidesTable, BikeGpsRideEntry> {
+  $$BikeGpsRidesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $BikeProfilesTable _bikeIdTable(_$AppDatabase db) =>
+      db.bikeProfiles.createAlias('bike_gps_rides__bike_id__bike_profiles__id');
+
+  $$BikeProfilesTableProcessedTableManager get bikeId {
+    final $_column = $_itemColumn<int>('bike_id')!;
+
+    final manager = $$BikeProfilesTableTableManager(
+      $_db,
+      $_db.bikeProfiles,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_bikeIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$BikeGpsRidesTableFilterComposer
+    extends Composer<_$AppDatabase, $BikeGpsRidesTable> {
+  $$BikeGpsRidesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get distanceKm => $composableBuilder(
+    column: $table.distanceKm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get durationSeconds => $composableBuilder(
+    column: $table.durationSeconds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get pointCount => $composableBuilder(
+    column: $table.pointCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$BikeProfilesTableFilterComposer get bikeId {
+    final $$BikeProfilesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bikeId,
+      referencedTable: $db.bikeProfiles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BikeProfilesTableFilterComposer(
+            $db: $db,
+            $table: $db.bikeProfiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$BikeGpsRidesTableOrderingComposer
+    extends Composer<_$AppDatabase, $BikeGpsRidesTable> {
+  $$BikeGpsRidesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get distanceKm => $composableBuilder(
+    column: $table.distanceKm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get durationSeconds => $composableBuilder(
+    column: $table.durationSeconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get pointCount => $composableBuilder(
+    column: $table.pointCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$BikeProfilesTableOrderingComposer get bikeId {
+    final $$BikeProfilesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bikeId,
+      referencedTable: $db.bikeProfiles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BikeProfilesTableOrderingComposer(
+            $db: $db,
+            $table: $db.bikeProfiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$BikeGpsRidesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BikeGpsRidesTable> {
+  $$BikeGpsRidesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get startedAt =>
+      $composableBuilder(column: $table.startedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get endedAt =>
+      $composableBuilder(column: $table.endedAt, builder: (column) => column);
+
+  GeneratedColumn<double> get distanceKm => $composableBuilder(
+    column: $table.distanceKm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get durationSeconds => $composableBuilder(
+    column: $table.durationSeconds,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get pointCount => $composableBuilder(
+    column: $table.pointCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$BikeProfilesTableAnnotationComposer get bikeId {
+    final $$BikeProfilesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bikeId,
+      referencedTable: $db.bikeProfiles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BikeProfilesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.bikeProfiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$BikeGpsRidesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BikeGpsRidesTable,
+          BikeGpsRideEntry,
+          $$BikeGpsRidesTableFilterComposer,
+          $$BikeGpsRidesTableOrderingComposer,
+          $$BikeGpsRidesTableAnnotationComposer,
+          $$BikeGpsRidesTableCreateCompanionBuilder,
+          $$BikeGpsRidesTableUpdateCompanionBuilder,
+          (BikeGpsRideEntry, $$BikeGpsRidesTableReferences),
+          BikeGpsRideEntry,
+          PrefetchHooks Function({bool bikeId})
+        > {
+  $$BikeGpsRidesTableTableManager(_$AppDatabase db, $BikeGpsRidesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BikeGpsRidesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BikeGpsRidesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BikeGpsRidesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> bikeId = const Value.absent(),
+                Value<DateTime> startedAt = const Value.absent(),
+                Value<DateTime> endedAt = const Value.absent(),
+                Value<double> distanceKm = const Value.absent(),
+                Value<int> durationSeconds = const Value.absent(),
+                Value<int> pointCount = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => BikeGpsRidesCompanion(
+                id: id,
+                bikeId: bikeId,
+                startedAt: startedAt,
+                endedAt: endedAt,
+                distanceKm: distanceKm,
+                durationSeconds: durationSeconds,
+                pointCount: pointCount,
+                note: note,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int bikeId,
+                required DateTime startedAt,
+                required DateTime endedAt,
+                required double distanceKm,
+                required int durationSeconds,
+                Value<int> pointCount = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => BikeGpsRidesCompanion.insert(
+                id: id,
+                bikeId: bikeId,
+                startedAt: startedAt,
+                endedAt: endedAt,
+                distanceKm: distanceKm,
+                durationSeconds: durationSeconds,
+                pointCount: pointCount,
+                note: note,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BikeGpsRidesTable, BikeGpsRideEntry>(table),
+                  $$BikeGpsRidesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({bikeId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (bikeId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.bikeId,
+                                referencedTable: $$BikeGpsRidesTableReferences
+                                    ._bikeIdTable(db),
+                                referencedColumn: $$BikeGpsRidesTableReferences
+                                    ._bikeIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$BikeGpsRidesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BikeGpsRidesTable,
+      BikeGpsRideEntry,
+      $$BikeGpsRidesTableFilterComposer,
+      $$BikeGpsRidesTableOrderingComposer,
+      $$BikeGpsRidesTableAnnotationComposer,
+      $$BikeGpsRidesTableCreateCompanionBuilder,
+      $$BikeGpsRidesTableUpdateCompanionBuilder,
+      (BikeGpsRideEntry, $$BikeGpsRidesTableReferences),
+      BikeGpsRideEntry,
+      PrefetchHooks Function({bool bikeId})
+    >;
+typedef $$BikeMaintenanceSchedulesTableCreateCompanionBuilder =
+    BikeMaintenanceSchedulesCompanion Function({
+      Value<int> id,
+      required int bikeId,
+      required String title,
+      Value<double?> intervalKm,
+      Value<int?> intervalDays,
+      Value<double> warningBeforeKm,
+      Value<int> warningBeforeDays,
+      Value<double?> lastServiceOdometerKm,
+      Value<DateTime?> lastServiceAt,
+      Value<double?> nextDueOdometerKm,
+      Value<DateTime?> nextDueAt,
+      Value<String> cachedStatus,
+      Value<bool> reminderEnabled,
+      Value<String?> lastNotifiedStatus,
+      Value<DateTime?> lastNotifiedAt,
+      Value<bool> isArchived,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+    });
+typedef $$BikeMaintenanceSchedulesTableUpdateCompanionBuilder =
+    BikeMaintenanceSchedulesCompanion Function({
+      Value<int> id,
+      Value<int> bikeId,
+      Value<String> title,
+      Value<double?> intervalKm,
+      Value<int?> intervalDays,
+      Value<double> warningBeforeKm,
+      Value<int> warningBeforeDays,
+      Value<double?> lastServiceOdometerKm,
+      Value<DateTime?> lastServiceAt,
+      Value<double?> nextDueOdometerKm,
+      Value<DateTime?> nextDueAt,
+      Value<String> cachedStatus,
+      Value<bool> reminderEnabled,
+      Value<String?> lastNotifiedStatus,
+      Value<DateTime?> lastNotifiedAt,
+      Value<bool> isArchived,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+    });
+
+final class $$BikeMaintenanceSchedulesTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $BikeMaintenanceSchedulesTable,
+          BikeMaintenanceScheduleEntry
+        > {
+  $$BikeMaintenanceSchedulesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $BikeProfilesTable _bikeIdTable(_$AppDatabase db) => db.bikeProfiles
+      .createAlias('bike_maintenance_schedules__bike_id__bike_profiles__id');
+
+  $$BikeProfilesTableProcessedTableManager get bikeId {
+    final $_column = $_itemColumn<int>('bike_id')!;
+
+    final manager = $$BikeProfilesTableTableManager(
+      $_db,
+      $_db.bikeProfiles,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_bikeIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $BikeMaintenanceLogsTable,
+    List<BikeMaintenanceLogEntry>
+  >
+  _bikeMaintenanceLogsRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.bikeMaintenanceLogs,
+    aliasName:
+        'bike_maintenance_schedules__id__bike_maintenance_logs__schedule_id',
+  );
+
+  $$BikeMaintenanceLogsTableProcessedTableManager get bikeMaintenanceLogsRefs {
+    final manager = $$BikeMaintenanceLogsTableTableManager(
+      $_db,
+      $_db.bikeMaintenanceLogs,
+    ).filter((f) => f.scheduleId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _bikeMaintenanceLogsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$BikeMaintenanceSchedulesTableFilterComposer
+    extends Composer<_$AppDatabase, $BikeMaintenanceSchedulesTable> {
+  $$BikeMaintenanceSchedulesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get intervalKm => $composableBuilder(
+    column: $table.intervalKm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get intervalDays => $composableBuilder(
+    column: $table.intervalDays,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get warningBeforeKm => $composableBuilder(
+    column: $table.warningBeforeKm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get warningBeforeDays => $composableBuilder(
+    column: $table.warningBeforeDays,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get lastServiceOdometerKm => $composableBuilder(
+    column: $table.lastServiceOdometerKm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastServiceAt => $composableBuilder(
+    column: $table.lastServiceAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get nextDueOdometerKm => $composableBuilder(
+    column: $table.nextDueOdometerKm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get nextDueAt => $composableBuilder(
+    column: $table.nextDueAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get cachedStatus => $composableBuilder(
+    column: $table.cachedStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get reminderEnabled => $composableBuilder(
+    column: $table.reminderEnabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastNotifiedStatus => $composableBuilder(
+    column: $table.lastNotifiedStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastNotifiedAt => $composableBuilder(
+    column: $table.lastNotifiedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isArchived => $composableBuilder(
+    column: $table.isArchived,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$BikeProfilesTableFilterComposer get bikeId {
+    final $$BikeProfilesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bikeId,
+      referencedTable: $db.bikeProfiles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BikeProfilesTableFilterComposer(
+            $db: $db,
+            $table: $db.bikeProfiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> bikeMaintenanceLogsRefs(
+    Expression<bool> Function($$BikeMaintenanceLogsTableFilterComposer f) f,
+  ) {
+    final $$BikeMaintenanceLogsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.bikeMaintenanceLogs,
+      getReferencedColumn: (t) => t.scheduleId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BikeMaintenanceLogsTableFilterComposer(
+            $db: $db,
+            $table: $db.bikeMaintenanceLogs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$BikeMaintenanceSchedulesTableOrderingComposer
+    extends Composer<_$AppDatabase, $BikeMaintenanceSchedulesTable> {
+  $$BikeMaintenanceSchedulesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get intervalKm => $composableBuilder(
+    column: $table.intervalKm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get intervalDays => $composableBuilder(
+    column: $table.intervalDays,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get warningBeforeKm => $composableBuilder(
+    column: $table.warningBeforeKm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get warningBeforeDays => $composableBuilder(
+    column: $table.warningBeforeDays,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get lastServiceOdometerKm => $composableBuilder(
+    column: $table.lastServiceOdometerKm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastServiceAt => $composableBuilder(
+    column: $table.lastServiceAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get nextDueOdometerKm => $composableBuilder(
+    column: $table.nextDueOdometerKm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get nextDueAt => $composableBuilder(
+    column: $table.nextDueAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get cachedStatus => $composableBuilder(
+    column: $table.cachedStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get reminderEnabled => $composableBuilder(
+    column: $table.reminderEnabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastNotifiedStatus => $composableBuilder(
+    column: $table.lastNotifiedStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastNotifiedAt => $composableBuilder(
+    column: $table.lastNotifiedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isArchived => $composableBuilder(
+    column: $table.isArchived,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$BikeProfilesTableOrderingComposer get bikeId {
+    final $$BikeProfilesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bikeId,
+      referencedTable: $db.bikeProfiles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BikeProfilesTableOrderingComposer(
+            $db: $db,
+            $table: $db.bikeProfiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$BikeMaintenanceSchedulesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BikeMaintenanceSchedulesTable> {
+  $$BikeMaintenanceSchedulesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<double> get intervalKm => $composableBuilder(
+    column: $table.intervalKm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get intervalDays => $composableBuilder(
+    column: $table.intervalDays,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get warningBeforeKm => $composableBuilder(
+    column: $table.warningBeforeKm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get warningBeforeDays => $composableBuilder(
+    column: $table.warningBeforeDays,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get lastServiceOdometerKm => $composableBuilder(
+    column: $table.lastServiceOdometerKm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get lastServiceAt => $composableBuilder(
+    column: $table.lastServiceAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get nextDueOdometerKm => $composableBuilder(
+    column: $table.nextDueOdometerKm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get nextDueAt =>
+      $composableBuilder(column: $table.nextDueAt, builder: (column) => column);
+
+  GeneratedColumn<String> get cachedStatus => $composableBuilder(
+    column: $table.cachedStatus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get reminderEnabled => $composableBuilder(
+    column: $table.reminderEnabled,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastNotifiedStatus => $composableBuilder(
+    column: $table.lastNotifiedStatus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get lastNotifiedAt => $composableBuilder(
+    column: $table.lastNotifiedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isArchived => $composableBuilder(
+    column: $table.isArchived,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$BikeProfilesTableAnnotationComposer get bikeId {
+    final $$BikeProfilesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bikeId,
+      referencedTable: $db.bikeProfiles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BikeProfilesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.bikeProfiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> bikeMaintenanceLogsRefs<T extends Object>(
+    Expression<T> Function($$BikeMaintenanceLogsTableAnnotationComposer a) f,
+  ) {
+    final $$BikeMaintenanceLogsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.bikeMaintenanceLogs,
+          getReferencedColumn: (t) => t.scheduleId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$BikeMaintenanceLogsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.bikeMaintenanceLogs,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$BikeMaintenanceSchedulesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BikeMaintenanceSchedulesTable,
+          BikeMaintenanceScheduleEntry,
+          $$BikeMaintenanceSchedulesTableFilterComposer,
+          $$BikeMaintenanceSchedulesTableOrderingComposer,
+          $$BikeMaintenanceSchedulesTableAnnotationComposer,
+          $$BikeMaintenanceSchedulesTableCreateCompanionBuilder,
+          $$BikeMaintenanceSchedulesTableUpdateCompanionBuilder,
+          (
+            BikeMaintenanceScheduleEntry,
+            $$BikeMaintenanceSchedulesTableReferences,
+          ),
+          BikeMaintenanceScheduleEntry,
+          PrefetchHooks Function({bool bikeId, bool bikeMaintenanceLogsRefs})
+        > {
+  $$BikeMaintenanceSchedulesTableTableManager(
+    _$AppDatabase db,
+    $BikeMaintenanceSchedulesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BikeMaintenanceSchedulesTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$BikeMaintenanceSchedulesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$BikeMaintenanceSchedulesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> bikeId = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<double?> intervalKm = const Value.absent(),
+                Value<int?> intervalDays = const Value.absent(),
+                Value<double> warningBeforeKm = const Value.absent(),
+                Value<int> warningBeforeDays = const Value.absent(),
+                Value<double?> lastServiceOdometerKm = const Value.absent(),
+                Value<DateTime?> lastServiceAt = const Value.absent(),
+                Value<double?> nextDueOdometerKm = const Value.absent(),
+                Value<DateTime?> nextDueAt = const Value.absent(),
+                Value<String> cachedStatus = const Value.absent(),
+                Value<bool> reminderEnabled = const Value.absent(),
+                Value<String?> lastNotifiedStatus = const Value.absent(),
+                Value<DateTime?> lastNotifiedAt = const Value.absent(),
+                Value<bool> isArchived = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => BikeMaintenanceSchedulesCompanion(
+                id: id,
+                bikeId: bikeId,
+                title: title,
+                intervalKm: intervalKm,
+                intervalDays: intervalDays,
+                warningBeforeKm: warningBeforeKm,
+                warningBeforeDays: warningBeforeDays,
+                lastServiceOdometerKm: lastServiceOdometerKm,
+                lastServiceAt: lastServiceAt,
+                nextDueOdometerKm: nextDueOdometerKm,
+                nextDueAt: nextDueAt,
+                cachedStatus: cachedStatus,
+                reminderEnabled: reminderEnabled,
+                lastNotifiedStatus: lastNotifiedStatus,
+                lastNotifiedAt: lastNotifiedAt,
+                isArchived: isArchived,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int bikeId,
+                required String title,
+                Value<double?> intervalKm = const Value.absent(),
+                Value<int?> intervalDays = const Value.absent(),
+                Value<double> warningBeforeKm = const Value.absent(),
+                Value<int> warningBeforeDays = const Value.absent(),
+                Value<double?> lastServiceOdometerKm = const Value.absent(),
+                Value<DateTime?> lastServiceAt = const Value.absent(),
+                Value<double?> nextDueOdometerKm = const Value.absent(),
+                Value<DateTime?> nextDueAt = const Value.absent(),
+                Value<String> cachedStatus = const Value.absent(),
+                Value<bool> reminderEnabled = const Value.absent(),
+                Value<String?> lastNotifiedStatus = const Value.absent(),
+                Value<DateTime?> lastNotifiedAt = const Value.absent(),
+                Value<bool> isArchived = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => BikeMaintenanceSchedulesCompanion.insert(
+                id: id,
+                bikeId: bikeId,
+                title: title,
+                intervalKm: intervalKm,
+                intervalDays: intervalDays,
+                warningBeforeKm: warningBeforeKm,
+                warningBeforeDays: warningBeforeDays,
+                lastServiceOdometerKm: lastServiceOdometerKm,
+                lastServiceAt: lastServiceAt,
+                nextDueOdometerKm: nextDueOdometerKm,
+                nextDueAt: nextDueAt,
+                cachedStatus: cachedStatus,
+                reminderEnabled: reminderEnabled,
+                lastNotifiedStatus: lastNotifiedStatus,
+                lastNotifiedAt: lastNotifiedAt,
+                isArchived: isArchived,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $BikeMaintenanceSchedulesTable,
+                    BikeMaintenanceScheduleEntry
+                  >(table),
+                  $$BikeMaintenanceSchedulesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({bikeId = false, bikeMaintenanceLogsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (bikeMaintenanceLogsRefs) db.bikeMaintenanceLogs,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (bikeId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.bikeId,
+                                    referencedTable:
+                                        $$BikeMaintenanceSchedulesTableReferences
+                                            ._bikeIdTable(db),
+                                    referencedColumn:
+                                        $$BikeMaintenanceSchedulesTableReferences
+                                            ._bikeIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (bikeMaintenanceLogsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          BikeMaintenanceScheduleEntry,
+                          $BikeMaintenanceSchedulesTable,
+                          BikeMaintenanceLogEntry,
+                          $BikeMaintenanceLogsTable
+                        >(
+                          currentTable: table,
+                          referencedTable:
+                              $$BikeMaintenanceSchedulesTableReferences
+                                  ._bikeMaintenanceLogsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$BikeMaintenanceSchedulesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).bikeMaintenanceLogsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'schedule_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$BikeMaintenanceSchedulesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BikeMaintenanceSchedulesTable,
+      BikeMaintenanceScheduleEntry,
+      $$BikeMaintenanceSchedulesTableFilterComposer,
+      $$BikeMaintenanceSchedulesTableOrderingComposer,
+      $$BikeMaintenanceSchedulesTableAnnotationComposer,
+      $$BikeMaintenanceSchedulesTableCreateCompanionBuilder,
+      $$BikeMaintenanceSchedulesTableUpdateCompanionBuilder,
+      (BikeMaintenanceScheduleEntry, $$BikeMaintenanceSchedulesTableReferences),
+      BikeMaintenanceScheduleEntry,
+      PrefetchHooks Function({bool bikeId, bool bikeMaintenanceLogsRefs})
+    >;
+typedef $$BikeMaintenanceLogsTableCreateCompanionBuilder =
+    BikeMaintenanceLogsCompanion Function({
+      Value<int> id,
+      required int scheduleId,
+      required int bikeId,
+      required double serviceOdometerKm,
+      required DateTime serviceDate,
+      Value<int?> costAmount,
+      Value<String?> note,
+      Value<DateTime> createdAt,
+    });
+typedef $$BikeMaintenanceLogsTableUpdateCompanionBuilder =
+    BikeMaintenanceLogsCompanion Function({
+      Value<int> id,
+      Value<int> scheduleId,
+      Value<int> bikeId,
+      Value<double> serviceOdometerKm,
+      Value<DateTime> serviceDate,
+      Value<int?> costAmount,
+      Value<String?> note,
+      Value<DateTime> createdAt,
+    });
+
+final class $$BikeMaintenanceLogsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $BikeMaintenanceLogsTable,
+          BikeMaintenanceLogEntry
+        > {
+  $$BikeMaintenanceLogsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $BikeMaintenanceSchedulesTable _scheduleIdTable(_$AppDatabase db) =>
+      db.bikeMaintenanceSchedules.createAlias(
+        'bike_maintenance_logs__schedule_id__bike_maintenance_schedules__id',
+      );
+
+  $$BikeMaintenanceSchedulesTableProcessedTableManager get scheduleId {
+    final $_column = $_itemColumn<int>('schedule_id')!;
+
+    final manager = $$BikeMaintenanceSchedulesTableTableManager(
+      $_db,
+      $_db.bikeMaintenanceSchedules,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_scheduleIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $BikeProfilesTable _bikeIdTable(_$AppDatabase db) => db.bikeProfiles
+      .createAlias('bike_maintenance_logs__bike_id__bike_profiles__id');
+
+  $$BikeProfilesTableProcessedTableManager get bikeId {
+    final $_column = $_itemColumn<int>('bike_id')!;
+
+    final manager = $$BikeProfilesTableTableManager(
+      $_db,
+      $_db.bikeProfiles,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_bikeIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$BikeMaintenanceLogsTableFilterComposer
+    extends Composer<_$AppDatabase, $BikeMaintenanceLogsTable> {
+  $$BikeMaintenanceLogsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get serviceOdometerKm => $composableBuilder(
+    column: $table.serviceOdometerKm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get serviceDate => $composableBuilder(
+    column: $table.serviceDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get costAmount => $composableBuilder(
+    column: $table.costAmount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$BikeMaintenanceSchedulesTableFilterComposer get scheduleId {
+    final $$BikeMaintenanceSchedulesTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.scheduleId,
+          referencedTable: $db.bikeMaintenanceSchedules,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$BikeMaintenanceSchedulesTableFilterComposer(
+                $db: $db,
+                $table: $db.bikeMaintenanceSchedules,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$BikeProfilesTableFilterComposer get bikeId {
+    final $$BikeProfilesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bikeId,
+      referencedTable: $db.bikeProfiles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BikeProfilesTableFilterComposer(
+            $db: $db,
+            $table: $db.bikeProfiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$BikeMaintenanceLogsTableOrderingComposer
+    extends Composer<_$AppDatabase, $BikeMaintenanceLogsTable> {
+  $$BikeMaintenanceLogsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get serviceOdometerKm => $composableBuilder(
+    column: $table.serviceOdometerKm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get serviceDate => $composableBuilder(
+    column: $table.serviceDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get costAmount => $composableBuilder(
+    column: $table.costAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$BikeMaintenanceSchedulesTableOrderingComposer get scheduleId {
+    final $$BikeMaintenanceSchedulesTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.scheduleId,
+          referencedTable: $db.bikeMaintenanceSchedules,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$BikeMaintenanceSchedulesTableOrderingComposer(
+                $db: $db,
+                $table: $db.bikeMaintenanceSchedules,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$BikeProfilesTableOrderingComposer get bikeId {
+    final $$BikeProfilesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bikeId,
+      referencedTable: $db.bikeProfiles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BikeProfilesTableOrderingComposer(
+            $db: $db,
+            $table: $db.bikeProfiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$BikeMaintenanceLogsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BikeMaintenanceLogsTable> {
+  $$BikeMaintenanceLogsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<double> get serviceOdometerKm => $composableBuilder(
+    column: $table.serviceOdometerKm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get serviceDate => $composableBuilder(
+    column: $table.serviceDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get costAmount => $composableBuilder(
+    column: $table.costAmount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$BikeMaintenanceSchedulesTableAnnotationComposer get scheduleId {
+    final $$BikeMaintenanceSchedulesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.scheduleId,
+          referencedTable: $db.bikeMaintenanceSchedules,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$BikeMaintenanceSchedulesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.bikeMaintenanceSchedules,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$BikeProfilesTableAnnotationComposer get bikeId {
+    final $$BikeProfilesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bikeId,
+      referencedTable: $db.bikeProfiles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BikeProfilesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.bikeProfiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$BikeMaintenanceLogsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BikeMaintenanceLogsTable,
+          BikeMaintenanceLogEntry,
+          $$BikeMaintenanceLogsTableFilterComposer,
+          $$BikeMaintenanceLogsTableOrderingComposer,
+          $$BikeMaintenanceLogsTableAnnotationComposer,
+          $$BikeMaintenanceLogsTableCreateCompanionBuilder,
+          $$BikeMaintenanceLogsTableUpdateCompanionBuilder,
+          (BikeMaintenanceLogEntry, $$BikeMaintenanceLogsTableReferences),
+          BikeMaintenanceLogEntry,
+          PrefetchHooks Function({bool scheduleId, bool bikeId})
+        > {
+  $$BikeMaintenanceLogsTableTableManager(
+    _$AppDatabase db,
+    $BikeMaintenanceLogsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BikeMaintenanceLogsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BikeMaintenanceLogsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$BikeMaintenanceLogsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> scheduleId = const Value.absent(),
+                Value<int> bikeId = const Value.absent(),
+                Value<double> serviceOdometerKm = const Value.absent(),
+                Value<DateTime> serviceDate = const Value.absent(),
+                Value<int?> costAmount = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => BikeMaintenanceLogsCompanion(
+                id: id,
+                scheduleId: scheduleId,
+                bikeId: bikeId,
+                serviceOdometerKm: serviceOdometerKm,
+                serviceDate: serviceDate,
+                costAmount: costAmount,
+                note: note,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int scheduleId,
+                required int bikeId,
+                required double serviceOdometerKm,
+                required DateTime serviceDate,
+                Value<int?> costAmount = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => BikeMaintenanceLogsCompanion.insert(
+                id: id,
+                scheduleId: scheduleId,
+                bikeId: bikeId,
+                serviceOdometerKm: serviceOdometerKm,
+                serviceDate: serviceDate,
+                costAmount: costAmount,
+                note: note,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $BikeMaintenanceLogsTable,
+                    BikeMaintenanceLogEntry
+                  >(table),
+                  $$BikeMaintenanceLogsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({scheduleId = false, bikeId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (scheduleId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.scheduleId,
+                                referencedTable:
+                                    $$BikeMaintenanceLogsTableReferences
+                                        ._scheduleIdTable(db),
+                                referencedColumn:
+                                    $$BikeMaintenanceLogsTableReferences
+                                        ._scheduleIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+                    if (bikeId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.bikeId,
+                                referencedTable:
+                                    $$BikeMaintenanceLogsTableReferences
+                                        ._bikeIdTable(db),
+                                referencedColumn:
+                                    $$BikeMaintenanceLogsTableReferences
+                                        ._bikeIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$BikeMaintenanceLogsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BikeMaintenanceLogsTable,
+      BikeMaintenanceLogEntry,
+      $$BikeMaintenanceLogsTableFilterComposer,
+      $$BikeMaintenanceLogsTableOrderingComposer,
+      $$BikeMaintenanceLogsTableAnnotationComposer,
+      $$BikeMaintenanceLogsTableCreateCompanionBuilder,
+      $$BikeMaintenanceLogsTableUpdateCompanionBuilder,
+      (BikeMaintenanceLogEntry, $$BikeMaintenanceLogsTableReferences),
+      BikeMaintenanceLogEntry,
+      PrefetchHooks Function({bool scheduleId, bool bikeId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -21247,4 +28004,20 @@ class $AppDatabaseManager {
         _db,
         _db.demonCourtProfileCosmetics,
       );
+  $$BikeProfilesTableTableManager get bikeProfiles =>
+      $$BikeProfilesTableTableManager(_db, _db.bikeProfiles);
+  $$BikeOdometerCheckpointsTableTableManager get bikeOdometerCheckpoints =>
+      $$BikeOdometerCheckpointsTableTableManager(
+        _db,
+        _db.bikeOdometerCheckpoints,
+      );
+  $$BikeGpsRidesTableTableManager get bikeGpsRides =>
+      $$BikeGpsRidesTableTableManager(_db, _db.bikeGpsRides);
+  $$BikeMaintenanceSchedulesTableTableManager get bikeMaintenanceSchedules =>
+      $$BikeMaintenanceSchedulesTableTableManager(
+        _db,
+        _db.bikeMaintenanceSchedules,
+      );
+  $$BikeMaintenanceLogsTableTableManager get bikeMaintenanceLogs =>
+      $$BikeMaintenanceLogsTableTableManager(_db, _db.bikeMaintenanceLogs);
 }

@@ -19,6 +19,7 @@ enum PulseRefreshScope {
   wallets,
   budgets,
   notifications,
+  myBike,
 }
 
 /// Optional refresh tick consumed by [MikaCornerCard] when the user pulls to
@@ -163,6 +164,15 @@ class PulseRefreshCoordinator {
       case PulseRefreshScope.notifications:
         await _verifyTables(<TableInfo<Table, dynamic>>[
           database.appNotifications,
+        ]);
+
+      case PulseRefreshScope.myBike:
+        await _verifyTables(<TableInfo<Table, dynamic>>[
+          database.bikeProfiles,
+          database.bikeOdometerCheckpoints,
+          database.bikeGpsRides,
+          database.bikeMaintenanceSchedules,
+          database.bikeMaintenanceLogs,
         ]);
     }
   }
